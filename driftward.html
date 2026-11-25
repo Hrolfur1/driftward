@@ -314,10 +314,12 @@ h1 {
 .link { padding: 8px 0; border: 0; background: none; color: var(--dim); text-decoration: underline; text-underline-offset: 3px; font-size: .85rem; }
 .link.danger { color: var(--coral); }
 .launch-bar {
-  position: sticky; bottom: 0; z-index: 2; display: grid; grid-template-columns: auto 1fr; gap: 10px;
+  position: sticky; bottom: 0; z-index: 2; display: flex; gap: 10px;
   margin-inline: -4px; padding: 14px 4px calc(14px + env(safe-area-inset-bottom, 0px));
   background: linear-gradient(180deg, rgba(7, 13, 38, 0), var(--space) 35%);
 }
+.launch-bar .primary { flex: 1; }
+#fullBtn { padding: 0 16px; font-size: 1.2rem; }
 .primary {
   min-height: 56px; border: 0; border-radius: 14px; color: var(--space);
   background: linear-gradient(180deg, #ffd27a, var(--brass)); box-shadow: 0 0 30px rgba(243, 184, 77, .35), inset 0 -2px 0 rgba(0, 0, 0, .15);
@@ -378,6 +380,8 @@ h1 {
     <symbol id="i-speed" viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/></symbol>
     <symbol id="i-auto" viewBox="0 0 24 24"><path d="M12 2.5l7 17-7-4-7 4z"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+    <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></symbol>
     <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
     <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
     <symbol id="g-water" viewBox="0 0 24 24"><path d="M12 3c3 4.4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-6.6 6-11z"/><path d="M9.5 15a2.5 2.5 0 0 0 2.5 2.5"/></symbol>
@@ -457,6 +461,7 @@ h1 {
         <div class="panel-body" id="panel" role="tabpanel"></div>
         <div class="launch-bar">
           <button class="ghost" id="stMapBtn" type="button"><svg class="i"><use href="#i-map"/></svg>Map</button>
+          <button class="ghost" id="fullBtn" type="button" hidden aria-label="Full screen"><svg class="i"><use href="#i-expand"/></svg></button>
           <button class="primary" id="launchBtn" type="button">Launch</button>
         </div>
       </div>
@@ -490,6 +495,7 @@ h1 {
       <div class="stack">
         <button class="primary" id="resumeBtn" type="button">Resume</button>
         <button class="ghost" id="menuControls" type="button">How to fly</button>
+        <button class="ghost" id="menuFull" type="button" hidden>Full screen</button>
         <button class="ghost" id="menuSound" type="button">Sound: on</button>
       </div>
       <p class="muted">Progress saves each time you dock or trade. If you close the game in flight, you restart docked at your last station.</p>
@@ -3209,6 +3215,29 @@ h1 {
     unlockAudio();
   });
   $('menuControls').addEventListener('click', showCoach);
+
+  // full screen, offered only where the browser and the artifact frame allow it (not on iPhone)
+  const fsOn = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const fsOk = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  function toggleFullscreen() {
+    const root = document.documentElement, fail = () => toast('Full screen is not available here.', 'bad', 2400);
+    try {
+      const p = fsOn() ? (document.exitFullscreen || document.webkitExitFullscreen).call(document)
+                       : (root.requestFullscreen || root.webkitRequestFullscreen).call(root, { navigationUI: 'hide' });
+      if (p && p.catch) p.catch(fail);
+    } catch { fail(); }
+  }
+  function syncFullscreen() {
+    const on = !!fsOn(), fb = $('fullBtn'), mb = $('menuFull');
+    fb.hidden = mb.hidden = !fsOk;
+    fb.innerHTML = icon(on ? 'i-shrink' : 'i-expand');
+    fb.setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen');
+    mb.textContent = on ? 'Exit full screen' : 'Full screen';
+  }
+  $('fullBtn').addEventListener('click', toggleFullscreen);
+  $('menuFull').addEventListener('click', toggleFullscreen);
+  for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => { syncFullscreen(); resize(); });
+  syncFullscreen();
 
   function pause() {
     if (mode !== 'flying' || paused || (F && F.dead)) return;
