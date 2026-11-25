@@ -17,6 +17,7 @@ Then open http://127.0.0.1:5175. Locally the game saves to the browser's localSt
 
 - **Flight:** drag anywhere to steer, the speed bar sets speed (top notch is Cruise), Shield blocks all hits for a few seconds, guns auto-aim at pirates, and Autopilot flies to the set course. Keyboard: A/D turn, W/S speed, X stop, Q shield, Space fire, G autopilot, E dock, M map.
 - **World:** a star, five orbiting planets, an asteroid belt and six stations. Positions come from the wall clock, so they are the same on every device.
+- **Graphics:** the star and planets are drawn per pixel as spinning spheres lit by the star, from procedural surface maps (oceans with sun glint, clouds, city lights, lava, craters, gas bands) built a few rows per frame at start-up. They sit on a deeper layer than the flight plane, so they move with parallax. Ships roll into turns, stations are tilted wheels, and rocks are pre-rendered tumbling sprites. If frames run slow, planet resolution steps down on its own.
 - **Economy:** 8 goods. Each station makes some goods and demands others; trading moves prices, which recover over about five minutes. News events cause temporary shortages and surpluses.
 - **Ships:** 7 ships sold at four shipyards, with trade-in, plus four outfitting upgrades that carry over between ships.
 - **Missions:** bounties (a named ace and their wing at a marked position) and patrols (destroy N pirates), in four difficulty tiers.

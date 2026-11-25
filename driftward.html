@@ -1478,99 +1478,415 @@ h1 {
     g.globalAlpha = Math.min(1, alpha); g.drawImage(glowSprite(color), x - r, y - r, r * 2, r * 2); g.globalAlpha = 1;
   }
 
-  // ---- planet, star and asteroid textures, built a few per frame so start-up stays smooth
-  const PLANET_LOOK = { ember: 'lava', verdance: 'garden', meridian: 'ocean', gallow: 'gas', reach: 'ice' };
+  // ---- 3D bodies. The star, each planet and the rocks get an equirectangular surface map (colour, height,
+  //      shine, night glow, clouds), built a few rows per frame. Planets and the star are drawn per pixel as
+  //      spinning spheres lit by the star; rocks are pre-rendered as strips of tumbling, lit frames.
   const tex = {};
-  const texQueue = ['star', 'meridian', 'verdance', 'ember', 'gallow', 'reach', 'rocks', 'nebula'];
+  const smoothstep = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
   const lerpC = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-  function shade(kind, x, y, z) {
-    if (kind === 'lava') {
-      let c = lerpC(hexRgb('#24100e'), hexRgb('#7c3a22'), fbm(x * 2.5 + 3, y * 2.5, z * 2.5, 5));
-      const k = Math.abs(fbm(x * 4 + 9, y * 4, z * 4, 4) - 0.5);
-      if (k < 0.05) c = lerpC(c, hexRgb('#ffb35a'), 1 - k / 0.05);
-      return c;
+  const scaleC = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
+  const mkCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h || w; return c; };
+
+  // craters: random spots on the unit sphere, each a bowl with a raised rim
+  function craterField(seed, n, rMin, rMax) {
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const u = hash3(i, seed, 11) * 2 - 1, th = hash3(i, seed, 12) * TAU, s = Math.sqrt(1 - u * u);
+      const r = rMin + (rMax - rMin) * Math.pow(hash3(i, seed, 13), 2.2);
+      out.push([s * Math.cos(th), u, s * Math.sin(th), r, 1 / r]);
     }
-    if (kind === 'garden') {
-      const e = fbm(x * 1.8 + 1, y * 1.8, z * 1.8, 5);
-      let c = e > 0.53 ? lerpC(hexRgb('#2f6e3e'), hexRgb('#b9c27a'), clamp((e - 0.53) * 4, 0, 1)) : lerpC(hexRgb('#0c2c4a'), hexRgb('#2a86ad'), clamp(e / 0.53, 0, 1));
-      if (Math.abs(y) > 0.8) c = lerpC(c, [236, 246, 252], clamp((Math.abs(y) - 0.8) * 7, 0, 1));
-      const cl = fbm(x * 3.5 + 20, y * 5, z * 3.5, 4);
-      if (cl > 0.55) c = lerpC(c, [246, 249, 255], clamp((cl - 0.55) * 4, 0, 0.85));
-      return c;
-    }
-    if (kind === 'ocean') {
-      const e = fbm(x * 2 + 5, y * 2, z * 2, 5);
-      let c = lerpC(hexRgb('#0d2357'), hexRgb('#3a7ed4'), e);
-      if (e > 0.64) c = lerpC(hexRgb('#5f8763'), hexRgb('#cfc79c'), clamp((e - 0.64) * 4, 0, 1));
-      const w = fbm(x * 2 + 40, y * 2, z * 2, 3), cl = fbm(x * 3 + w * 2, y * 6 + w * 2, z * 3, 4);
-      if (cl > 0.5) c = lerpC(c, [240, 246, 255], clamp((cl - 0.5) * 3, 0, 0.9));
-      return c;
-    }
-    if (kind === 'gas') {
-      const w = fbm(x * 2, y * 2, z * 2, 4), t = 0.5 + 0.5 * Math.sin((y * 7 + w * 2.2) * 2.2);
-      let c = lerpC(hexRgb('#7c5532'), hexRgb('#f0dcaa'), t);
-      c = lerpC(c, hexRgb('#b8743c'), fbm(x + 7, y * 14, z, 3) * 0.5);
-      const dx = x - 0.32, dy = (y - 0.3) * 2.3, sd = dx * dx + dy * dy;
-      if (z > 0 && sd < 0.03) c = lerpC(c, hexRgb('#c4532c'), 1 - sd / 0.03);
-      return c;
-    }
-    if (kind === 'ice') {
-      let c = lerpC(hexRgb('#7fa3cf'), hexRgb('#f0f7ff'), fbm(x * 3 + 2, y * 3, z * 3, 5));
-      const k = Math.abs(fbm(x * 5, y * 5 + 3, z * 5, 3) - 0.5);
-      if (k < 0.025) c = lerpC(c, hexRgb('#3e6496'), 1 - k / 0.025);
-      return c;
-    }
-    return lerpC(hexRgb('#ff9f45'), hexRgb('#fff7de'), clamp(fbm(x * 6, y * 6, z * 6, 4) * 1.4 - 0.15, 0, 1));
+    return out;
   }
-  function sphereTex(kind, size) {
-    const c = document.createElement('canvas'); c.width = c.height = size;
-    const g = c.getContext('2d'), img = g.createImageData(size, size), d = img.data, R = size / 2;
-    for (let py = 0; py < size; py++) for (let px = 0; px < size; px++) {
-      const nx = (px + 0.5 - R) / R, ny = (py + 0.5 - R) / R, r2 = nx * nx + ny * ny;
-      if (r2 > 1) continue;
-      const nz = Math.sqrt(1 - r2), col = shade(kind, nx, ny, nz);
-      const limb = kind === 'star' ? 0.62 + 0.38 * Math.sqrt(nz) : 0.82 + 0.18 * nz;
-      const i = (py * size + px) * 4;
-      d[i] = col[0] * limb; d[i + 1] = col[1] * limb; d[i + 2] = col[2] * limb;
-      d[i + 3] = 255 * clamp((1 - Math.sqrt(r2)) * R * 1.5, 0, 1);
+  function craters(list, x, y, z) {
+    let h = 0;
+    for (let i = 0; i < list.length; i++) {
+      const c = list[i], dx = x - c[0], dy = y - c[1], dz = z - c[2], d2 = dx * dx + dy * dy + dz * dz;
+      if (d2 > c[3] * c[3] * 2.6) continue;
+      const t = Math.sqrt(d2) * c[4], depth = c[3] * 1.3;
+      h += (t < 1 ? -depth * (1 - t * t) : 0) + depth * 0.4 * Math.exp(-(t - 1) * (t - 1) * 30);
+    }
+    return h;
+  }
+
+  const PAL = {
+    basalt: hexRgb('#2a211d'), ash: hexRgb('#5a4a40'), rust: hexRgb('#7c4a30'), lavaDim: hexRgb('#a8401a'), crust: hexRgb('#24140f'),
+    deep: hexRgb('#06183a'), sea: hexRgb('#123f78'), shallow: hexRgb('#2789a6'), forest: hexRgb('#22512a'), grass: hexRgb('#6c8a3c'),
+    desert: hexRgb('#c2a16a'), rock: hexRgb('#6b5f52'), snow: [238, 244, 250], sand: hexRgb('#d6c693'),
+    band1: hexRgb('#ecd8ac'), band2: hexRgb('#b47c4a'), band3: hexRgb('#7e5232'), storm: hexRgb('#c4532c'), haze: hexRgb('#f6e8c8'),
+    ice1: hexRgb('#86a6cf'), ice2: hexRgb('#f2f8ff'), linea: hexRgb('#8a5f4a'),
+    sunHot: hexRgb('#fff8e8'), sunMid: hexRgb('#ffcf7a'), sunCool: hexRgb('#ff9a3c')
+  };
+  const EMBER_CR = craterField(3, 26, 0.03, 0.14), REACH_CR = craterField(7, 70, 0.02, 0.16);
+  const ROCK_TINT = ['#8f857a', '#9c8268', '#7a7e8c', '#ab9b82', '#837a70', '#958b98'].map(hexRgb);
+  const ROCK_CR = [0, 1, 2, 3, 4, 5].map(v => craterField(20 + v, 14, 0.08, 0.32));
+  const setC = (o, c) => { o.r = c[0]; o.g = c[1]; o.b = c[2]; };
+  // each shader writes colour (o.r/g/b), height o.h, shine o.s, night glow o.e and cloud cover o.c for one point
+  const SHADERS = {
+    lava(o, x, y, z) {
+      const w = fbm(x * 1.4 + 7, y * 1.4, z * 1.4, 3);
+      const e = fbm(x * 2.3 + w * 1.6 + 3, y * 2.3 + w, z * 2.3, 5) + craters(EMBER_CR, x, y, z);
+      let c = lerpC(PAL.basalt, PAL.ash, smoothstep(0.35, 0.7, e));
+      c = lerpC(c, PAL.rust, smoothstep(0.5, 0.75, fbm(x * 4 + 2, y * 4, z * 4, 4)) * 0.6);
+      // lava lakes in the lowlands, mostly crusted over, glowing along the seams between the plates
+      const sea = smoothstep(0.41, 0.36, e), plate = Math.abs(fbm(x * 11 + 4, y * 11, z * 11, 3) - 0.5);
+      const seaHot = sea * (0.12 + 0.88 * smoothstep(0.07, 0.0, plate));
+      const k = Math.abs(fbm(x * 5 + 9, y * 5, z * 5, 4) - 0.5), crack = smoothstep(0.03, 0, k) * smoothstep(0.38, 0.5, e);
+      const hot = Math.max(seaHot, crack * 0.85);
+      c = lerpC(c, PAL.crust, sea);
+      setC(o, lerpC(c, PAL.lavaDim, hot)); o.h = clamp(Math.max(e, 0.41) + sea * (0.5 - plate) * 0.08, 0, 1); o.e = hot;
+    },
+    garden(o, x, y, z) {
+      const qx = fbm(x * 1.3 + 11, y * 1.3, z * 1.3, 3) - 0.5, qy = fbm(x * 1.3 + 31, y * 1.3, z * 1.3, 3) - 0.5;
+      const e = fbm(x * 1.6 + qx * 1.8 + 1, y * 1.6 + qy * 1.8, z * 1.6 + qx, 6), SEA = 0.52, lat = Math.abs(y);
+      let c;
+      if (e < SEA) {
+        c = lerpC(PAL.shallow, PAL.sea, smoothstep(0, 0.035, SEA - e)); c = lerpC(c, PAL.deep, smoothstep(0.04, 0.16, SEA - e));
+        o.h = SEA; o.s = 1;
+      } else {
+        const t = e - SEA, dry = fbm(x * 3 + 5, y * 3, z * 3, 3) + (0.45 - lat) * 0.45;
+        c = lerpC(PAL.forest, PAL.grass, smoothstep(0.42, 0.58, dry));
+        c = lerpC(c, PAL.desert, smoothstep(0.6, 0.7, dry));
+        c = lerpC(c, PAL.sand, smoothstep(0.012, 0, t) * 0.6);
+        c = lerpC(c, PAL.rock, smoothstep(0.07, 0.15, t));
+        c = lerpC(c, PAL.snow, smoothstep(0.17, 0.22, t));
+        o.h = clamp(e, 0, 1);
+      }
+      if (lat > 0.7) {
+        const cap = smoothstep(0.8, 0.86, lat + (fbm(x * 6, y * 6, z * 6, 3) - 0.5) * 0.12);
+        c = lerpC(c, PAL.snow, cap); o.s *= 1 - cap;
+      }
+      setC(o, c);
+      const wx = fbm(x * 2 + 50, y * 2, z * 2, 3);
+      o.c = smoothstep(0.52, 0.72, fbm(x * 2.4 + wx * 2.2, y * 5 + wx * 1.5, z * 2.4, 5));
+    },
+    ocean(o, x, y, z) {
+      const q = fbm(x * 1.5 + 40, y * 1.5, z * 1.5, 3) - 0.5;
+      const e = fbm(x * 2 + q * 2 + 5, y * 2 + q, z * 2, 6), SEA = 0.59, lat = Math.abs(y);
+      let c;
+      if (e < SEA) {
+        c = lerpC(PAL.shallow, PAL.sea, smoothstep(0, 0.03, SEA - e)); c = lerpC(c, PAL.deep, smoothstep(0.03, 0.2, SEA - e));
+        o.h = SEA; o.s = 1;
+      } else {
+        const t = e - SEA;
+        c = lerpC(PAL.sand, PAL.forest, smoothstep(0.004, 0.03, t));
+        c = lerpC(c, PAL.rock, smoothstep(0.06, 0.12, t));
+        o.h = clamp(e, 0, 1);
+        o.e = smoothstep(0.5, 0.64, fbm(x * 9 + 7, y * 9, z * 9, 3)) * smoothstep(0.6, 0.85, vnoise(x * 140, y * 140, z * 140)) * (1 - smoothstep(0.1, 0.14, t));
+      }
+      if (lat > 0.75) {
+        const cap = smoothstep(0.84, 0.9, lat + (fbm(x * 6 + 3, y * 6, z * 6, 3) - 0.5) * 0.1);
+        c = lerpC(c, PAL.snow, cap); o.s *= 1 - cap; o.e *= 1 - cap;
+      }
+      setC(o, c);
+      const w = fbm(x * 2 + 40, y * 2, z * 2, 3);
+      o.c = smoothstep(0.5, 0.7, fbm(x * 3 + w * 2.4, y * 6.5 + w * 2, z * 3, 5));
+    },
+    gas(o, x, y, z, lon) {
+      const w = fbm(x * 2, y * 2, z * 2, 4) - 0.5, lat = y + w * 0.08;
+      const t = 0.5 + 0.5 * Math.sin(lat * 19 + fbm(x * 1.2 + 3, y * 7, z * 1.2, 3) * 4);
+      let c = lerpC(PAL.band2, PAL.band1, t);
+      c = lerpC(c, PAL.band3, smoothstep(0.55, 0.85, 0.5 + 0.5 * Math.sin(lat * 7.3 + 1)) * 0.45);
+      c = lerpC(c, PAL.haze, smoothstep(0.5, 0.75, fbm(x * 5 + w * 3, y * 34, z * 5 + w * 3, 4)) * 0.35);
+      const dl = Math.atan2(Math.sin(lon - 0.9), Math.cos(lon - 0.9)), sd = (dl / 0.2) ** 2 + ((y + 0.33) / 0.075) ** 2;
+      if (sd < 1.6) { const sw = fbm(dl * 9 + 3, y * 24, 1, 3); c = lerpC(c, lerpC(PAL.storm, PAL.haze, sw * 0.6), smoothstep(1.6, 0.5, sd)); }
+      c = lerpC(c, PAL.band3, smoothstep(0.75, 0.98, Math.abs(y)) * 0.6);
+      setC(o, c); o.h = 0.5;
+    },
+    ice(o, x, y, z) {
+      const b = fbm(x * 3 + 2, y * 3, z * 3, 5);
+      let c = lerpC(PAL.ice1, PAL.ice2, smoothstep(0.3, 0.7, b));
+      const k1 = Math.abs(fbm(x * 4, y * 4 + 3, z * 4, 4) - 0.5), k2 = Math.abs(fbm(x * 7 + 5, y * 7, z * 7, 3) - 0.5);
+      const lin = Math.max(smoothstep(0.022, 0, k1), smoothstep(0.012, 0, k2) * 0.7);
+      c = lerpC(c, PAL.linea, lin * 0.75);
+      setC(o, c); o.h = clamp(0.5 + (b - 0.5) * 0.25 + craters(REACH_CR, x, y, z) - lin * 0.04, 0, 1); o.s = 0.3 * (1 - lin);
+    },
+    star(o, x, y, z) {
+      const gr = fbm(x * 26, y * 26, z * 26, 2), big = fbm(x * 5 + 3, y * 5, z * 5, 3);
+      let c = lerpC(PAL.sunCool, PAL.sunMid, smoothstep(0.3, 0.6, gr * 0.5 + big * 0.5));
+      c = lerpC(c, PAL.sunHot, smoothstep(0.48, 0.68, gr * 0.55 + big * 0.45) * 0.8);
+      const sp = fbm(x * 2.6 + 40, y * 2.6, z * 2.6, 4), spot = smoothstep(0.66, 0.73, sp) * smoothstep(0.65, 0.3, Math.abs(y));
+      setC(o, lerpC(c, [70, 20, 6], spot * 0.85)); o.h = 0.5;
+    },
+    rock(o, x, y, z, lon, v) {
+      const base = ROCK_TINT[v], n = fbm(x * 2.2 + v * 7, y * 2.2, z * 2.2, 4), m = fbm(x * 7 + v, y * 7, z * 7, 3);
+      const cr = craters(ROCK_CR[v], x, y, z);
+      let c = lerpC(base, scaleC(base, 0.55), smoothstep(0.35, 0.65, m));
+      c = lerpC(c, scaleC(base, 1.35), smoothstep(0.02, 0.07, cr) * 0.8);
+      setC(o, c); o.h = clamp(0.5 + (n - 0.5) * 1.4 + cr * 1.2, 0, 1);
+    }
+  };
+  function* buildMap(kind, w, h, v) {
+    const n = w * h, m = { w, h, alb: new Uint8ClampedArray(n * 3), hgt: new Uint8ClampedArray(n), spec: new Uint8ClampedArray(n), emit: new Uint8ClampedArray(n), cloud: new Uint8ClampedArray(n) };
+    const o = { r: 0, g: 0, b: 0, h: 0, s: 0, e: 0, c: 0 }, sh = SHADERS[kind];
+    for (let row = 0; row < h; row++) {
+      const lat = (0.5 - (row + 0.5) / h) * Math.PI, sl = Math.sin(lat), cl = Math.cos(lat);
+      for (let col = 0; col < w; col++) {
+        const lon = (col + 0.5) / w * TAU, i = row * w + col;
+        o.s = o.e = o.c = 0;
+        sh(o, cl * Math.cos(lon), sl, cl * Math.sin(lon), lon, v);
+        m.alb[i * 3] = o.r; m.alb[i * 3 + 1] = o.g; m.alb[i * 3 + 2] = o.b;
+        m.hgt[i] = o.h * 255; m.spec[i] = o.s * 255; m.emit[i] = o.e * 255; m.cloud[i] = o.c * 255;
+      }
+      yield;
+    }
+    return m;
+  }
+
+  // spin axis: tilt from the view direction, dir turns it around the screen. Gallow's matches its rings.
+  const MAP_W = 512, MAP_H = 256;
+  const BODY3D = {
+    star:     { kind: 'star', tilt: 1.25, dir: 0.2, spin: 0.012, margin: 1 },
+    ember:    { kind: 'lava', tilt: 1.0, dir: -0.4, spin: 0.022, bump: 0.012, amb: 0.03, wrap: 0, atmo: '#ff8a4a', atmoK: 0.25, emit: '#ff7a26', emitDay: 0.45, margin: 1.06 },
+    verdance: { kind: 'garden', tilt: 1.05, dir: 0.25, spin: 0.016, bump: 0.02, amb: 0.025, wrap: 0.12, atmo: '#79b8ff', atmoK: 0.9, cloudSpin: 0.005, margin: 1.09 },
+    meridian: { kind: 'ocean', tilt: 1.15, dir: -0.2, spin: 0.014, bump: 0.02, amb: 0.025, wrap: 0.12, atmo: '#6aa2ff', atmoK: 1, emit: '#ffc870', emitDay: 0, cloudSpin: 0.004, margin: 1.09 },
+    gallow:   { kind: 'gas', tilt: Math.acos(0.27), dir: 0.35, spin: 0.03, bump: 0, amb: 0.02, wrap: 0.1, atmo: '#f0d6a0', atmoK: 0.45, margin: 1.05 },
+    reach:    { kind: 'ice', tilt: 0.95, dir: 0.6, spin: 0.012, bump: 0.014, amb: 0.04, wrap: 0, atmo: '#bfe0ff', atmoK: 0.3, margin: 1.05 }
+  };
+  const B3 = {};
+  for (const id in BODY3D) {
+    const c = BODY3D[id];
+    c.atmoRGB = c.atmo ? hexRgb(c.atmo) : null; c.emitRGB = c.emit ? hexRgb(c.emit) : null;
+    B3[id] = { cfg: c, map: null, size: 0, lut: null, cv: null, g: null, img: null, key: '', used: 0 };
+  }
+
+  // per-pixel lookup for one sphere size: surface normal, map position and the east/north tangents for bumps
+  function* lutGen(size, margin, cfg, mw, mh) {
+    const R = size / 2 / margin, c0 = size / 2;
+    const st = Math.sin(cfg.tilt), ct = Math.cos(cfg.tilt);
+    const Ax = st * Math.sin(cfg.dir), Ay = -st * Math.cos(cfg.dir), Az = ct;
+    const bl = Math.hypot(Ax, Ay), Bx = Ay / bl, By = -Ax / bl;
+    const Cx = -Az * By, Cy = Az * Bx, Cz = Ax * By - Ay * Bx;
+    let n = 0;
+    for (let py = 0; py < size; py++) for (let px = 0; px < size; px++) if (Math.hypot((px + 0.5 - c0) / R, (py + 0.5 - c0) / R) <= margin) n++;
+    yield;
+    const L = { n, R, margin, P: new Int32Array(n), NX: new Float32Array(n), NY: new Float32Array(n), NZ: new Float32Array(n),
+                COL: new Float32Array(n), ROW: new Int16Array(n), EX: new Float32Array(n), EY: new Float32Array(n), EZ: new Float32Array(n),
+                QX: new Float32Array(n), QY: new Float32Array(n), QZ: new Float32Array(n), AL: new Float32Array(n), HALO: new Uint8Array(n) };
+    let k = 0;
+    for (let py = 0; py < size; py++) {
+     if (py % 24 === 23) yield;
+     for (let px = 0; px < size; px++) {
+      const u = (px + 0.5 - c0) / R, v = (py + 0.5 - c0) / R, rho = Math.hypot(u, v);
+      if (rho > margin) continue;
+      const halo = margin > 1 && rho > 1 + 0.5 / R;
+      let nx, ny, nz;
+      if (rho >= 1) { nx = u / rho; ny = v / rho; nz = 0; } else { nx = u; ny = v; nz = Math.sqrt(1 - rho * rho); }
+      const sa = clamp(nx * Ax + ny * Ay + nz * Az, -1, 1), cl = Math.max(1e-3, Math.sqrt(1 - sa * sa));
+      const lon = Math.atan2(nx * Cx + ny * Cy + nz * Cz, nx * Bx + ny * By);
+      L.P[k] = py * size + px; L.NX[k] = nx; L.NY[k] = ny; L.NZ[k] = nz;
+      L.COL[k] = ((lon / TAU * mw) % mw + mw) % mw;
+      L.ROW[k] = clamp(Math.floor((0.5 - Math.asin(sa) / Math.PI) * mh), 0, mh - 1);
+      L.EX[k] = (Ay * nz - Az * ny) / cl; L.EY[k] = (Az * nx - Ax * nz) / cl; L.EZ[k] = (Ax * ny - Ay * nx) / cl;
+      L.QX[k] = (Ax - sa * nx) / cl; L.QY[k] = (Ay - sa * ny) / cl; L.QZ[k] = (Az - sa * nz) / cl;
+      L.AL[k] = halo ? rho : clamp((1 - rho) * R + 0.5, 0, 1);
+      L.HALO[k] = halo ? 1 : 0;
+      k++;
+     }
+    }
+    return L;
+  }
+  function buildLut(...a) { const it = lutGen(...a); let r; while (!(r = it.next()).done); return r.value; }
+
+  // light a sphere into RGBA pixels: bumpy sunlit surface, cloud layer with shadows, sun glint on water,
+  // lights on the night side, a blue rim where the atmosphere scatters light, and a thin glow beyond the limb
+  function paintSphere(L, d, m, cfg, Lx, Ly, Lz, spinCol, cloudCol, star2, k0 = 0, k1 = L.n) {
+    const w = m.w, h = m.h, wm = w - 1, alb = m.alb, hgt = m.hgt, spec = m.spec, emit = m.emit, cloud = m.cloud;
+    const bump = cfg.bump || 0, amb = cfg.amb || 0, wrap = cfg.wrap || 0, wrapK = 1 / (1 + wrap);
+    let hx = Lx, hy = Ly, hz = Lz + 1; const hl = Math.hypot(hx, hy, hz); hx /= hl; hy /= hl; hz /= hl;
+    const at = cfg.atmoRGB, atK = at ? cfg.atmoK : 0, em = cfg.emitRGB, emDay = cfg.emitDay || 0, noSpec = !!cfg.noSpec;
+    const hasCloud = cfg.cloudSpin !== undefined, star = cfg.kind === 'star', haloSpan = L.margin - 1;
+    for (let k = k0; k < k1; k++) {
+      const p = L.P[k] * 4, nx = L.NX[k], ny = L.NY[k], nz = L.NZ[k], rw = L.ROW[k], row = rw * w;
+      const col = (L.COL[k] + spinCol) & wm;
+      if (star) {
+        // limb darkening: the edge is dimmer and redder than the centre
+        const i1 = (row + col) * 3, i2 = ((h - 1 - rw) * w + ((L.COL[k] + star2) & wm)) * 3, sz = Math.sqrt(nz), limb = 0.5 + 0.6 * sz;
+        d[p] = (alb[i1] * 0.65 + alb[i2] * 0.35) * limb; d[p + 1] = (alb[i1 + 1] * 0.65 + alb[i2 + 1] * 0.35) * limb * (0.78 + 0.22 * sz);
+        d[p + 2] = (alb[i1 + 2] * 0.65 + alb[i2 + 2] * 0.35) * limb * (0.55 + 0.45 * sz); d[p + 3] = L.AL[k] * 255;
+        continue;
+      }
+      if (L.HALO[k]) {
+        if (!atK) { d[p + 3] = 0; continue; }
+        const t = 1 - (L.AL[k] - 1) / haloSpan, lit = clamp(nx * Lx + ny * Ly + 0.25, 0, 1);
+        d[p] = at[0]; d[p + 1] = at[1]; d[p + 2] = at[2]; d[p + 3] = t * t * t * lit * atK * 255;
+        continue;
+      }
+      const ti = row + col, ai = ti * 3, ndl0 = nx * Lx + ny * Ly + nz * Lz;
+      let ndl = ndl0;
+      if (bump) {
+        const dx = hgt[row + ((col + 1) & wm)] - hgt[row + ((col - 1) & wm)];
+        const dy = hgt[(rw > 0 ? row - w : row) + col] - hgt[(rw < h - 1 ? row + w : row) + col];
+        ndl -= bump * (dx * (L.EX[k] * Lx + L.EY[k] * Ly + L.EZ[k] * Lz) + dy * (L.QX[k] * Lx + L.QY[k] * Ly + L.QZ[k] * Lz));
+      }
+      let dif = (ndl + wrap) * wrapK; dif = dif < 0 ? 0 : dif > 1 ? 1 : dif;
+      let shade = amb + dif, cc = 0;
+      if (hasCloud) {
+        const cRow = row + ((col + cloudCol) & wm);
+        cc = cloud[cRow] / 255;
+        shade = amb + dif * (1 - 0.55 * cloud[row + ((col + cloudCol + 3) & wm)] / 255);
+      }
+      let r = alb[ai] * shade, g = alb[ai + 1] * shade, b = alb[ai + 2] * shade;
+      if (cc > 0) {
+        let cd = (ndl0 + 0.1) / 1.1; cd = cd < 0 ? 0 : cd;
+        const cl = (amb + cd) * 248;
+        r += (cl - r) * cc; g += (cl - g) * cc; b += (cl * 1.02 - b) * cc;
+      }
+      const sp = spec[ti];
+      if (sp && !noSpec && ndl0 > 0) {
+        let s = nx * hx + ny * hy + nz * hz;
+        if (s > 0) { s *= s; s *= s; s *= s; s *= s; s *= s; const v = s * sp * (1 - cc) * 0.85; r += v; g += v * 0.95; b += v * 0.82; }
+      }
+      if (em) {
+        const e = emit[ti];
+        if (e) { const nf = clamp(1 - dif * 3, 0, 1), v = e / 255 * (emDay + (1 - emDay) * nf) * (1 - cc * 0.8); r += em[0] * v; g += em[1] * v; b += em[2] * v; }
+      }
+      if (atK) {
+        const f = 1 - nz, v = (f * f * f * 1.2 + 0.05) * atK * clamp(ndl0 + 0.3, 0, 1);
+        r += at[0] * v; g += at[1] * v; b += at[2] * v;
+      }
+      const a = L.AL[k];
+      if (a < 1 && atK) {
+        // edge pixel: blend the partly covered surface into the glow just beyond the limb, so the rim stays smooth
+        const ha = clamp(nx * Lx + ny * Ly + 0.25, 0, 1) * atK, oa = a + (1 - a) * ha, ka = a / (oa || 1), kh = (1 - a) * ha / (oa || 1);
+        d[p] = r * ka + at[0] * kh; d[p + 1] = g * ka + at[1] * kh; d[p + 2] = b * ka + at[2] * kh; d[p + 3] = oa * 255;
+      } else { d[p] = r; d[p + 1] = g; d[p + 2] = b; d[p + 3] = a * 255; }
+    }
+  }
+
+  // the canvas for one body at the size it covers on screen. It is repainted only when the body has turned a texel
+  // or the light moved, and both a resize and a repaint are spread over a few frames while the last picture stays up.
+  let bodyCap = 384, frameEma = 0.016, slowFor = 0;
+  const PAINT_CHUNK = 40000;
+  function bodyCanvas(id, pxDiameter, lx, ly, t, pt) {
+    const B = B3[id], cfg = B.cfg, m = B.map;
+    if (!m) return null;
+    B.used = pt;
+    let size = Math.min(bodyCap, Math.max(64, Math.ceil(pxDiameter * cfg.margin / 64) * 64));
+    if (B.size && size < B.size && B.size - size < 128 && B.size <= bodyCap) size = B.size;
+    if (size !== B.size && (!B.lutJob || B.lutJob.size !== size)) B.lutJob = { size, it: lutGen(size, cfg.margin, cfg, m.w, m.h) };
+    if (B.lutJob) {
+      const t0 = performance.now(); let r;
+      while (!(r = B.lutJob.it.next()).done) if (performance.now() - t0 > 3) break;
+      if (r.done) { B.size = B.lutJob.size; B.lut = r.value; B.img = new ImageData(B.size, B.size); B.lutJob = null; B.paint = null; B.key = ''; }
+    }
+    if (B.lut) {
+      const w = m.w, wrapCol = a => ((a / TAU * w) % w + w) % w;
+      const spinCol = reduceMotion ? 0 : wrapCol(t * cfg.spin);
+      const cloudCol = cfg.cloudSpin !== undefined && !reduceMotion ? wrapCol(t * cfg.cloudSpin) : 0;
+      const star2 = cfg.kind === 'star' && !reduceMotion ? wrapCol(-t * cfg.spin * 0.6) + 97 : 97;
+      const Lz = 0.32, k = Math.sqrt(1 - Lz * Lz);
+      const key = `${spinCol | 0}|${cloudCol | 0}|${star2 | 0}|${Math.round(Math.atan2(ly, lx) * 150)}`;
+      if (!B.paint && key !== B.key) B.paint = { k: 0, key, args: [lx * k, ly * k, Lz, spinCol, cloudCol, star2] };
+      if (B.paint) {
+        const P = B.paint, k1 = Math.min(B.lut.n, P.k + PAINT_CHUNK);
+        paintSphere(B.lut, B.img.data, m, cfg, ...P.args, P.k, k1); P.k = k1;
+        if (k1 >= B.lut.n) {
+          if (!B.cv || B.cv.width !== B.size) { B.cv = mkCanvas(B.size); B.g = B.cv.getContext('2d'); }
+          B.g.putImageData(B.img, 0, 0); B.key = P.key; B.paint = null;
+        }
+      }
+    }
+    return B.cv;
+  }
+  function freeIdleBodies(pt) {
+    for (const id in B3) { const B = B3[id]; if ((B.lut || B.lutJob) && pt - B.used > 8) { B.lut = B.cv = B.g = B.img = B.lutJob = B.paint = null; B.size = 0; B.key = ''; } }
+  }
+  // a small evenly lit copy for the system map
+  function snapshotBody(id) {
+    const B = B3[id], S = 128, lut = buildLut(S, 1, B.cfg, B.map.w, B.map.h), c = mkCanvas(S), g = c.getContext('2d'), img = g.createImageData(S, S);
+    paintSphere(lut, img.data, B.map, Object.assign({}, B.cfg, { atmoRGB: null, emitRGB: null, noSpec: true }), 0, 0, 1, 0, 0, 97);
+    g.putImageData(img, 0, 0); tex[id] = c;
+  }
+
+  // rocks: each of six bodies rendered in 32 spin frames, lit from +x; drawn turned so the lit side faces the star
+  const ROCK_N = 6, ROCK_FR = 32, ROCK_S = 80, ROCK_M = 1.25;
+  function* buildRocks() {
+    const out = [], Lx = 0.9, Ly = 0, Lz = 0.44;
+    for (let v = 0; v < ROCK_N; v++) {
+      const m = yield* buildMap('rock', 128, 64, v);
+      const L = buildLut(ROCK_S, ROCK_M, { tilt: 0.8 + v * 0.12, dir: v * 1.3 }, 128, 64), R = L.R, AW = ROCK_S * ROCK_FR;
+      const cv = mkCanvas(AW, ROCK_S), g = cv.getContext('2d'), img = g.createImageData(AW, ROCK_S), d = img.data;
+      for (let f = 0; f < ROCK_FR; f++) {
+        const spin = f / ROCK_FR * 128;
+        for (let k = 0; k < L.n; k++) {
+          const py = (L.P[k] / ROCK_S) | 0, px = L.P[k] - py * ROCK_S, p = (py * AW + f * ROCK_S + px) * 4;
+          const rw = L.ROW[k], row = rw * 128, col = (L.COL[k] + spin) & 127, ti = row + col, ai = ti * 3, nx = L.NX[k], ny = L.NY[k], nz = L.NZ[k];
+          if (L.HALO[k]) {
+            // lumps: the limb pushes out where the surface is high
+            const over = clamp((m.hgt[ti] / 255 - 0.3) * 0.8, 0, 0.24) - (L.AL[k] - 1);
+            if (over <= 0) continue;
+            const sh = 0.03 + Math.max(0, nx * Lx + ny * Ly + 0.3 * Lz) * 1.1;
+            d[p] = m.alb[ai] * sh; d[p + 1] = m.alb[ai + 1] * sh; d[p + 2] = m.alb[ai + 2] * sh; d[p + 3] = clamp(over * R, 0, 1) * 255;
+            continue;
+          }
+          const dx = m.hgt[row + ((col + 1) & 127)] - m.hgt[row + ((col - 1) & 127)];
+          const dy = m.hgt[(rw > 0 ? row - 128 : row) + col] - m.hgt[(rw < 63 ? row + 128 : row) + col];
+          const ndl = nx * Lx + ny * Ly + nz * Lz - 0.012 * (dx * (L.EX[k] * Lx + L.EY[k] * Ly + L.EZ[k] * Lz) + dy * (L.QX[k] * Lx + L.QY[k] * Ly + L.QZ[k] * Lz));
+          const sh = 0.03 + clamp(ndl, 0, 1) * 1.2;
+          d[p] = m.alb[ai] * sh; d[p + 1] = m.alb[ai + 1] * sh; d[p + 2] = m.alb[ai + 2] * sh; d[p + 3] = 255;
+        }
+        yield;
+      }
+      g.putImageData(img, 0, 0);
+      out.push(cv);
+    }
+    return out;
+  }
+
+  // background nebula: tileable warped noise with dark dust lanes (a quick blob version shows until it is ready)
+  function vnoiseP(x, y, z, p) {
+    const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), xf = x - xi, yf = y - yi, zf = z - zi;
+    const x0 = ((xi % p) + p) % p, x1 = (x0 + 1) % p, y0 = ((yi % p) + p) % p, y1 = (y0 + 1) % p;
+    const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), w = zf * zf * (3 - 2 * zf), l = (a, b, t) => a + (b - a) * t;
+    return l(l(l(hash3(x0, y0, zi), hash3(x1, y0, zi), u), l(hash3(x0, y1, zi), hash3(x1, y1, zi), u), v),
+             l(l(hash3(x0, y0, zi + 1), hash3(x1, y0, zi + 1), u), l(hash3(x0, y1, zi + 1), hash3(x1, y1, zi + 1), u), v), w);
+  }
+  function fbmP(x, y, z, oct, p) {
+    let s = 0, a = 0.5, f = 1, n = 0;
+    for (let i = 0; i < oct; i++) { s += a * vnoiseP(x * f, y * f, z, p * f); n += a; a *= 0.5; f *= 2; }
+    return s / n;
+  }
+  function* buildNebula() {
+    const S = 256, c = mkCanvas(S), g = c.getContext('2d'), img = g.createImageData(S, S), d = img.data;
+    const sp = hexRgb(C.space), cA = hexRgb(C.violet), cB = hexRgb('#2f63c9'), cC = hexRgb('#1f9c8f'), cD = hexRgb(C.coral);
+    for (let y = 0; y < S; y++) {
+      for (let x = 0; x < S; x++) {
+        const u = x / S, v = y / S, w = fbmP(u * 3, v * 3, 5, 3, 3);
+        const dens = fbmP(u * 4 + w * 1.5, v * 4 + w * 1.5, 1, 6, 4), hue = fbmP(u * 2, v * 2, 9, 3, 2);
+        const lane = fbmP(u * 6 + w * 2, v * 6 + w * 2, 3, 5, 6);
+        const k = smoothstep(0.4, 0.78, dens) * (1 - 0.85 * smoothstep(0.5, 0.66, lane));
+        let col = lerpC(cB, cA, smoothstep(0.35, 0.6, hue));
+        col = lerpC(col, cC, smoothstep(0.6, 0.72, hue) * 0.7);
+        col = lerpC(col, cD, smoothstep(0.62, 0.75, dens * 0.5 + hue * 0.5) * 0.45);
+        const a = k * 0.36, i = (y * S + x) * 4;
+        d[i] = sp[0] + col[0] * a; d[i + 1] = sp[1] + col[1] * a; d[i + 2] = sp[2] + col[2] * a; d[i + 3] = 255;
+      }
+      if (y % 2) yield;
     }
     g.putImageData(img, 0, 0);
     return c;
   }
-  function makeRocks() {
-    const out = [];
-    for (let v = 0; v < 8; v++) {
-      const S = 128, c = document.createElement('canvas'); c.width = c.height = S;
-      const g = c.getContext('2d'); g.translate(S / 2, S / 2);
-      const R = S / 2 * 0.94, pts = [];
-      for (let i = 0; i < 16; i++) {
-        const a = i / 16 * TAU, rr = R * (0.7 + 0.3 * clamp(fbm(Math.cos(a) * 1.4 + v * 3, Math.sin(a) * 1.4, v, 3) * 1.3, 0, 1));
-        pts.push([Math.cos(a) * rr, Math.sin(a) * rr]);
+  // the star's corona: soft streamers fading outward, as a sprite drawn additively and turned slowly
+  const CORONA_R = 4.2;
+  function* buildCorona() {
+    const S = 384, c = mkCanvas(S), g = c.getContext('2d'), img = g.createImageData(S, S), d = img.data, h = S / 2;
+    for (let y = 0; y < S; y++) {
+      for (let x = 0; x < S; x++) {
+        const dx = (x + 0.5 - h) / h, dy = (y + 0.5 - h) / h, rho = Math.hypot(dx, dy) * CORONA_R, i = (y * S + x) * 4;
+        if (rho < 0.92 || rho > CORONA_R) { d[i + 3] = 0; continue; }
+        const th = Math.atan2(dy, dx), ca = Math.cos(th), sa = Math.sin(th);
+        const streak = fbm(ca * 5 + 3, sa * 5, rho * 0.3, 3), fine = vnoise(ca * 22, sa * 22, rho * 0.6);
+        const fall = Math.exp(-(rho - 1) * 1.5) * smoothstep(CORONA_R, CORONA_R * 0.7, rho);
+        const v = fall * (0.25 + 1.2 * smoothstep(0.42, 0.72, streak) * (0.7 + 0.3 * fine));
+        d[i] = 255; d[i + 1] = 196 + 50 * fall; d[i + 2] = 140 + 80 * fall; d[i + 3] = clamp(v * 0.5, 0, 1) * 255;
       }
-      const path = () => { g.beginPath(); pts.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); };
-      path(); g.save(); g.clip();
-      g.fillStyle = mix('#4b4f72', '#6e6258', v / 7); g.fillRect(-S / 2, -S / 2, S, S);
-      for (let i = 0; i < 240; i++) {
-        g.fillStyle = hash3(i, v, 4) > 0.5 ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.14)';
-        g.beginPath(); g.arc((hash3(i, v, 1) - 0.5) * S, (hash3(i, v, 2) - 0.5) * S, 0.6 + hash3(i, v, 3) * 1.8, 0, TAU); g.fill();
-      }
-      for (let i = 0; i < 7; i++) {
-        const x = (hash3(i, v, 5) - 0.5) * R * 1.3, y = (hash3(i, v, 6) - 0.5) * R * 1.3, r = 4 + hash3(i, v, 7) * 13;
-        g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
-        g.strokeStyle = 'rgba(255,255,255,0.14)'; g.lineWidth = 1.5; g.beginPath(); g.arc(x + 1, y + 1, r, Math.PI * 1.1, Math.PI * 1.9); g.stroke();
-      }
-      const lg = g.createLinearGradient(-R, -R, R, R);
-      lg.addColorStop(0, 'rgba(255,236,210,0.3)'); lg.addColorStop(0.5, 'rgba(0,0,0,0)'); lg.addColorStop(1, 'rgba(4,7,22,0.65)');
-      g.fillStyle = lg; g.fillRect(-S / 2, -S / 2, S, S);
-      g.restore();
-      g.strokeStyle = 'rgba(196,236,255,0.16)'; g.lineWidth = 2; path(); g.stroke();
-      out.push(c);
+      if (y % 4 === 3) yield;
     }
-    return out;
+    g.putImageData(img, 0, 0);
+    return c;
   }
   function makeNebula() {
-    const S = 512, c = document.createElement('canvas'); c.width = c.height = S;
-    const g = c.getContext('2d');
+    const S = 512, c = mkCanvas(S), g = c.getContext('2d');
     g.fillStyle = C.space; g.fillRect(0, 0, S, S);
     let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const cols = [C.violet, C.violet, '#3466d0', C.orchid, '#22a89c', C.coral, '#3466d0'];
@@ -1585,14 +1901,31 @@ h1 {
     for (let i = 0; i < 18; i++) blob(rnd() * S, rnd() * S, 30 + rnd() * 90, C.space, 0.45);
     return c;
   }
-  function buildNextTexture() {
-    const id = texQueue.shift();
-    if (!id) return;
-    if (id === 'star') tex.star = sphereTex('star', 192);
-    else if (id === 'rocks') tex.rocks = makeRocks();
-    else if (id === 'nebula') tex.nebula = makeNebula();
-    else tex[id] = sphereTex(PLANET_LOOK[id], id === 'gallow' ? 256 : 200);
-    if (!$('mapScreen').hidden) mapDirty = true;
+  tex.nebula = makeNebula();
+
+  // background jobs, nearest body first, a few milliseconds per frame
+  const DEPTH = 0.8;   // the star and planets sit below the flight plane: they slide past at 80% speed
+  const jobs = [];
+  for (const id of ['star', 'meridian', 'verdance', 'ember', 'gallow', 'reach']) {
+    jobs.push({ it: buildMap(BODY3D[id].kind, MAP_W, MAP_H), where: t => id === 'star' ? [0, 0] : bodyPos(BODY[id], t),
+                done: m => { B3[id].map = m; snapshotBody(id); if (!$('mapScreen').hidden) mapDirty = true; } });
+  }
+  jobs.push({ it: buildRocks(), where: () => { const d = Math.hypot(cam.x, cam.y) || 1, k = (BELT_IN + BELT_OUT) / 2 / d; return [cam.x * k, cam.y * k]; }, done: r => { tex.rocks = r; } });
+  jobs.push({ it: buildCorona(), where: () => [0, 0], done: c => { tex.corona = c; } });
+  jobs.push({ it: buildNebula(), where: null, done: c => { tex.nebula = c; } });
+  function runJobs(ms, t) {
+    if (!jobs.length) return;
+    let best = 0, bd = Infinity;
+    for (let i = 0; i < jobs.length; i++) {
+      if (!jobs[i].where) continue;
+      const [x, y] = jobs[i].where(t), d = Math.hypot(x - cam.x, y - cam.y);
+      if (d < bd) { bd = d; best = i; }
+    }
+    const j = jobs[best], t0 = performance.now();
+    while (performance.now() - t0 < ms) {
+      const r = j.it.next();
+      if (r.done) { jobs.splice(best, 1); j.done(r.value); return; }
+    }
   }
 
   function resize() {
@@ -1606,6 +1939,11 @@ h1 {
       return { x: Math.random() * W, y: Math.random() * H, z, r: z > 0.9 ? 2.2 : z > 0.6 ? 1.5 : 1, c: tints[Math.floor(Math.random() * tints.length)],
                a: 0.35 + z * 0.6, sp: 0.5 + Math.random() * 2, tw: Math.random() * TAU, glint: z > 0.96 };
     });
+    const motes = (count, f, rMin, rMax, aMin, aMax, cols) => Array.from({ length: count }, () => ({
+      x: Math.random(), y: Math.random(), f: f * (0.8 + Math.random() * 0.4), r: rMin + Math.random() * (rMax - rMin),
+      a: aMin + Math.random() * (aMax - aMin), c: cols[Math.floor(Math.random() * cols.length)] }));
+    motesFar = motes(Math.round(n * 0.3), 0.32, 0.8, 1.6, 0.14, 0.32, ['#9fb0d8', '#b9a07e', '#8fa0c8']);
+    motesNear = motes(Math.max(8, Math.round(W * H / 26000)), 1.7, 1.6, 4, 0.05, 0.13, ['#cfe0ff', '#e8dcc4']);
     vignette = document.createElement('canvas');
     vignette.width = Math.max(1, Math.round(W)); vignette.height = Math.max(1, Math.round(H));
     const vg = vignette.getContext('2d'), vr = vg.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.hypot(W, H) * 0.6);
@@ -1619,17 +1957,19 @@ h1 {
   function circle(g, x, y, r) { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
   function shapePath(g, pts, s) { g.beginPath(); pts.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x * s, y * s)); g.closePath(); }
 
-  // ---- ships: shaded hull, plating, canopy, engine flame and nav lights
+  // ---- ships: lit from the star, rolling into turns (the hull narrows and its side shows), canopy, flame, nav lights
   function drawShip(g, x, y, a, shape, size, base, opts) {
-    const o = opts || {}, s = size, thrust = o.thrust || 0, pt = o.pt || 0;
+    const o = opts || {}, s = size, thrust = o.thrust || 0, pt = o.pt || 0, bank = o.bank || 0;
+    const rel = (o.light !== undefined ? o.light : Math.atan2(-y, -x)) - a, lxs = Math.cos(rel), lys = Math.sin(rel);
     g.save(); g.translate(x, y); g.rotate(a);
     let rear = 0; for (const [px] of shape) rear = Math.min(rear, px);
     const engines = s >= 14 ? [[rear * s * 0.92, -s * 0.28], [rear * s * 0.92, s * 0.28]] : [[rear * s * 0.92, 0]];
+    const roll = 1 - 0.3 * Math.abs(bank);
     if (thrust > 0) {
       const fl = (reduceMotion ? 0.85 : 0.75 + 0.25 * Math.sin(pt * 47) * Math.sin(pt * 31)) * (0.45 + thrust * 0.75);
       g.globalCompositeOperation = 'lighter';
-      for (const [ex, ey] of engines) {
-        const len = s * (0.9 + 2.3 * fl), w = s * (engines.length > 1 ? 0.2 : 0.28);
+      for (const [ex, ey0] of engines) {
+        const ey = ey0 * roll, len = s * (0.9 + 2.3 * fl), w = s * (engines.length > 1 ? 0.2 : 0.28);
         const fg = g.createLinearGradient(ex, ey, ex - len, ey);
         fg.addColorStop(0, 'rgba(255,246,220,0.95)'); fg.addColorStop(0.3, rgba(o.flame || C.brass, 0.75)); fg.addColorStop(1, rgba(o.flame || C.coral, 0));
         g.fillStyle = fg; g.beginPath(); g.moveTo(ex, ey - w); g.quadraticCurveTo(ex - len * 0.4, ey, ex - len, ey); g.quadraticCurveTo(ex - len * 0.4, ey, ex, ey + w); g.closePath(); g.fill();
@@ -1637,24 +1977,35 @@ h1 {
       }
       g.globalCompositeOperation = 'source-over';
     }
+    g.scale(1, roll);
     g.lineJoin = 'round';
+    const side = -bank * s * 0.26;
+    if (Math.abs(side) > 0.25) {
+      g.save(); g.translate(0, side);
+      g.fillStyle = mix(base, '#050818', 0.72); shapePath(g, shape, s); g.fill();
+      g.restore();
+    }
     g.lineWidth = s * 0.14; g.strokeStyle = mix(base, '#050818', 0.65); shapePath(g, shape, s); g.stroke();
-    const hg = g.createLinearGradient(0, -s, 0, s);
-    hg.addColorStop(0, mix(base, '#ffffff', 0.35)); hg.addColorStop(0.45, base); hg.addColorStop(1, mix(base, '#050818', 0.55));
+    const hg = g.createLinearGradient(lxs * s, lys * s, -lxs * s, -lys * s);
+    hg.addColorStop(0, mix(base, '#ffffff', 0.42)); hg.addColorStop(0.5, base); hg.addColorStop(1, mix(base, '#050818', 0.62));
     g.fillStyle = hg; shapePath(g, shape, s); g.fill();
     g.save(); shapePath(g, shape, s); g.clip();
     g.fillStyle = 'rgba(255,255,255,0.07)'; shapePath(g, shape, s * 0.62); g.fill();
     g.strokeStyle = 'rgba(5,8,24,0.28)'; g.lineWidth = s * 0.045; shapePath(g, shape, s * 0.62); g.stroke();
     g.beginPath(); g.moveTo(s * 1.2, 0); g.lineTo(rear * s, 0); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,0.16)'; g.lineWidth = s * 0.05;
+    g.beginPath(); g.moveTo(s * 1.1, -bank * s * 0.1); g.lineTo(rear * s, -bank * s * 0.1); g.stroke();
     g.fillStyle = rgba(o.accent || C.brass, 0.85); g.fillRect(-s * 0.32, -s * 1.2, s * 0.13, s * 2.4);
-    const sp = g.createRadialGradient(s * 0.2, -s * 0.45, 0, s * 0.2, -s * 0.45, s * 0.9);
-    sp.addColorStop(0, 'rgba(255,255,255,0.28)'); sp.addColorStop(1, 'rgba(255,255,255,0)');
+    const sx = lxs * s * 0.45, sy = lys * s * 0.45 - bank * s * 0.2, shine = clamp(0.3 + 0.25 * bank * lys, 0.12, 0.5);
+    const sp = g.createRadialGradient(sx, sy, 0, sx, sy, s * 0.9);
+    sp.addColorStop(0, `rgba(255,248,232,${shine})`); sp.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = sp; g.fillRect(-s * 1.5, -s * 1.5, s * 3, s * 3);
     g.restore();
-    const cg = g.createLinearGradient(s * 0.1, -s * 0.15, s * 0.7, s * 0.15);
-    cg.addColorStop(0, '#060b22'); cg.addColorStop(1, o.canopy || '#2d5ea8');
-    g.fillStyle = cg; g.beginPath(); g.ellipse(s * 0.38, 0, s * 0.3, s * 0.13, 0, 0, TAU); g.fill();
-    g.fillStyle = 'rgba(255,255,255,0.55)'; g.beginPath(); g.ellipse(s * 0.46, -s * 0.045, s * 0.1, s * 0.035, 0, 0, TAU); g.fill();
+    const cy = -bank * s * 0.06;
+    const cg = g.createLinearGradient(s * 0.38 + lxs * s * 0.3, cy + lys * s * 0.15, s * 0.38 - lxs * s * 0.3, cy - lys * s * 0.15);
+    cg.addColorStop(0, o.canopy || '#3f78c8'); cg.addColorStop(1, '#060b22');
+    g.fillStyle = cg; g.beginPath(); g.ellipse(s * 0.38, cy, s * 0.3, s * 0.13, 0, 0, TAU); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.6)'; g.beginPath(); g.ellipse(s * 0.38 + lxs * s * 0.1, cy + lys * s * 0.05, s * 0.1, s * 0.035, 0, 0, TAU); g.fill();
     if (o.lights) {
       let top = shape[0], bot = shape[0];
       for (const p of shape) { if (p[1] < top[1]) top = p; if (p[1] > bot[1]) bot = p; }
@@ -1666,105 +2017,177 @@ h1 {
     }
     g.restore();
   }
+  // smoothed roll for a ship, from how fast its heading changes; kept on the ship object for the renderer only
+  const angWrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+  function bankOf(o, turn, dt) {
+    if (o._pa === undefined) { o._pa = o.a; o._bank = 0; }
+    if (dt > 0) {
+      const w = angWrap(o.a - o._pa) / dt;
+      o._bank += (clamp(w / turn, -1, 1) - o._bank) * Math.min(1, dt * 5);
+    }
+    o._pa = o.a;
+    return reduceMotion ? 0 : o._bank;
+  }
 
-  // ---- stations: rotating habitat ring, spokes, solar arrays, beacon
+  // ---- stations: a spinning habitat wheel seen at an angle, with a central hub and mast, solar arrays and beacons
   function drawStation(g, st, x, y, pt) {
-    const acc = STATION_ACCENT[st.id] || C.ice;
+    const acc = STATION_ACCENT[st.id] || C.ice, TILT = 0.5, ROT = -0.12, RR = 45;
+    const la = Math.atan2(-y, -x) - ROT, lx = Math.cos(la), ly = Math.sin(la);
+    const spin = reduceMotion ? 0 : pt * 0.3, wallDy = 12 * 0.866 / TILT;
     g.save(); g.translate(x, y);
     g.globalCompositeOperation = 'lighter'; glow(g, 0, 0, 160, acc, 0.16); g.globalCompositeOperation = 'source-over';
-    g.save(); g.rotate(st.phase || 0.4);
+    g.rotate(ROT);
+    // solar arrays on a truss in the wheel's plane, catching the light on the star side
+    g.save(); g.scale(1, TILT); g.rotate(st.phase || 0.4);
+    const pa = st.phase || 0.4;
     for (const side of [-1, 1]) {
       g.fillStyle = '#7d86ad'; g.fillRect(side > 0 ? 50 : -62, -3, 12, 6);
-      const px = side > 0 ? 62 : -146;
+      const px = side > 0 ? 62 : -146, face = Math.max(0, side * (lx * Math.cos(pa) + ly * Math.sin(pa)));
       const pg = g.createLinearGradient(px, -14, px + 84, 14);
-      pg.addColorStop(0, '#16306e'); pg.addColorStop(0.5, '#2b58a8'); pg.addColorStop(1, '#12285c');
+      pg.addColorStop(0, '#132a62'); pg.addColorStop(0.5, mix('#2b58a8', '#a9cbff', 0.15 + face * 0.45)); pg.addColorStop(1, '#0f2252');
       g.fillStyle = pg; g.fillRect(px, -14, 84, 28);
-      g.strokeStyle = 'rgba(196,236,255,0.28)'; g.lineWidth = 1;
+      g.strokeStyle = 'rgba(196,236,255,0.26)'; g.lineWidth = 1;
       for (let i = 1; i < 7; i++) { g.beginPath(); g.moveTo(px + i * 12, -14); g.lineTo(px + i * 12, 14); g.stroke(); }
       g.beginPath(); g.moveTo(px, 0); g.lineTo(px + 84, 0); g.stroke();
       g.strokeStyle = 'rgba(196,236,255,0.45)'; g.strokeRect(px + 0.5, -13.5, 83, 27);
     }
     g.restore();
-    const spin = reduceMotion ? 0 : pt * 0.3;
-    g.save(); g.rotate(spin);
+    // the wheel: a band with height, drawn far half first so the hub sits between the halves
+    const half = front => {
+      g.save(); g.scale(1, TILT);
+      g.beginPath(); if (front) g.rect(-90, 0, 180, 90); else g.rect(-90, -90, 180, 90); g.clip();
+      const wg = g.createLinearGradient(lx * 55, ly * 55, -lx * 55, -ly * 55);
+      wg.addColorStop(0, '#5a6596'); wg.addColorStop(1, '#1c2244');
+      g.strokeStyle = wg; g.lineWidth = 15;
+      for (let k = 1; k <= 4; k++) { g.beginPath(); g.ellipse(0, wallDy * k / 4, RR, RR, 0, 0, TAU); g.stroke(); }
+      if (front) {
+        for (let i = 0; i < 40; i++) {
+          const a = (i + 0.5) / 40 * TAU + spin, sy = Math.sin(a);
+          if (sy < 0.15 || Math.abs(Math.cos(a)) > 0.97) continue;
+          g.fillStyle = hash3(i, st.id.length, 7) > 0.4 ? 'rgba(255,214,140,0.9)' : 'rgba(30,40,80,0.9)';
+          g.fillRect(Math.cos(a) * (RR + 7) - 1.3, sy * (RR + 7) + wallDy * 0.55 - 2, 2.6, 4);
+        }
+      }
+      const fg = g.createLinearGradient(lx * 55, ly * 55, -lx * 55, -ly * 55);
+      fg.addColorStop(0, '#eef2ff'); fg.addColorStop(0.5, '#9aa6d2'); fg.addColorStop(1, '#353f6e');
+      g.strokeStyle = fg; g.lineWidth = 15; g.beginPath(); g.arc(0, 0, RR, 0, TAU); g.stroke();
+      g.save(); g.rotate(spin);
+      g.strokeStyle = 'rgba(7,13,38,0.6)'; g.lineWidth = 2;
+      for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; g.beginPath(); g.moveTo(Math.cos(a) * 38, Math.sin(a) * 38); g.lineTo(Math.cos(a) * 52, Math.sin(a) * 52); g.stroke(); }
+      for (let i = 0; i < 36; i++) {
+        const a = (i + 0.5) / 36 * TAU, lit = hash3(i, st.id.length, 3) > 0.35;
+        g.fillStyle = lit ? 'rgba(255,214,140,0.95)' : 'rgba(30,40,80,0.9)';
+        g.fillRect(Math.cos(a) * RR - 1.4, Math.sin(a) * RR - 1.4, 2.8, 2.8);
+      }
+      g.restore();
+      g.restore();
+    };
+    half(false);
+    // spokes
+    g.save(); g.scale(1, TILT); g.rotate(spin);
     g.strokeStyle = '#8a94bf'; g.lineWidth = 4;
     for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + Math.PI / 4; g.beginPath(); g.moveTo(Math.cos(a) * 15, Math.sin(a) * 15); g.lineTo(Math.cos(a) * 38, Math.sin(a) * 38); g.stroke(); }
-    const rg = g.createLinearGradient(-50, -50, 50, 50);
-    rg.addColorStop(0, '#e1e8ff'); rg.addColorStop(0.5, '#9aa6d2'); rg.addColorStop(1, '#3b4575');
-    g.strokeStyle = rg; g.lineWidth = 15; g.beginPath(); g.arc(0, 0, 45, 0, TAU); g.stroke();
-    g.strokeStyle = 'rgba(7,13,38,0.65)'; g.lineWidth = 2;
-    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; g.beginPath(); g.moveTo(Math.cos(a) * 38, Math.sin(a) * 38); g.lineTo(Math.cos(a) * 52, Math.sin(a) * 52); g.stroke(); }
-    for (let i = 0; i < 36; i++) {
-      const a = (i + 0.5) / 36 * TAU, lit = hash3(i, st.id.length, 3) > 0.35;
-      g.fillStyle = lit ? 'rgba(255,214,140,0.95)' : 'rgba(30,40,80,0.9)';
-      g.fillRect(Math.cos(a) * 45 - 1.4, Math.sin(a) * 45 - 1.4, 2.8, 2.8);
-    }
     g.restore();
-    const hg = g.createRadialGradient(-6, -6, 2, 0, 0, 19);
-    hg.addColorStop(0, '#f0f4ff'); hg.addColorStop(1, '#4b5585');
+    // mast rising from the hub along the spin axis
+    const mg = g.createLinearGradient(-6, 0, 6, 0);
+    mg.addColorStop(0, lx < 0 ? '#c9d2f2' : '#3b4575'); mg.addColorStop(1, lx < 0 ? '#3b4575' : '#c9d2f2');
+    g.fillStyle = mg; g.fillRect(-5, -42, 10, 42);
+    g.fillStyle = '#a7b1da'; g.beginPath(); g.ellipse(0, -42, 5, 2.5, 0, 0, TAU); g.fill();
+    g.strokeStyle = 'rgba(7,13,38,0.5)'; g.lineWidth = 1;
+    for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(-5, -42 + i * 9); g.lineTo(5, -42 + i * 9); g.stroke(); }
+    // hub sphere lit from the star
+    const hg = g.createRadialGradient(lx * 8, ly * 8, 2, 0, 0, 20);
+    hg.addColorStop(0, '#f4f7ff'); hg.addColorStop(0.55, '#7d88b8'); hg.addColorStop(1, '#262d52');
     g.fillStyle = hg; circle(g, 0, 0, 18);
-    g.fillStyle = acc; circle(g, 0, 0, 6);
+    g.fillStyle = acc; g.beginPath(); g.ellipse(0, -2, 6, 4, 0, 0, TAU); g.fill();
+    half(true);
     g.globalCompositeOperation = 'lighter';
-    glow(g, 0, 0, 16, acc, 0.7);
+    glow(g, 0, -2, 16, acc, 0.7);
     const on = reduceMotion || (pt * 1.2 + st.phase) % 1 < 0.2;
-    glow(g, 0, -45, on ? 18 : 8, acc, on ? 1 : 0.4);
-    glow(g, 0, 45, on ? 18 : 8, acc, on ? 1 : 0.4);
+    glow(g, 0, -44, on ? 18 : 8, acc, on ? 1 : 0.4);
+    glow(g, -RR - 7, 0, on ? 14 : 6, acc, on ? 0.9 : 0.35);
+    glow(g, RR + 7, 0, on ? 14 : 6, acc, on ? 0.9 : 0.35);
     g.globalCompositeOperation = 'source-over';
     g.restore();
   }
 
-  // ---- planets: texture, night side, atmosphere and rings
-  function drawRings(g, b, x, y, back) {
-    const rx = b.r * 2.15, ry = b.r * 0.58;
-    g.save(); g.translate(x, y); g.rotate(0.35);
+  // ---- planets: per-pixel lit sphere, outer glow, rings lit by the star with the planet's shadow across them
+  function drawRings(g, b, x, y, back, lx, ly) {
+    const rx = b.r * 2.15, ry = b.r * 0.58, RA = 0.35;
+    const llx = lx * Math.cos(RA) + ly * Math.sin(RA), lly = -lx * Math.sin(RA) + ly * Math.cos(RA);
+    const bands = [[1, 0.13, 0.5], [0.9, 0.06, 0.32], [0.8, 0.1, 0.6], [0.7, 0.05, 0.38], [0.62, 0.04, 0.22]];
+    const strokeBands = k => { for (const [s, w, a] of bands) { g.globalAlpha = Math.min(1, a * k); g.lineWidth = b.r * w; g.beginPath(); g.ellipse(0, 0, rx * s, ry * s, 0, 0, TAU); g.stroke(); } };
+    g.save(); g.translate(x, y); g.rotate(RA);
     g.beginPath(); if (back) g.rect(-rx - 20, -ry - 20, rx * 2 + 40, ry + 20); else g.rect(-rx - 20, 0, rx * 2 + 40, ry + 20); g.clip();
-    for (const [k, w, a] of [[1, 0.13, 0.45], [0.9, 0.06, 0.3], [0.8, 0.1, 0.55], [0.7, 0.05, 0.35], [0.62, 0.04, 0.2]]) {
-      g.strokeStyle = rgba('#e8d2a0', a); g.lineWidth = b.r * w;
-      g.beginPath(); g.ellipse(0, 0, rx * k, ry * k, 0, 0, TAU); g.stroke();
-    }
-    g.restore();
+    const lg = g.createLinearGradient(llx * rx, lly * rx, -llx * rx, -lly * rx);
+    lg.addColorStop(0, '#fff2d2'); lg.addColorStop(0.5, '#d6bb88'); lg.addColorStop(1, '#6e5a3e');
+    g.strokeStyle = lg; strokeBands(1);
+    const px = -lly, py = llx, R = b.r * 0.97, S0 = b.r * 0.85, S1 = rx * 1.4;
+    g.beginPath();
+    g.moveTo(px * R - llx * S0, py * R - lly * S0); g.lineTo(px * R - llx * S1, py * R - lly * S1);
+    g.lineTo(-px * R - llx * S1, -py * R - lly * S1); g.lineTo(-px * R - llx * S0, -py * R - lly * S0); g.closePath(); g.clip();
+    g.strokeStyle = '#05081a'; strokeBands(1.6);
+    g.globalAlpha = 1; g.restore();
   }
-  function drawPlanet(g, b, x, y) {
-    const r = b.r, la = Math.atan2(-y, -x), lx = Math.cos(la), ly = Math.sin(la);
+  function drawPlanet(g, b, x, y, t, pt) {
+    const r = b.r, la = Math.atan2(-y, -x), lx = Math.cos(la), ly = Math.sin(la), cfg = BODY3D[b.id];
     g.globalCompositeOperation = 'lighter';
-    glow(g, x + lx * r * 0.2, y + ly * r * 0.2, r * 1.55, b.color, 0.32);
+    glow(g, x + lx * r * 0.3, y + ly * r * 0.3, r * 1.6, cfg.atmo || b.color, 0.22);
     g.globalCompositeOperation = 'source-over';
-    if (b.rings) drawRings(g, b, x, y, true);
-    if (tex[b.id]) g.drawImage(tex[b.id], x - r, y - r, r * 2, r * 2);
-    else { g.fillStyle = b.color; circle(g, x, y, r); }
-    const sg = g.createRadialGradient(x + lx * r * 0.6, y + ly * r * 0.6, r * 0.15, x + lx * r * 0.25, y + ly * r * 0.25, r * 1.5);
-    sg.addColorStop(0, 'rgba(4,7,22,0)'); sg.addColorStop(0.5, 'rgba(4,7,22,0.12)'); sg.addColorStop(0.8, 'rgba(4,7,22,0.75)'); sg.addColorStop(1, 'rgba(4,7,22,0.96)');
-    g.fillStyle = sg; circle(g, x, y, r + 0.6);
-    g.save(); g.beginPath(); g.arc(x, y, r, 0, TAU); g.clip();
-    g.strokeStyle = rgba(mixHex(b.color, '#ffffff', 0.5), 0.55); g.lineWidth = r * 0.07;
-    g.beginPath(); g.arc(x, y, r * 0.985, la - 1.25, la + 1.25); g.stroke();
-    g.restore();
-    if (b.rings) drawRings(g, b, x, y, false);
+    if (b.rings) drawRings(g, b, x, y, true, lx, ly);
+    const cv = bodyCanvas(b.id, r * 2 * cam.z * DPR, lx, ly, t, pt);
+    if (cv) { const m = r * cfg.margin; g.drawImage(cv, x - m, y - m, m * 2, m * 2); }
+    else {
+      g.fillStyle = b.color; circle(g, x, y, r);
+      const sg = g.createRadialGradient(x + lx * r * 0.6, y + ly * r * 0.6, r * 0.15, x + lx * r * 0.25, y + ly * r * 0.25, r * 1.5);
+      sg.addColorStop(0, 'rgba(4,7,22,0)'); sg.addColorStop(0.5, 'rgba(4,7,22,0.2)'); sg.addColorStop(0.8, 'rgba(4,7,22,0.8)'); sg.addColorStop(1, 'rgba(4,7,22,0.96)');
+      g.fillStyle = sg; circle(g, x, y, r + 0.6);
+    }
+    if (b.rings) drawRings(g, b, x, y, false, lx, ly);
   }
   function mixHex(a, b, k) { const p = hexRgb(a), q = hexRgb(b); return '#' + [0, 1, 2].map(i => Math.round(p[i] + (q[i] - p[i]) * k).toString(16).padStart(2, '0')).join(''); }
 
-  function drawStar(g, pt) {
+  function drawStar(g, pt, t) {
     g.globalCompositeOperation = 'lighter';
     glow(g, 0, 0, 3600, '#ff8a40', 0.22);
     glow(g, 0, 0, 1500, '#ffbe6a', 0.42);
     glow(g, 0, 0, 720, '#fff0c8', 0.6);
-    g.save(); g.rotate(reduceMotion ? 0 : pt * 0.015);
-    for (let i = 0; i < 16; i++) {
-      const a = i / 16 * TAU + (i % 2) * 0.09, len = 1000 + 550 * Math.sin(i * 1.7 + (reduceMotion ? 0 : pt * 0.35)), w = 34 + (i % 3) * 26;
-      g.save(); g.rotate(a);
-      const rg = g.createLinearGradient(STAR_R * 0.8, 0, len, 0);
-      rg.addColorStop(0, 'rgba(255,222,170,0.2)'); rg.addColorStop(1, 'rgba(255,200,140,0)');
-      g.fillStyle = rg; g.beginPath(); g.moveTo(STAR_R * 0.8, -w); g.lineTo(len, 0); g.lineTo(STAR_R * 0.8, w); g.closePath(); g.fill();
-      g.restore();
+    if (tex.corona) {
+      const CR = STAR_R * CORONA_R;
+      g.save(); g.rotate(reduceMotion ? 0 : pt * 0.01); g.drawImage(tex.corona, -CR, -CR, CR * 2, CR * 2);
+      g.rotate(reduceMotion ? 0 : -pt * 0.023); g.globalAlpha = 0.5; g.drawImage(tex.corona, -CR * 0.8, -CR * 0.8, CR * 1.6, CR * 1.6);
+      g.globalAlpha = 1; g.restore();
     }
-    g.restore();
     g.globalCompositeOperation = 'source-over';
-    const p = reduceMotion ? 1 : 1 + 0.012 * Math.sin(pt * 2.1);
-    if (tex.star) { g.save(); g.rotate(reduceMotion ? 0 : pt * 0.01); g.drawImage(tex.star, -STAR_R * p, -STAR_R * p, STAR_R * 2 * p, STAR_R * 2 * p); g.restore(); }
+    const p = reduceMotion ? 1 : 1 + 0.01 * Math.sin(pt * 2.1);
+    const cv = bodyCanvas('star', STAR_R * 2 * cam.z * DPR, 1, 0, t, pt);
+    if (cv) g.drawImage(cv, -STAR_R * p, -STAR_R * p, STAR_R * 2 * p, STAR_R * 2 * p);
     else { g.fillStyle = '#ffe2a8'; circle(g, 0, 0, STAR_R); }
     g.globalCompositeOperation = 'lighter';
-    glow(g, 0, 0, STAR_R * 1.35, '#fff4d6', 0.5);
+    glow(g, 0, 0, STAR_R * 1.4, '#fff4d6', 0.42);
+    const rim = g.createRadialGradient(0, 0, STAR_R * 0.9, 0, 0, STAR_R * 1.25);
+    rim.addColorStop(0, 'rgba(255,214,150,0)'); rim.addColorStop(0.3, 'rgba(255,214,150,0.45)'); rim.addColorStop(1, 'rgba(255,170,90,0)');
+    g.fillStyle = rim; circle(g, 0, 0, STAR_R * 1.25);
     g.globalCompositeOperation = 'source-over';
+  }
+
+  // ---- depth motes: a far layer behind the planets and a near layer in front of the ships, both in parallax
+  let motesFar = [], motesNear = [];
+  function drawMotes(list, near) {
+    const pad = 60, TW = W + pad * 2, TH = H + pad * 2, Z = cam.z;
+    const vx = F ? F.vx : 0, vy = F ? F.vy : 0, sp = Math.hypot(vx, vy);
+    if (near) ctx.globalCompositeOperation = 'lighter';
+    ctx.lineCap = 'round';
+    for (const m of list) {
+      const x = (((m.x * TW - cam.x * Z * m.f) % TW) + TW) % TW - pad, y = (((m.y * TH - cam.y * Z * m.f) % TH) + TH) % TH - pad;
+      if (!near) { ctx.globalAlpha = m.a; ctx.fillStyle = m.c; ctx.fillRect(x, y, m.r, m.r); continue; }
+      if (sp > 240 && !reduceMotion) {
+        const k = Math.min(0.09, (sp - 240) / 4000) * m.f * Z;
+        ctx.strokeStyle = rgba(m.c, m.a * 1.6); ctx.lineWidth = m.r * 0.7;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - vx * k, y - vy * k); ctx.stroke();
+      } else glow(ctx, x, y, m.r * 2.4, m.c, m.a * 2.2);
+    }
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   }
 
   // ---- drifting dust that sells speed; denser and browner in the belt
@@ -1808,7 +2231,13 @@ h1 {
 
   function render(dt) {
     const t = nowS(), pt = performance.now() / 1000;
-    if (texQueue.length) buildNextTexture();
+    runJobs(F ? 4 : 9, t);
+    if (dt > 0) {
+      frameEma += (dt - frameEma) * 0.05;
+      slowFor = frameEma > 0.026 ? slowFor + dt : 0;
+      if (slowFor > 3 && bodyCap > 192) { bodyCap -= 64; slowFor = 0; }
+    }
+    if (pt % 4 < 0.05) freeIdleBodies(pt);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 
     // camera: follows the ship in flight, frames the station above the docked sheet
@@ -1849,27 +2278,37 @@ h1 {
       if (s.glint) { ctx.globalAlpha = s.a * tw * 0.45; ctx.fillRect(x - 5, y - 0.5, 10, 1); ctx.fillRect(x - 0.5, y - 5, 1, 10); }
     }
     ctx.globalAlpha = 1;
+    drawMotes(motesFar, false);
 
+    // deep layer: the star, orbits and planets lie below the flight plane, so they slide past slower than ships and rocks
+    const DX = W / 2 - cam.x * Z * DEPTH + shx * 0.5, DY = H / 2 - cam.y * Z * DEPTH + shy * 0.5;
+    ctx.setTransform(DPR * Z, 0, 0, DPR * Z, DPR * DX, DPR * DY);
+    const inDeep = (x, y, r) => DX + (x + r) * Z > 0 && DX + (x - r) * Z < W && DY + (y + r) * Z > 0 && DY + (y - r) * Z < H;
+    if (inDeep(0, 0, 3600)) drawStar(ctx, pt, t);
+    ctx.lineWidth = 1.2 / Z; ctx.strokeStyle = rgba(C.violet, 0.14);
+    for (const b of BODIES) { ctx.beginPath(); ctx.arc(0, 0, b.orbit * DEPTH, 0, TAU); ctx.stroke(); }
+    for (const b of BODIES) { const [x, y] = bodyPos(b, t), px = x * DEPTH, py = y * DEPTH; if (inDeep(px, py, b.r * 2.6)) drawPlanet(ctx, b, px, py, t, pt); }
+
+    // flight plane
     ctx.setTransform(DPR * Z, 0, 0, DPR * Z, DPR * (W / 2 - cam.x * Z + shx), DPR * (H / 2 - cam.y * Z + shy));
     const vx0 = cam.x - W / 2 / Z, vy0 = cam.y - H / 2 / Z, vx1 = cam.x + W / 2 / Z, vy1 = cam.y + H / 2 / Z;
     const inView = (x, y, r) => x + r > vx0 && x - r < vx1 && y + r > vy0 && y - r < vy1;
-
-    if (inView(0, 0, 3600)) drawStar(ctx, pt);
-    ctx.lineWidth = 1.2 / Z; ctx.strokeStyle = rgba(C.violet, 0.14);
-    for (const b of BODIES) { ctx.beginPath(); ctx.arc(0, 0, b.orbit, 0, TAU); ctx.stroke(); }
     ctx.lineWidth = BELT_OUT - BELT_IN; ctx.strokeStyle = rgba('#b9a07e', 0.035);
     ctx.beginPath(); ctx.arc(0, 0, (BELT_IN + BELT_OUT) / 2, 0, TAU); ctx.stroke();
     drawDust(ctx, Z, vx0, vy0, vx1, vy1);
 
-    for (const b of BODIES) { const [x, y] = bodyPos(b, t); if (inView(x, y, b.r * 2.6)) drawPlanet(ctx, b, x, y); }
-
     const nowMs = Date.now(), list = F ? nearRocks : rocks;
     for (const r of list) {
       if (r.deadUntil > nowMs || !inView(r.x, r.y, r.r)) continue;
-      ctx.save(); ctx.translate(r.x, r.y); ctx.rotate(r.rot);
-      if (tex.rocks) ctx.drawImage(tex.rocks[Math.floor(r.verts[0] * 97) % 8], -r.r * 1.08, -r.r * 1.08, r.r * 2.16, r.r * 2.16);
-      else { ctx.fillStyle = '#3f4778'; circle(ctx, 0, 0, r.r); }
-      ctx.restore();
+      if (tex.rocks) {
+        const fr = ((Math.floor(r.rot / TAU * ROCK_FR) % ROCK_FR) + ROCK_FR) % ROCK_FR, hs = r.r * 1.2;
+        ctx.save(); ctx.translate(r.x, r.y); ctx.rotate(Math.atan2(-r.y, -r.x)); ctx.scale(1, 0.68 + (r.verts[1] - 0.72) / 0.36 * 0.3);
+        ctx.drawImage(tex.rocks[Math.floor(r.verts[0] * 97) % ROCK_N], fr * ROCK_S, 0, ROCK_S, ROCK_S, -hs, -hs, hs * 2, hs * 2);
+        ctx.restore();
+      } else {
+        const la = Math.atan2(-r.y, -r.x), rg = ctx.createRadialGradient(r.x + Math.cos(la) * r.r * 0.4, r.y + Math.sin(la) * r.r * 0.4, 0, r.x, r.y, r.r);
+        rg.addColorStop(0, '#7a7064'); rg.addColorStop(1, '#1d1b22'); ctx.fillStyle = rg; circle(ctx, r.x, r.y, r.r);
+      }
     }
 
     for (const s of STATIONS) {
@@ -1919,7 +2358,7 @@ h1 {
       if (dt > 0) pushTrail(p._trail, p.x - Math.cos(p.a) * 12, p.y - Math.sin(p.a) * 12, pt, 0.7);
       drawTrail(ctx, p._trail, pt, 8, C.coral);
       drawShip(ctx, p.x, p.y, p.a, PIRATE_SHAPE, p.ace ? 22 : 15, p.flash > 0 ? '#ffffff' : p.ace ? '#5a2a86' : '#7a2638',
-               { thrust: 0.7, pt, accent: p.ace ? C.violet : C.coral, flame: p.ace ? C.violet : C.coral, canopy: '#ff6a5a' });
+               { thrust: 0.7, pt, bank: bankOf(p, 3.2, dt), accent: p.ace ? C.violet : C.coral, flame: p.ace ? C.violet : C.coral, canopy: '#ff6a5a' });
       if (p.ace) {
         const w = 54, frac = Math.max(0, p.hp / p.maxHp);
         ctx.fillStyle = 'rgba(7,13,38,0.75)'; ctx.fillRect(p.x - w / 2, p.y - 42, w, 6);
@@ -1930,7 +2369,7 @@ h1 {
     }
     if (F && !F.dead) {
       const sd = ship(), blink = F.inv > 0 && F.inv < 0.3 && Math.floor(pt * 30) % 2;
-      if (!blink) drawShip(ctx, F.x, F.y, F.a, sd.shape, sd.size * 1.2, C[sd.color], { thrust: F.thrusting, pt, lights: true });
+      if (!blink) drawShip(ctx, F.x, F.y, F.a, sd.shape, sd.size * 1.2, C[sd.color], { thrust: F.thrusting, pt, lights: true, bank: bankOf(F, sd.turn, dt) });
       if (F.barrier > 0) {
         const fade = F.barrier < 0.7 && !reduceMotion ? (Math.floor(pt * 16) % 2 ? 0.35 : 1) : 1, R = sd.size * 2.4;
         ctx.globalCompositeOperation = 'lighter'; glow(ctx, F.x, F.y, R * 1.6, C.ice, 0.35 * fade); ctx.globalCompositeOperation = 'source-over';
@@ -1999,6 +2438,7 @@ h1 {
 
     // screen space
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    drawMotes(motesNear, true);
     if (vignette) ctx.drawImage(vignette, 0, 0, W, H);
     if (F) {
       const d0 = Math.hypot(F.x, F.y), heat = clamp(1 - (d0 - STAR_R) / 700, 0, 1);
@@ -2352,7 +2792,7 @@ h1 {
       g.strokeStyle = rgba(C.ice, 0.12); g.lineWidth = 1;
       g.beginPath(); g.ellipse(w / 2, h / 2 + 26, 110, 16, 0, 0, TAU); g.stroke();
       const size = Math.min(40, 30 * 24 / Math.max(def.size, 12) + def.size * 0.5);
-      drawShip(g, w / 2 + 6, h / 2, -0.32, def.shape, size, C[def.color], { thrust: 0.55, pt: 0.3, lights: true });
+      drawShip(g, w / 2 + 6, h / 2, -0.32, def.shape, size, C[def.color], { thrust: 0.55, pt: 0.3, lights: true, light: -2.4 });
       portraitCache[def.id] = c;
     }
     const out = document.createElement('canvas'); out.className = 'ship-art'; out.width = w * r; out.height = h * r;
