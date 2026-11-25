@@ -379,6 +379,7 @@ h1 {
     <symbol id="i-steer" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="14.5" cy="9.5" r="3"/></symbol>
     <symbol id="i-speed" viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/></symbol>
     <symbol id="i-auto" viewBox="0 0 24 24"><path d="M12 2.5l7 17-7-4-7 4z"/></symbol>
+    <symbol id="i-jump" viewBox="0 0 24 24"><path d="M4 6l6 6-6 6M12 6l6 6-6 6"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
     <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
     <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></symbol>
@@ -412,6 +413,7 @@ h1 {
     <div class="nav-row">
       <div class="nav-pill glass" id="navLine"></div>
       <button class="auto-btn glass" id="autoBtn" type="button" hidden aria-pressed="false"><svg class="i"><use href="#i-auto"/></svg><span id="autoTxt">Autopilot</span></button>
+      <button class="auto-btn glass" id="jumpBtn" type="button" hidden><svg class="i"><use href="#i-jump"/></svg><span id="jumpTxt">Jump</span></button>
     </div>
     <div class="radar-slot" id="radarSlot" aria-hidden="true"></div>
   </div>
@@ -479,7 +481,7 @@ h1 {
     </div>
     <canvas id="mapC" aria-label="Map of the Tamsin system. Tap a station to see what it trades."></canvas>
     <div class="map-info gutter" id="mapInfo">
-      <div class="legend"><span><i style="background:var(--brass);border-radius:2px;transform:rotate(45deg)"></i>Station</span><span><i style="background:var(--ice)"></i>You</span><span><i style="background:rgba(255,123,110,.55)"></i>Pirate space</span><span><i style="background:var(--g-ore)"></i>Asteroid belt</span><span><i style="background:var(--violet)"></i>Bounty</span></div>
+      <div class="legend"><span><i style="background:var(--brass);border-radius:2px;transform:rotate(45deg)"></i>Station</span><span><i style="background:transparent;border:2px solid var(--brass)"></i>Landing port</span><span><i style="background:var(--ice)"></i>You</span><span><i style="background:rgba(255,123,110,.55)"></i>Pirate space</span><span><i style="background:var(--g-ore)"></i>Asteroid belt</span><span><i style="background:var(--violet)"></i>Bounty</span></div>
       <h3 id="miName">Tap a station</h3>
       <p id="miLine1">Prices you have seen show up here.</p>
       <p id="miLine2"></p>
@@ -512,9 +514,10 @@ h1 {
         <li><span class="ci"><svg class="i"><use href="#i-speed"/></svg></span><div><b>Set your speed</b><p>Slide the speed bar up to go faster, or down to slow down and stop. The top notch is Cruise for long trips when no pirates are close.</p></div></li>
         <li><span class="ci"><svg class="i"><use href="#i-shield"/></svg></span><div><b>Raise your shield</b><p>Tap Shield to block every hit for a few seconds. It then needs time to recharge.</p></div></li>
         <li><span class="ci"><svg class="i"><use href="#i-target"/></svg></span><div><b>Guns aim for you</b><p>Your guns fire at pirates in front of you on their own. Hold Fire to shoot asteroids for ore.</p></div></li>
+        <li><span class="ci"><svg class="i"><use href="#i-jump"/></svg></span><div><b>Jump across the system</b><p>Set a course on the map, then tap Jump. The hyperdrive charges for two seconds and drops you out near your destination. Pirates close by block it.</p></div></li>
         <li><span class="ci"><svg class="i"><use href="#i-auto"/></svg></span><div><b>Let the autopilot fly</b><p>Pick a station or mission on the map, then tap Autopilot. Steer to take back control.</p></div></li>
       </ul>
-      <p class="muted">Keyboard: A/D turn · W/S speed · X stop · Q shield · Space fire · G autopilot · E dock · M map</p>
+      <p class="muted">Keyboard: A/D turn · W/S speed · X stop · Q shield · Space fire · J jump · G autopilot · E dock or land · M map</p>
       <button class="primary" id="coachOk" type="button">Fly</button>
     </div>
   </div>
@@ -558,15 +561,19 @@ h1 {
     { id: 'tech', name: 'Electronics', base: 145 }, { id: 'lux', name: 'Luxuries', base: 170 }
   ];
   const G = Object.fromEntries(GOODS.map(g => [g.id, g]));
+  // The star and planets lie below the flight plane (DEPTH): they slide past at 80% speed, and a body drawn
+  // with radius r covers r / DEPTH world units. Ships are 12-50 units long, so planets dwarf them.
+  const DEPTH = 0.8;
   const BODIES = [
-    { id: 'ember', name: 'Ember', orbit: 1400, r: 70, color: '#ff9a6b', speed: 0.010, phase: 0.4 },
-    { id: 'verdance', name: 'Verdance', orbit: 2400, r: 110, color: '#7fd6a0', speed: 0.0072, phase: 2.1 },
-    { id: 'meridian', name: 'Meridian', orbit: 3500, r: 130, color: '#7fb7ff', speed: 0.0055, phase: 4.0 },
-    { id: 'gallow', name: 'Gallow', orbit: 6000, r: 220, color: '#d7b27a', speed: 0.0035, phase: 1.2, rings: true },
-    { id: 'reach', name: 'Cold Reach', orbit: 7600, r: 80, color: '#cfe6ff', speed: 0.0026, phase: 5.3 }
+    { id: 'ember', name: 'Ember', orbit: 13000, r: 600, color: '#ff9a6b', speed: 0.0012, phase: 0.4 },
+    { id: 'verdance', name: 'Verdance', orbit: 21000, r: 1000, color: '#7fd6a0', speed: 0.0008, phase: 2.1 },
+    { id: 'meridian', name: 'Meridian', orbit: 31000, r: 1200, color: '#7fb7ff', speed: 0.0006, phase: 4.0 },
+    { id: 'gallow', name: 'Gallow', orbit: 56000, r: 2400, color: '#d7b27a', speed: 0.0003, phase: 1.2, rings: true },
+    { id: 'reach', name: 'Cold Reach', orbit: 70000, r: 700, color: '#cfe6ff', speed: 0.00025, phase: 5.3 }
   ];
   const BODY = Object.fromEntries(BODIES.map(b => [b.id, b]));
-  const BELT_IN = 4400, BELT_OUT = 5000, STAR_R = 260, EDGE = 9300, DOCK_R = 220;
+  const BELT_IN = 40000, BELT_OUT = 44000, STAR_R = 2400, STAR_W = STAR_R / DEPTH, EDGE = 82000, DOCK_R = 240;
+  const JUMP_MIN = 6000, JUMP_CHARGE = 2.2;
   const SHOAL_A = 2.6;
   const STATIONS = [
     { id: 'foundry', name: 'Ember Foundry', body: 'ember', phase: 0.3, repair: true, yard: null,
@@ -575,33 +582,65 @@ h1 {
       prof: { food: 'P', lux: 'P', tech: 'C', meds: 'C', alloys: 'C' }, about: 'A farming ring over a garden world. Grows food and luxuries.' },
     { id: 'meridian', name: 'Port Meridian', body: 'meridian', phase: 4.4, repair: true, yard: ['wren', 'mule', 'kestrel', 'courier', 'bulwark'],
       prof: { tech: 'P', meds: 'P', food: 'C', lux: 'C', fuel: 'C' }, about: 'The system capital. Makes electronics and medicine, pays well for comfort.' },
-    { id: 'shoal', name: 'Shoal Station', fixed: [Math.cos(SHOAL_A) * 4700, Math.sin(SHOAL_A) * 4700], repair: true, yard: null,
+    { id: 'shoal', name: 'Shoal Station', fixed: [Math.cos(SHOAL_A) * 42000, Math.sin(SHOAL_A) * 42000], repair: true, yard: null,
       prof: { ore: 'P', water: 'P', food: 'C', meds: 'C', fuel: 'C' }, about: 'A mining camp anchored in the asteroid belt. Rocks out, supplies in.' },
     { id: 'skimmer', name: 'Gallow Skimmer', body: 'gallow', phase: 0.9, repair: true, yard: ['mule', 'bulwark', 'leviathan'],
       prof: { fuel: 'P', water: 'P', alloys: 'C', tech: 'C', food: 'C' }, about: 'Gas skimmers around a ringed giant. Builds the big freighters.' },
     { id: 'outpost', name: 'Reach Outpost', body: 'reach', phase: 3.1, repair: true, yard: ['kestrel', 'corsair'], cMult: 1.65,
-      prof: { lux: 'P', meds: 'C', tech: 'C', alloys: 'C', food: 'C' }, about: 'Frontier ice moon in pirate space. Rare crystals out, pays top rates for everything else.' }
+      prof: { lux: 'P', meds: 'C', tech: 'C', alloys: 'C', food: 'C' }, about: 'Frontier ice moon in pirate space. Rare crystals out, pays top rates for everything else.' },
+    // surface ports: site is where the port sits on the planet's face, as a fraction of its radius
+    { id: 'cinder', name: 'Cinderfall', body: 'ember', site: [-0.32, 0.3], repair: true, yard: null,
+      prof: { ore: 'P', alloys: 'P', water: 'C', food: 'C', meds: 'C' }, about: 'A mining town on Ember’s basalt plains, between the lava lakes. Cheap ore and alloys; water and food fetch a premium.' },
+    { id: 'haven', name: 'Greenhaven', body: 'verdance', site: [0.28, -0.22], repair: true, yard: ['wren', 'mule', 'courier'],
+      prof: { food: 'P', lux: 'P', water: 'P', tech: 'C', alloys: 'C', fuel: 'C' }, about: 'A spaceport among Verdance’s farmland. Food, wine and water out; machinery and fuel in.' },
+    { id: 'tidewater', name: 'Tidewater', body: 'meridian', site: [-0.2, -0.34], repair: true, yard: ['kestrel', 'courier', 'bulwark', 'corsair'],
+      prof: { meds: 'P', tech: 'P', lux: 'C', ore: 'C', food: 'C' }, about: 'Meridian’s island capital, built on reefs above the ocean. Hospitals and labs; it pays well for luxuries.' },
+    { id: 'frost', name: 'Frostpoint', body: 'reach', site: [0.3, 0.26], repair: true, yard: null, cMult: 1.6,
+      prof: { water: 'P', lux: 'P', food: 'C', fuel: 'C', meds: 'C', tech: 'C' }, about: 'An ice-mining camp under the frozen crust of Cold Reach. Ice and crystals out; it pays frontier rates for supplies.' }
   ];
   const ST = Object.fromEntries(STATIONS.map(s => [s.id, s]));
 
+  // Each ship is drawn from parts, in units of its size (nose at +x). Parts with y > 0 are mirrored to the other side.
+  // hull: outline · wings, fins: outlines · pods: cargo containers [x, y, length, width, colour] · engines: [x, y, radius]
+  // guns: [x, y, length] · turrets: [x, y, radius] · bridge: [x, y, length, width] · radiators: [x, y, length, width]
   const SHIPS = [
     { id: 'wren', name: 'Wren', role: 'Starter shuttle', price: 0, cargo: 10, hull: 6, speed: 250, thrust: 430, turn: 4.2, guns: 1, shield: 1, size: 12, color: 'ice',
-      shape: [[1.2, 0], [-0.8, 0.75], [-0.45, 0], [-0.8, -0.75]] },
-    { id: 'mule', name: 'Mule', role: 'Bulk hauler', price: 4200, cargo: 36, hull: 10, speed: 215, thrust: 300, turn: 3.0, guns: 1, shield: 2, size: 15, color: 'brass',
-      shape: [[1.0, -0.4], [1.0, 0.4], [-0.9, 0.75], [-0.9, -0.75]] },
-    { id: 'kestrel', name: 'Kestrel', role: 'Interceptor', price: 6800, cargo: 12, hull: 10, speed: 360, thrust: 620, turn: 5.2, guns: 2, shield: 3, size: 12, color: 'coral',
-      shape: [[1.4, 0], [-0.3, 0.35], [-0.9, 1.0], [-0.6, 0], [-0.9, -1.0], [-0.3, -0.35]] },
-    { id: 'courier', name: 'Courier', role: 'Fast trader', price: 11500, cargo: 26, hull: 9, speed: 330, thrust: 520, turn: 4.4, guns: 1, shield: 3, size: 14, color: 'mend',
-      shape: [[1.3, 0], [0.2, 0.45], [-1, 0.45], [-0.8, 0], [-1, -0.45], [0.2, -0.45]] },
-    { id: 'bulwark', name: 'Bulwark', role: 'Armored freighter', price: 26000, cargo: 80, hull: 18, speed: 210, thrust: 300, turn: 2.6, guns: 2, shield: 4, size: 19, color: 'dim',
-      shape: [[1, -0.5], [1.15, 0], [1, 0.5], [-1, 0.8], [-1.1, 0], [-1, -0.8]] },
-    { id: 'corsair', name: 'Corsair', role: 'Gunship', price: 42000, cargo: 28, hull: 22, speed: 330, thrust: 560, turn: 4.6, guns: 4, shield: 5, size: 15, color: 'orchid',
-      shape: [[1.4, 0], [0.2, 0.3], [-0.2, 1.1], [-0.9, 0.5], [-0.7, 0], [-0.9, -0.5], [-0.2, -1.1], [0.2, -0.3]] },
-    { id: 'leviathan', name: 'Leviathan', role: 'Deep hauler', price: 98000, cargo: 180, hull: 30, speed: 225, thrust: 320, turn: 2.4, guns: 3, shield: 6, size: 24, color: 'violet',
-      shape: [[1.1, -0.35], [1.25, 0], [1.1, 0.35], [0.2, 0.6], [-1.1, 0.6], [-1.2, 0], [-1.1, -0.6], [0.2, -0.6]] }
+      shape: [[1.25, 0], [0.8, 0.38], [-0.2, 0.48], [-0.85, 0.36], [-0.95, 0], [-0.85, -0.36], [-0.2, -0.48], [0.8, -0.38]],
+      parts: { wings: [[0.1, 0.45], [-0.55, 1.0], [-0.82, 1.0], [-0.72, 0.4]], engines: [[-0.95, 0, 0.24]], guns: [[0.45, 0.42, 0.4]], bridge: [0.55, 0, 0.46, 0.24] } },
+    { id: 'mule', name: 'Mule', role: 'Bulk hauler', price: 4200, cargo: 36, hull: 10, speed: 215, thrust: 300, turn: 3.0, guns: 1, shield: 2, size: 22, color: 'brass',
+      shape: [[1.15, 0], [0.95, 0.3], [0.6, 0.32], [-1.05, 0.22], [-1.15, 0], [-1.05, -0.22], [0.6, -0.32], [0.95, -0.3]],
+      parts: { pods: [[0.2, 0.45, 0.55, 0.34, 0], [-0.45, 0.45, 0.55, 0.34, 1]], engines: [[-1.12, 0.2, 0.15]], guns: [[0.95, 0.14, 0.22]],
+               bridge: [0.82, 0, 0.3, 0.22], radiators: [[-0.95, 0.38, 0.2, 0.18]] } },
+    { id: 'kestrel', name: 'Kestrel', role: 'Interceptor', price: 6800, cargo: 12, hull: 10, speed: 360, thrust: 620, turn: 5.2, guns: 2, shield: 3, size: 13, color: 'coral',
+      shape: [[1.45, 0], [0.4, 0.22], [-0.7, 0.26], [-0.95, 0], [-0.7, -0.26], [0.4, -0.22]],
+      parts: { wings: [[0.25, 0.2], [-0.5, 1.02], [-0.78, 1.02], [-0.6, 0.24]], fins: [[-0.45, 0.24], [-0.98, 0.52], [-0.98, 0.3]],
+               guns: [[-0.62, 0.98, 0.7]], engines: [[-0.95, 0, 0.22]], bridge: [0.6, 0, 0.42, 0.16] } },
+    { id: 'courier', name: 'Courier', role: 'Fast trader', price: 11500, cargo: 26, hull: 9, speed: 330, thrust: 520, turn: 4.4, guns: 1, shield: 3, size: 17, color: 'mend',
+      shape: [[1.35, 0], [0.9, 0.2], [-0.9, 0.24], [-1.05, 0], [-0.9, -0.24], [0.9, -0.2]],
+      parts: { pods: [[-0.15, 0.34, 0.85, 0.2, 2]], wings: [[-0.35, 0.3], [-0.78, 0.78], [-0.98, 0.78], [-0.86, 0.3]],
+               engines: [[-1.02, 0.13, 0.13]], guns: [[1.0, 0.1, 0.2]], bridge: [0.85, 0, 0.42, 0.17] } },
+    { id: 'bulwark', name: 'Bulwark', role: 'Armored freighter', price: 26000, cargo: 80, hull: 18, speed: 210, thrust: 300, turn: 2.6, guns: 2, shield: 4, size: 30, color: 'dim',
+      shape: [[1.05, -0.45], [1.15, 0], [1.05, 0.45], [0.3, 0.62], [-1.0, 0.62], [-1.1, 0.3], [-1.1, -0.3], [-1.0, -0.62], [0.3, -0.62]],
+      parts: { armor: [[0.45, 0.36, 0.5, 0.22], [-0.25, 0.36, 0.7, 0.22], [-0.25, 0, 0.7, 0.18]], turrets: [[0.55, 0, 0.16], [-0.62, 0, 0.15]],
+               engines: [[-1.1, 0.44, 0.13], [-1.1, 0.16, 0.13]], bridge: [0.92, 0, 0.2, 0.34] } },
+    { id: 'corsair', name: 'Corsair', role: 'Gunship', price: 42000, cargo: 28, hull: 22, speed: 330, thrust: 560, turn: 4.6, guns: 4, shield: 5, size: 20, color: 'orchid',
+      shape: [[1.4, 0], [0.5, 0.28], [-0.3, 0.34], [-0.85, 0.22], [-1.0, 0], [-0.85, -0.22], [-0.3, -0.34], [0.5, -0.28]],
+      parts: { wings: [[0.3, 0.3], [-0.12, 1.05], [-0.5, 1.1], [-0.65, 0.32]], fins: [[-0.55, 0.28], [-1.02, 0.62], [-1.02, 0.34]],
+               guns: [[0.1, 0.8, 0.65], [0.3, 0.48, 0.6]], turrets: [[-0.2, 0, 0.17]], engines: [[-1.0, 0.13, 0.14]], bridge: [0.78, 0, 0.36, 0.15] } },
+    { id: 'leviathan', name: 'Leviathan', role: 'Deep hauler', price: 98000, cargo: 180, hull: 30, speed: 225, thrust: 320, turn: 2.4, guns: 3, shield: 6, size: 48, color: 'violet',
+      shape: [[1.22, 0], [1.05, 0.17], [-1.1, 0.13], [-1.2, 0], [-1.1, -0.13], [1.05, -0.17]],
+      parts: { pods: [[0.55, 0.27, 0.36, 0.24, 0], [0.15, 0.27, 0.36, 0.24, 1], [-0.25, 0.27, 0.36, 0.24, 3], [-0.65, 0.27, 0.36, 0.24, 4]],
+               radiators: [[-0.98, 0.42, 0.16, 0.32]], engines: [[-1.18, 0.09, 0.09], [-1.12, 0.26, 0.09]], turrets: [[0.82, 0, 0.08], [-0.05, 0, 0.07]],
+               bridge: [0.98, 0, 0.18, 0.2] } }
   ];
   const SH = Object.fromEntries(SHIPS.map(s => [s.id, s]));
-  const PIRATE_SHAPE = [[1.2, 0], [-0.2, 0.5], [-1, 1], [-0.6, 0], [-1, -1], [-0.2, -0.5]];
+  const PIRATE_SHAPE = [[1.25, 0], [0.3, 0.22], [-0.1, 0.6], [-0.4, 0.3], [-0.95, 0.45], [-0.7, 0], [-0.95, -0.45], [-0.4, -0.3], [-0.1, -0.6], [0.3, -0.22]];
+  const PIRATE_MODELS = {
+    raider: { parts: { guns: [[0.15, 0.4, 0.55]], engines: [[-0.75, 0.18, 0.12]], bridge: [0.6, 0, 0.32, 0.13], fins: [[-0.35, 0.3], [-0.8, 0.75], [-0.6, 0.3]] } },
+    ace: { shape: [[1.35, 0], [0.45, 0.3], [-0.2, 0.36], [-0.9, 0.26], [-1.02, 0], [-0.9, -0.26], [-0.2, -0.36], [0.45, -0.3]],
+           parts: { wings: [[0.25, 0.32], [-0.3, 1.12], [-0.58, 0.95], [-0.62, 0.3]], fins: [[-0.55, 0.26], [-1.05, 0.66], [-1.0, 0.3]],
+                    guns: [[0.05, 0.95, 0.6], [0.4, 0.42, 0.5]], turrets: [[-0.15, 0, 0.15]], engines: [[-1.0, 0.15, 0.13]], bridge: [0.72, 0, 0.36, 0.15] } }
+  };
 
   const UPG = [
     { id: 'weapons', name: 'Pulse cannons', max: 8, base: 900, grow: 1.7, fx: l => `${(1 + 0.3 * l).toFixed(1)}× damage` },
@@ -614,13 +653,13 @@ h1 {
   const RANKS = [[0, 'Hauler for hire'], [5000, 'Licensed trader'], [20000, 'Merchant'], [60000, 'Broker'], [150000, 'Magnate'], [400000, 'Tycoon of Tamsin']];
 
   const TIERS = [
-    { name: 'Easy', bounty: 700, patrol: 450, kills: 3, ring: [3000, 3900] },
-    { name: 'Standard', bounty: 1600, patrol: 1100, kills: 5, ring: [4000, 5300] },
-    { name: 'Hard', bounty: 3800, patrol: 2600, kills: 8, ring: [5400, 6900] },
-    { name: 'Elite', bounty: 8500, patrol: 5600, kills: 12, ring: [7000, 8800] }
+    { name: 'Easy', bounty: 700, patrol: 450, kills: 3, ring: [27000, 35000] },
+    { name: 'Standard', bounty: 1600, patrol: 1100, kills: 5, ring: [36000, 48000] },
+    { name: 'Hard', bounty: 3800, patrol: 2600, kills: 8, ring: [49000, 62000] },
+    { name: 'Elite', bounty: 8500, patrol: 5600, kills: 12, ring: [63000, 79000] }
   ];
   const ACES = ['Vex Marrow', 'Ilsa Crane', 'Red Okafor', 'Doc Halloran', 'Juno Sable', 'Teague Rook', 'Mara Venn', 'Old Pike', 'Sister Ash', 'Cato Brandt', 'Nyx Calder', 'Rhett Lowe'];
-  const TIER_RANGE = { foundry: [0, 1], ring: [0, 1], meridian: [0, 2], shoal: [1, 2], skimmer: [1, 3], outpost: [2, 3] };
+  const TIER_RANGE = { foundry: [0, 1], ring: [0, 1], meridian: [0, 2], shoal: [1, 2], skimmer: [1, 3], outpost: [2, 3], cinder: [0, 1], haven: [0, 1], tidewater: [0, 2], frost: [2, 3] };
   const BOARD_MS = 15 * 60000, MAX_ACTIVE = 3;
   function cleanMission(m) {
     if (!m || typeof m !== 'object' || typeof m.id !== 'string' || !TIERS[m.tier] || !ST[m.giver] || typeof m.reward !== 'number' || !isFinite(m.reward)) return null;
@@ -640,7 +679,7 @@ h1 {
     return { v: 2, credits: 1000, ship: 'wren', hull: 6, upg: { weapons: 0, engines: 0, racks: 0, plating: 0 },
       cargo: {}, cost: {}, at: 'meridian', known: {}, market: {}, events: [], nextEventAt: 0, board: {}, missions: [],
       stats: { trades: 0, profit: 0, bounties: 0, kills: 0, mined: 0, dist: 0, ships: 1, tows: 0, missions: 0, visited: ['meridian'] },
-      migrated: false, updatedAt: 0 };
+      migrated: false, ws: 2, updatedAt: 0 };
   }
   function normalize(s) {
     const f = freshSave();
@@ -679,11 +718,13 @@ h1 {
     for (const k of ['trades', 'profit', 'bounties', 'kills', 'mined', 'dist', 'ships', 'tows', 'missions']) if (typeof ss[k] === 'number' && isFinite(ss[k])) f.stats[k] = ss[k];
     if (Array.isArray(ss.visited)) f.stats.visited = ss.visited.filter(id => ST[id]);
     f.migrated = !!s.migrated;
-    if (Array.isArray(s.missions)) f.missions = s.missions.map(cleanMission).filter(Boolean).slice(0, MAX_ACTIVE);
+    // saves from before the system grew (no ws) keep bounty markers at the old scale: stretch them out
+    const wsK = s.ws === 2 ? 1 : 9, grow = m => (m && m.kind === 'bounty' ? { ...m, x: m.x * wsK, y: m.y * wsK } : m);
+    if (Array.isArray(s.missions)) f.missions = s.missions.map(cleanMission).filter(Boolean).map(grow).slice(0, MAX_ACTIVE);
     if (s.board && typeof s.board === 'object') {
       for (const st of STATIONS) {
         const b = s.board[st.id];
-        if (b && typeof b.t === 'number' && Array.isArray(b.list)) f.board[st.id] = { t: b.t, list: b.list.map(cleanMission).filter(Boolean).slice(0, 3) };
+        if (b && typeof b.t === 'number' && Array.isArray(b.list)) f.board[st.id] = { t: b.t, list: b.list.map(cleanMission).filter(Boolean).map(grow).slice(0, 3) };
       }
     }
     f.updatedAt = num(s.updatedAt, 0);
@@ -877,7 +918,7 @@ h1 {
       for (let k = 0; k < 10; k++) {
         const a = rand(0, TAU), d = rand(T.ring[0], T.ring[1]);
         x = Math.round(Math.cos(a) * d); y = Math.round(Math.sin(a) * d);
-        if (nearestStation(t, x, y).d > 1000) break;
+        if (nearestStation(t, x, y).d > 4000) break;
       }
       list.push({ id, kind: 'bounty', tier, giver: st.id, ace: pick(ACES), x, y, reward: Math.round(T.bounty * rand(0.9, 1.25) / 10) * 10 });
     }
@@ -1046,7 +1087,9 @@ h1 {
   function bodyPos(b, t) { const a = b.phase + b.speed * t; return [Math.cos(a) * b.orbit, Math.sin(a) * b.orbit]; }
   function stationPos(s, t) {
     if (s.fixed) return s.fixed;
-    const b = BODY[s.body], [bx, by] = bodyPos(b, t), a = s.phase + 0.04 * t, d = b.r + 150;
+    const b = BODY[s.body], [bx, by] = bodyPos(b, t), w = b.r / DEPTH;
+    if (s.site) return [bx + s.site[0] * w, by + s.site[1] * w];
+    const d = w + 220, a = s.phase + 16 / d * t;   // orbital stations skim the cloud tops, drifting at a dockable 16 units a second
     return [bx + Math.cos(a) * d, by + Math.sin(a) * d];
   }
   function nearestStation(t, x, y) {
@@ -1059,9 +1102,9 @@ h1 {
   }
   function dangerAt(x, y, t) {
     const d0 = Math.hypot(x, y);
-    let dz = clamp((d0 - 2600) / 4500, 0, 1);
-    if (d0 > BELT_IN - 200 && d0 < BELT_OUT + 200) dz = Math.min(1, dz + 0.12);
-    if (nearestStation(t, x, y).d < 900) dz = 0;
+    let dz = clamp((d0 - 24000) / 40000, 0, 1);
+    if (d0 > BELT_IN - 1500 && d0 < BELT_OUT + 1500) dz = Math.min(1, dz + 0.12);
+    if (nearestStation(t, x, y).d < 2000) dz = 0;
     return dz;
   }
 
@@ -1070,9 +1113,10 @@ h1 {
     let seed = 1337;
     const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     const out = [], [sx, sy] = ST.shoal.fixed;
-    while (out.length < 240) {
-      const a = rnd() * TAU, d = BELT_IN + rnd() * (BELT_OUT - BELT_IN), x = Math.cos(a) * d, y = Math.sin(a) * d;
-      if (Math.hypot(x - sx, y - sy) < 480) continue;
+    while (out.length < 1400) {
+      // most rocks crowd the stretch of belt around Shoal Station, where the mining is
+      const a = out.length < 900 ? SHOAL_A + (rnd() - 0.5) * 0.5 : rnd() * TAU, d = BELT_IN + rnd() * (BELT_OUT - BELT_IN), x = Math.cos(a) * d, y = Math.sin(a) * d;
+      if (Math.hypot(x - sx, y - sy) < 900) continue;
       const r = 18 + rnd() * 38;
       out.push({ x, y, r, hp: r / 9, maxHp: r / 9, rot: rnd() * TAU, spin: (rnd() - 0.5) * 0.6, deadUntil: 0,
                  verts: Array.from({ length: 9 }, () => 0.72 + rnd() * 0.36) });
@@ -1228,8 +1272,45 @@ h1 {
     F.barrier = shieldTime(s); F.shieldCd = shieldRecharge(s);
     unlockAudio(); tone(420, 0.35, 'sine', 0.08, 880); buzz(10);
   }
+  function startJump() {
+    if (!F || F.dead || mode !== 'flying' || paused) return;
+    if (F.jump) { if (F.jump.phase === 'charge') { F.jump = null; toast('Jump cancelled.', '', 1600); } return; }
+    if (!navTarget) { toast('Set a course on the map first, then jump.', '', 2400); return; }
+    const [tx, ty] = navPos(nowS());
+    if (Math.hypot(tx - F.x, ty - F.y) < JUMP_MIN) { toast('Too close to jump. Fly or cruise the rest of the way.', '', 2400); return; }
+    if (pirates.some(p => Math.hypot(p.x - F.x, p.y - F.y) < 2500)) { toast('Hyperdrive blocked: pirates nearby.', 'bad', 2400); return; }
+    F.jump = { phase: 'charge', t: 0, v: 0 }; F.auto = false;
+    unlockAudio(); tone(110, JUMP_CHARGE, 'sawtooth', 0.035, 440); buzz(15);
+  }
+  // hyperdrive: charge while turning onto the course, then streak along it (around the star) and drop out short of it
+  function flyJump(t, s, dt) {
+    const J = F.jump, ap = autopilot(t, s), [tx, ty] = navPos(t), L = Math.hypot(tx - F.x, ty - F.y);
+    const stopAt = navIsStation() ? 1300 : 1800;
+    F.inv = Math.max(F.inv, 0.3);
+    if (J.phase === 'charge') {
+      J.t += dt;
+      F.a += clamp(angDiff(ap.a, F.a), -s.turn * dt, s.turn * dt);
+      const k = Math.exp(-dt * 1.5); F.vx *= k; F.vy *= k;
+      F.thrusting = 0.3 + 0.7 * Math.min(1, J.t / JUMP_CHARGE);
+      if (pirates.some(p => Math.hypot(p.x - F.x, p.y - F.y) < 1800)) { F.jump = null; toast('Jump aborted: pirates closing in.', 'bad', 2200); return; }
+      if (J.t >= JUMP_CHARGE && Math.abs(angDiff(ap.a, F.a)) < 0.12) {
+        J.phase = 'jump'; J.t = 0; J.v = Math.hypot(F.vx, F.vy);
+        tone(70, 0.9, 'sine', 0.12, 30); noise(0.7, 0.09, 1400); buzz([20, 30, 40]);
+      }
+      return;
+    }
+    J.t += dt;
+    F.a += clamp(angDiff(ap.a, F.a), -2.5 * dt, 2.5 * dt);
+    const want = clamp((L - stopAt) * 1.4, 900, 16000);
+    J.v += clamp(want - J.v, -26000 * dt, 9000 * dt);
+    F.vx = Math.cos(F.a) * J.v; F.vy = Math.sin(F.a) * J.v; F.thrusting = 1;
+    if (L < stopAt + 250) {
+      F.jump = null; F.vx = Math.cos(F.a) * 160; F.vy = Math.sin(F.a) * 160; F.cruise = 1; setThrottle(2, true);
+      toast(`Dropped out of hyperspace near ${navName()}.`, 'good', 2600); sfx.dock();
+    }
+  }
   function toggleAuto() {
-    if (!F || F.dead || mode !== 'flying') return;
+    if (!F || F.dead || mode !== 'flying' || F.jump) return;
     if (!navTarget) { toast('Set a course on the map first.', '', 2200); return; }
     F.auto = !F.auto;
     if (F.auto && throttleStep < 4) setThrottle(5);
@@ -1241,9 +1322,9 @@ h1 {
     let gx = tx, gy = ty;
     const dx = tx - F.x, dy = ty - F.y, L2 = dx * dx + dy * dy || 1, L = Math.sqrt(L2);
     const u = clamp(-(F.x * dx + F.y * dy) / L2, 0, 1), px = F.x + dx * u, py = F.y + dy * u, pd = Math.hypot(px, py);
-    if (u > 0 && u < 1 && pd < STAR_R + 700) {
+    if (u > 0 && u < 1 && pd < STAR_W + 2500) {
       const nx = pd > 1 ? px / pd : -dy / L, ny = pd > 1 ? py / pd : dx / L;
-      gx = nx * (STAR_R + 950); gy = ny * (STAR_R + 950);
+      gx = nx * (STAR_W + 4000); gy = ny * (STAR_W + 4000);
     }
     let a = Math.atan2(gy - F.y, gx - F.x);
     for (const r of nearRocks) {
@@ -1266,7 +1347,8 @@ h1 {
     const m = Math.min(1, Math.hypot(stick.x, stick.y));
     F.thrusting = 0;
     F.barrier = Math.max(0, F.barrier - dt); F.shieldCd = Math.max(0, F.shieldCd - dt);
-    if (!F.dead) {
+    if (!F.dead && F.jump) { flyJump(t, s, dt); dockable = null; }
+    else if (!F.dead) {
       const near = nearestStation(t, F.x, F.y);
       const threat = pirates.some(p => Math.hypot(p.x - F.x, p.y - F.y) < 800);
       if (F.auto && (m > 0.3 || kx || !navTarget)) F.auto = false;
@@ -1281,10 +1363,10 @@ h1 {
       else if (kx) F.a += kx * s.turn * 0.8 * dt;
       cruiseBlocked = throttleStep === 5 && (threat || near.d < 550);
       const canCruise = throttleStep === 5 && !cruiseBlocked && !fireHeld && cap === Infinity;
-      F.cruise = canCruise ? Math.min(2.3, F.cruise + dt * 0.5) : Math.max(1, F.cruise - dt * 2.2);
+      F.cruise = canCruise ? Math.min(4, F.cruise + dt * 0.8) : Math.max(1, F.cruise - dt * 3);
       const target = Math.min(cap, THROTTLE[throttleStep] * s.speed * F.cruise);
       const dvx = Math.cos(F.a) * target - F.vx, dvy = Math.sin(F.a) * target - F.vy, dv = Math.hypot(dvx, dvy);
-      const acc = s.thrust * (F.cruise > 1 ? 1.6 : 1) * dt, k = dv > acc ? acc / dv : 1;
+      const acc = s.thrust * (F.cruise > 1 ? 2.6 : 1) * dt, k = dv > acc ? acc / dv : 1;
       F.vx += dvx * k; F.vy += dvy * k;
       F.thrusting = target > 5 ? clamp(0.25 + 0.75 * target / (s.speed * 1.2), 0, 1) : (dv > 5 ? 0.15 : 0);
       dockable = near.d < DOCK_R ? near.st : null;
@@ -1294,10 +1376,10 @@ h1 {
 
     // the star and the edge of the system
     const d0 = Math.hypot(F.x, F.y);
-    if (d0 < STAR_R + 260 && !F.dead) {
+    if (d0 < STAR_W + 1500 && !F.dead && !F.jump) {
       heatT += dt;
       if (heatT > 1) { heatT = 0; F.inv = 0; hit(1); toast('Hull overheating. Pull away from the star.', 'bad', 1800); }
-      if (d0 < STAR_R + 30) { const k = (STAR_R + 30) / d0; F.x *= k; F.y *= k; F.vx += F.x / d0 * 200 * dt; F.vy += F.y / d0 * 200 * dt; }
+      if (d0 < STAR_W + 200) { const k = (STAR_W + 200) / d0; F.x *= k; F.y *= k; F.vx += F.x / d0 * 200 * dt; F.vy += F.y / d0 * 200 * dt; }
     } else heatT = 0;
     if (d0 > EDGE) {
       const ux = F.x / d0, uy = F.y / d0, out = F.vx * ux + F.vy * uy;
@@ -1309,7 +1391,7 @@ h1 {
     // nearby asteroids
     nearRocks = [];
     const nowMs = Date.now();
-    if (d0 > BELT_IN - 900 && d0 < BELT_OUT + 900) {
+    if (d0 > BELT_IN - 1500 && d0 < BELT_OUT + 1500 && !F.jump) {
       for (const r of rocks) {
         if (r.deadUntil > nowMs) continue;
         if (Math.abs(r.x - F.x) < 1400 && Math.abs(r.y - F.y) < 1400) nearRocks.push(r);
@@ -1328,7 +1410,7 @@ h1 {
 
     // guns: hold FIRE to shoot anything ahead; pirates in front draw fire on their own
     F.fireT -= dt;
-    if (!F.dead && F.fireT <= 0) {
+    if (!F.dead && !F.jump && F.fireT <= 0) {
       const auto = findTarget(560, 0.45, false);
       if (fireHeld || auto) { fire(auto || findTarget(640, 0.5, true)); F.fireT = 0.2; }
     }
@@ -1337,7 +1419,7 @@ h1 {
 
     // pirates
     spawnT -= dt;
-    if (spawnT <= 0 && !F.dead) {
+    if (spawnT <= 0 && !F.dead && !F.jump) {
       spawnT = 1;
       const dz = dangerAt(F.x, F.y, t), maxP = dz > 0 ? 1 + Math.floor(dz * 3.5) : 0;
       if (pirates.length < maxP && Math.random() < 0.05 + 0.2 * dz) spawnPirate(dz);
@@ -1439,7 +1521,7 @@ h1 {
   const cvs = $('c'), ctx = cvs.getContext('2d');
   let W = 0, H = 0, DPR = 1, rect = { left: 0, top: 0 }, stars = [], vignette = null;
   const GOOD_COLOR = Object.fromEntries(GOODS.map(g => [g.id, css.getPropertyValue('--g-' + g.id).trim()]));
-  const STATION_ACCENT = { foundry: C.coral, ring: C.mend, meridian: C.ice, shoal: C.brass, skimmer: '#e2c48c', outpost: C.violet };
+  const STATION_ACCENT = { foundry: C.coral, ring: C.mend, meridian: C.ice, shoal: C.brass, skimmer: '#e2c48c', outpost: C.violet, cinder: '#ff9a6b', haven: C.mend, tidewater: C.ice, frost: '#cfe6ff' };
 
   // ---- colour helpers
   const hexRgb = hex => { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
@@ -1635,18 +1717,24 @@ h1 {
       }
       yield;
     }
+    m.gx = new Int8Array(n); m.gy = new Int8Array(n);
+    for (let row = 0; row < h; row++) for (let col = 0; col < w; col++) {
+      const i = row * w + col;
+      m.gx[i] = clamp(m.hgt[row * w + (col + 1) % w] - m.hgt[row * w + (col + w - 1) % w], -127, 127);
+      m.gy[i] = clamp(m.hgt[Math.max(0, row - 1) * w + col] - m.hgt[Math.min(h - 1, row + 1) * w + col], -127, 127);
+    }
     return m;
   }
 
   // spin axis: tilt from the view direction, dir turns it around the screen. Gallow's matches its rings.
-  const MAP_W = 512, MAP_H = 256;
+  const MAP_W = 1024, MAP_H = 512;
   const BODY3D = {
-    star:     { kind: 'star', tilt: 1.25, dir: 0.2, spin: 0.012, margin: 1 },
-    ember:    { kind: 'lava', tilt: 1.0, dir: -0.4, spin: 0.022, bump: 0.012, amb: 0.03, wrap: 0, atmo: '#ff8a4a', atmoK: 0.25, emit: '#ff7a26', emitDay: 0.45, margin: 1.06 },
-    verdance: { kind: 'garden', tilt: 1.05, dir: 0.25, spin: 0.016, bump: 0.02, amb: 0.025, wrap: 0.12, atmo: '#79b8ff', atmoK: 0.9, cloudSpin: 0.005, margin: 1.09 },
-    meridian: { kind: 'ocean', tilt: 1.15, dir: -0.2, spin: 0.014, bump: 0.02, amb: 0.025, wrap: 0.12, atmo: '#6aa2ff', atmoK: 1, emit: '#ffc870', emitDay: 0, cloudSpin: 0.004, margin: 1.09 },
-    gallow:   { kind: 'gas', tilt: Math.acos(0.27), dir: 0.35, spin: 0.03, bump: 0, amb: 0.02, wrap: 0.1, atmo: '#f0d6a0', atmoK: 0.45, margin: 1.05 },
-    reach:    { kind: 'ice', tilt: 0.95, dir: 0.6, spin: 0.012, bump: 0.014, amb: 0.04, wrap: 0, atmo: '#bfe0ff', atmoK: 0.3, margin: 1.05 }
+    star:     { kind: 'star', tilt: 1.25, dir: 0.2, spin: 0.003, margin: 1 },
+    ember:    { kind: 'lava', tilt: 1.0, dir: -0.4, spin: 0, detail: 1, bump: 0.012, amb: 0.03, wrap: 0, atmo: '#ff8a4a', atmoK: 0.25, emit: '#ff7a26', emitDay: 0.45, margin: 1.06 },
+    verdance: { kind: 'garden', tilt: 1.05, dir: 0.25, spin: 0, detail: 0.8, bump: 0.02, amb: 0.025, wrap: 0.12, atmo: '#79b8ff', atmoK: 0.9, cloudSpin: 0.002, margin: 1.09 },
+    meridian: { kind: 'ocean', tilt: 1.15, dir: -0.2, spin: 0, detail: 0.6, bump: 0.02, amb: 0.025, wrap: 0.12, atmo: '#6aa2ff', atmoK: 1, emit: '#ffc870', emitDay: 0, cloudSpin: 0.002, margin: 1.09 },
+    gallow:   { kind: 'gas', tilt: Math.acos(0.27), dir: 0.35, spin: 0.004, detail: 0.5, detailStretch: true, bump: 0, amb: 0.02, wrap: 0.1, atmo: '#f0d6a0', atmoK: 0.45, margin: 1.05 },
+    reach:    { kind: 'ice', tilt: 0.95, dir: 0.6, spin: 0, detail: 1, bump: 0.014, amb: 0.04, wrap: 0, atmo: '#bfe0ff', atmoK: 0.3, margin: 1.05 }
   };
   const B3 = {};
   for (const id in BODY3D) {
@@ -1655,96 +1743,131 @@ h1 {
     B3[id] = { cfg: c, map: null, size: 0, lut: null, cv: null, g: null, img: null, key: '', used: 0 };
   }
 
-  // per-pixel lookup for one sphere size: surface normal, map position and the east/north tangents for bumps
-  function* lutGen(size, margin, cfg, mw, mh) {
-    const R = size / 2 / margin, c0 = size / 2;
+  // per-pixel lookup for a rectangle of a sphere: normal, map position (continuous column and row) and the
+  // east/north tangents for bumps. R is the sphere radius in pixels; (u0, v0) the rectangle's corner in radii.
+  function* lutGenRect(pw, ph, u0, v0, R, margin, cfg, mw, mh) {
     const st = Math.sin(cfg.tilt), ct = Math.cos(cfg.tilt);
     const Ax = st * Math.sin(cfg.dir), Ay = -st * Math.cos(cfg.dir), Az = ct;
     const bl = Math.hypot(Ax, Ay), Bx = Ay / bl, By = -Ax / bl;
     const Cx = -Az * By, Cy = Az * Bx, Cz = Ax * By - Ay * Bx;
     let n = 0;
-    for (let py = 0; py < size; py++) for (let px = 0; px < size; px++) if (Math.hypot((px + 0.5 - c0) / R, (py + 0.5 - c0) / R) <= margin) n++;
+    for (let py = 0; py < ph; py++) for (let px = 0; px < pw; px++) if (Math.hypot(u0 + (px + 0.5) / R, v0 + (py + 0.5) / R) <= margin) n++;
     yield;
     const L = { n, R, margin, P: new Int32Array(n), NX: new Float32Array(n), NY: new Float32Array(n), NZ: new Float32Array(n),
-                COL: new Float32Array(n), ROW: new Int16Array(n), EX: new Float32Array(n), EY: new Float32Array(n), EZ: new Float32Array(n),
+                COL: new Float32Array(n), ROW: new Float32Array(n), EX: new Float32Array(n), EY: new Float32Array(n), EZ: new Float32Array(n),
                 QX: new Float32Array(n), QY: new Float32Array(n), QZ: new Float32Array(n), AL: new Float32Array(n), HALO: new Uint8Array(n) };
     let k = 0;
-    for (let py = 0; py < size; py++) {
-     if (py % 24 === 23) yield;
-     for (let px = 0; px < size; px++) {
-      const u = (px + 0.5 - c0) / R, v = (py + 0.5 - c0) / R, rho = Math.hypot(u, v);
-      if (rho > margin) continue;
-      const halo = margin > 1 && rho > 1 + 0.5 / R;
-      let nx, ny, nz;
-      if (rho >= 1) { nx = u / rho; ny = v / rho; nz = 0; } else { nx = u; ny = v; nz = Math.sqrt(1 - rho * rho); }
-      const sa = clamp(nx * Ax + ny * Ay + nz * Az, -1, 1), cl = Math.max(1e-3, Math.sqrt(1 - sa * sa));
-      const lon = Math.atan2(nx * Cx + ny * Cy + nz * Cz, nx * Bx + ny * By);
-      L.P[k] = py * size + px; L.NX[k] = nx; L.NY[k] = ny; L.NZ[k] = nz;
-      L.COL[k] = ((lon / TAU * mw) % mw + mw) % mw;
-      L.ROW[k] = clamp(Math.floor((0.5 - Math.asin(sa) / Math.PI) * mh), 0, mh - 1);
-      L.EX[k] = (Ay * nz - Az * ny) / cl; L.EY[k] = (Az * nx - Ax * nz) / cl; L.EZ[k] = (Ax * ny - Ay * nx) / cl;
-      L.QX[k] = (Ax - sa * nx) / cl; L.QY[k] = (Ay - sa * ny) / cl; L.QZ[k] = (Az - sa * nz) / cl;
-      L.AL[k] = halo ? rho : clamp((1 - rho) * R + 0.5, 0, 1);
-      L.HALO[k] = halo ? 1 : 0;
-      k++;
-     }
+    for (let py = 0; py < ph; py++) {
+      if (py % 24 === 23) yield;
+      for (let px = 0; px < pw; px++) {
+        const u = u0 + (px + 0.5) / R, v = v0 + (py + 0.5) / R, rho = Math.hypot(u, v);
+        if (rho > margin) continue;
+        const halo = margin > 1 && rho > 1 + 0.5 / R;
+        let nx, ny, nz;
+        if (rho >= 1) { nx = u / rho; ny = v / rho; nz = 0; } else { nx = u; ny = v; nz = Math.sqrt(1 - rho * rho); }
+        const sa = clamp(nx * Ax + ny * Ay + nz * Az, -1, 1), cl = Math.max(1e-3, Math.sqrt(1 - sa * sa));
+        const lon = Math.atan2(nx * Cx + ny * Cy + nz * Cz, nx * Bx + ny * By);
+        L.P[k] = py * pw + px; L.NX[k] = nx; L.NY[k] = ny; L.NZ[k] = nz;
+        L.COL[k] = ((lon / TAU * mw) % mw + mw) % mw;
+        L.ROW[k] = clamp((0.5 - Math.asin(sa) / Math.PI) * mh, 0, mh - 0.001);
+        L.EX[k] = (Ay * nz - Az * ny) / cl; L.EY[k] = (Az * nx - Ax * nz) / cl; L.EZ[k] = (Ax * ny - Ay * nx) / cl;
+        L.QX[k] = (Ax - sa * nx) / cl; L.QY[k] = (Ay - sa * ny) / cl; L.QZ[k] = (Az - sa * nz) / cl;
+        L.AL[k] = halo ? rho : clamp((1 - rho) * R + 0.5, 0, 1);
+        L.HALO[k] = halo ? 1 : 0;
+        k++;
+      }
     }
     return L;
   }
-  function buildLut(...a) { const it = lutGen(...a); let r; while (!(r = it.next()).done); return r.value; }
+  const lutGen = (size, margin, cfg, mw, mh) => lutGenRect(size, size, -margin, -margin, size / 2 / margin, margin, cfg, mw, mh);
+  function runGen(it) { let r; while (!(r = it.next()).done); return r.value; }
+  function buildLut(...a) { return runGen(lutGen(...a)); }
+
+  // fine surface detail: a tileable noise patch with its slopes, laid over the map when a planet fills the screen
+  const DET = new Uint8Array(65536), DGX = new Int8Array(65536), DGY = new Int8Array(65536);
+  function* buildDetail() {
+    for (let y = 0; y < 256; y++) { for (let x = 0; x < 256; x++) DET[y * 256 + x] = fbmP(x / 16, y / 16, 3, 4, 16) * 255; if (y % 32 === 31) yield; }
+    for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
+      DGX[y * 256 + x] = clamp(DET[y * 256 + ((x + 1) & 255)] - DET[y * 256 + ((x + 255) & 255)], -127, 127);
+      DGY[y * 256 + x] = clamp(DET[((y + 255) & 255) * 256 + x] - DET[((y + 1) & 255) * 256 + x], -127, 127);
+    }
+    return true;
+  }
+  let detailReady = false;
 
   // light a sphere into RGBA pixels: bumpy sunlit surface, cloud layer with shadows, sun glint on water,
-  // lights on the night side, a blue rim where the atmosphere scatters light, and a thin glow beyond the limb
-  function paintSphere(L, d, m, cfg, Lx, Ly, Lz, spinCol, cloudCol, star2, k0 = 0, k1 = L.n) {
-    const w = m.w, h = m.h, wm = w - 1, alb = m.alb, hgt = m.hgt, spec = m.spec, emit = m.emit, cloud = m.cloud;
+  // lights on the night side, a blue rim where the atmosphere scatters light, and a thin glow beyond the limb.
+  // fine: smooth (bilinear) map sampling plus the detail patch, for close-ups where one map texel spans many pixels.
+  function paintSphere(L, d, m, cfg, Lx, Ly, Lz, spinCol, cloudCol, star2, k0 = 0, k1 = L.n, fine = false) {
+    const w = m.w, h = m.h, wm = w - 1, alb = m.alb, spec = m.spec, emit = m.emit, cloud = m.cloud, GX = m.gx, GY = m.gy;
     const bump = cfg.bump || 0, amb = cfg.amb || 0, wrap = cfg.wrap || 0, wrapK = 1 / (1 + wrap);
     let hx = Lx, hy = Ly, hz = Lz + 1; const hl = Math.hypot(hx, hy, hz); hx /= hl; hy /= hl; hz /= hl;
     const at = cfg.atmoRGB, atK = at ? cfg.atmoK : 0, em = cfg.emitRGB, emDay = cfg.emitDay || 0, noSpec = !!cfg.noSpec;
     const hasCloud = cfg.cloudSpin !== undefined, star = cfg.kind === 'star', haloSpan = L.margin - 1;
+    const detK = fine && detailReady ? (cfg.detail || 0) : 0, dsx = cfg.detailStretch ? 1.5 : 6, dsy = 6;
     for (let k = k0; k < k1; k++) {
-      const p = L.P[k] * 4, nx = L.NX[k], ny = L.NY[k], nz = L.NZ[k], rw = L.ROW[k], row = rw * w;
-      const col = (L.COL[k] + spinCol) & wm;
-      if (star) {
-        // limb darkening: the edge is dimmer and redder than the centre
-        const i1 = (row + col) * 3, i2 = ((h - 1 - rw) * w + ((L.COL[k] + star2) & wm)) * 3, sz = Math.sqrt(nz), limb = 0.5 + 0.6 * sz;
-        d[p] = (alb[i1] * 0.65 + alb[i2] * 0.35) * limb; d[p + 1] = (alb[i1 + 1] * 0.65 + alb[i2 + 1] * 0.35) * limb * (0.78 + 0.22 * sz);
-        d[p + 2] = (alb[i1 + 2] * 0.65 + alb[i2 + 2] * 0.35) * limb * (0.55 + 0.45 * sz); d[p + 3] = L.AL[k] * 255;
-        continue;
-      }
+      const p = L.P[k] * 4, nx = L.NX[k], ny = L.NY[k], nz = L.NZ[k];
       if (L.HALO[k]) {
         if (!atK) { d[p + 3] = 0; continue; }
         const t = 1 - (L.AL[k] - 1) / haloSpan, lit = clamp(nx * Lx + ny * Ly + 0.25, 0, 1);
         d[p] = at[0]; d[p + 1] = at[1]; d[p + 2] = at[2]; d[p + 3] = t * t * t * lit * atK * 255;
         continue;
       }
-      const ti = row + col, ai = ti * 3, ndl0 = nx * Lx + ny * Ly + nz * Lz;
-      let ndl = ndl0;
-      if (bump) {
-        const dx = hgt[row + ((col + 1) & wm)] - hgt[row + ((col - 1) & wm)];
-        const dy = hgt[(rw > 0 ? row - w : row) + col] - hgt[(rw < h - 1 ? row + w : row) + col];
-        ndl -= bump * (dx * (L.EX[k] * Lx + L.EY[k] * Ly + L.EZ[k] * Lz) + dy * (L.QX[k] * Lx + L.QY[k] * Ly + L.QZ[k] * Lz));
+      // sample position: nearest texel, or the four around it with weights
+      const cf = L.COL[k] + spinCol, rf = L.ROW[k];
+      let i00, i10 = 0, i01 = 0, i11 = 0, w00 = 1, w10 = 0, w01 = 0, w11 = 0, ti;
+      if (fine) {
+        const cx = cf - 0.5, c0 = Math.floor(cx), fx = cx - c0, ry = clamp(rf - 0.5, 0, h - 1.001), r0 = ry | 0, fy = ry - r0;
+        const ra = r0 * w, rb = Math.min(h - 1, r0 + 1) * w, ca = c0 & wm, cb = (c0 + 1) & wm;
+        i00 = ra + ca; i10 = ra + cb; i01 = rb + ca; i11 = rb + cb;
+        w00 = (1 - fx) * (1 - fy); w10 = fx * (1 - fy); w01 = (1 - fx) * fy; w11 = fx * fy;
+        ti = fx < 0.5 ? (fy < 0.5 ? i00 : i01) : (fy < 0.5 ? i10 : i11);
+      } else { i00 = ti = (rf | 0) * w + (cf & wm); }
+      // (written out by hand: this loop runs for every pixel, so no helper calls)
+      const a00 = i00 * 3, a10 = i10 * 3, a01 = i01 * 3, a11 = i11 * 3;
+      let r = alb[a00] * w00 + alb[a10] * w10 + alb[a01] * w01 + alb[a11] * w11;
+      let g = alb[a00 + 1] * w00 + alb[a10 + 1] * w10 + alb[a01 + 1] * w01 + alb[a11 + 1] * w11;
+      let b = alb[a00 + 2] * w00 + alb[a10 + 2] * w10 + alb[a01 + 2] * w01 + alb[a11 + 2] * w11;
+      if (star) {
+        const i2 = ((h - 1 - (rf | 0)) * w + ((L.COL[k] + star2) & wm)) * 3, sz = Math.sqrt(nz), limb = 0.5 + 0.6 * sz;
+        d[p] = (r * 0.65 + alb[i2] * 0.35) * limb; d[p + 1] = (g * 0.65 + alb[i2 + 1] * 0.35) * limb * (0.78 + 0.22 * sz);
+        d[p + 2] = (b * 0.65 + alb[i2 + 2] * 0.35) * limb * (0.55 + 0.45 * sz); d[p + 3] = L.AL[k] * 255;
+        continue;
       }
+      const ndl0 = nx * Lx + ny * Ly + nz * Lz;
+      let ndl = ndl0;
+      let gx = fine ? GX[i00] * w00 + GX[i10] * w10 + GX[i01] * w01 + GX[i11] * w11 : GX[ti];
+      let gy = fine ? GY[i00] * w00 + GY[i10] * w10 + GY[i01] * w01 + GY[i11] * w11 : GY[ti];
+      if (detK) {
+        const di = (((rf * dsy) | 0) & 255) * 256 + (((cf * dsx) | 0) & 255), dv = 0.84 + 0.32 * DET[di] / 255 * detK + 0.16 * (1 - detK);
+        r *= dv; g *= dv; b *= dv; gx += DGX[di] * 1.2 * detK; gy += DGY[di] * 1.2 * detK;
+      }
+      if (bump) ndl -= bump * (gx * (L.EX[k] * Lx + L.EY[k] * Ly + L.EZ[k] * Lz) + gy * (L.QX[k] * Lx + L.QY[k] * Ly + L.QZ[k] * Lz));
       let dif = (ndl + wrap) * wrapK; dif = dif < 0 ? 0 : dif > 1 ? 1 : dif;
       let shade = amb + dif, cc = 0;
       if (hasCloud) {
-        const cRow = row + ((col + cloudCol) & wm);
-        cc = cloud[cRow] / 255;
-        shade = amb + dif * (1 - 0.55 * cloud[row + ((col + cloudCol + 3) & wm)] / 255);
+        const off = cloudCol | 0, cfr = cloudCol - off;
+        if (fine) {
+          // the four texels shifted east by the cloud drift
+          const ra = i00 - (i00 & wm), rb = i01 - (i01 & wm), ca = ((i00 & wm) + off) & wm, cb = ((i10 & wm) + off) & wm;
+          cc = (cloud[ra + ca] * w00 + cloud[ra + cb] * w10 + cloud[rb + ca] * w01 + cloud[rb + cb] * w11) / 255;
+        } else cc = cloud[(rf | 0) * w + ((cf + cloudCol) & wm)] / 255;
+        shade = amb + dif * (1 - 0.55 * cloud[(rf | 0) * w + ((cf + cloudCol + 3 + cfr) & wm)] / 255);
       }
-      let r = alb[ai] * shade, g = alb[ai + 1] * shade, b = alb[ai + 2] * shade;
+      r *= shade; g *= shade; b *= shade;
       if (cc > 0) {
         let cd = (ndl0 + 0.1) / 1.1; cd = cd < 0 ? 0 : cd;
         const cl = (amb + cd) * 248;
         r += (cl - r) * cc; g += (cl - g) * cc; b += (cl * 1.02 - b) * cc;
       }
-      const sp = spec[ti];
-      if (sp && !noSpec && ndl0 > 0) {
+      const sp = fine ? spec[i00] * w00 + spec[i10] * w10 + spec[i01] * w01 + spec[i11] * w11 : spec[ti];
+      if (sp > 1 && !noSpec && ndl0 > 0) {
         let s = nx * hx + ny * hy + nz * hz;
         if (s > 0) { s *= s; s *= s; s *= s; s *= s; s *= s; const v = s * sp * (1 - cc) * 0.85; r += v; g += v * 0.95; b += v * 0.82; }
       }
       if (em) {
-        const e = emit[ti];
-        if (e) { const nf = clamp(1 - dif * 3, 0, 1), v = e / 255 * (emDay + (1 - emDay) * nf) * (1 - cc * 0.8); r += em[0] * v; g += em[1] * v; b += em[2] * v; }
+        const e = fine ? emit[i00] * w00 + emit[i10] * w10 + emit[i01] * w01 + emit[i11] * w11 : emit[ti];
+        if (e > 1) { const nf = clamp(1 - dif * 3, 0, 1), v = e / 255 * (emDay + (1 - emDay) * nf) * (1 - cc * 0.8); r += em[0] * v; g += em[1] * v; b += em[2] * v; }
       }
       if (atK) {
         const f = 1 - nz, v = (f * f * f * 1.2 + 0.05) * atK * clamp(ndl0 + 0.3, 0, 1);
@@ -1816,7 +1939,7 @@ h1 {
         const spin = f / ROCK_FR * 128;
         for (let k = 0; k < L.n; k++) {
           const py = (L.P[k] / ROCK_S) | 0, px = L.P[k] - py * ROCK_S, p = (py * AW + f * ROCK_S + px) * 4;
-          const rw = L.ROW[k], row = rw * 128, col = (L.COL[k] + spin) & 127, ti = row + col, ai = ti * 3, nx = L.NX[k], ny = L.NY[k], nz = L.NZ[k];
+          const rw = L.ROW[k] | 0, row = rw * 128, col = (L.COL[k] + spin) & 127, ti = row + col, ai = ti * 3, nx = L.NX[k], ny = L.NY[k], nz = L.NZ[k];
           if (L.HALO[k]) {
             // lumps: the limb pushes out where the surface is high
             const over = clamp((m.hgt[ti] / 255 - 0.3) * 0.8, 0, 0.24) - (L.AL[k] - 1);
@@ -1910,12 +2033,12 @@ h1 {
   tex.nebula = makeNebula();
 
   // background jobs, nearest body first, a few milliseconds per frame
-  const DEPTH = 0.8;   // the star and planets sit below the flight plane: they slide past at 80% speed
   const jobs = [];
   for (const id of ['star', 'meridian', 'verdance', 'ember', 'gallow', 'reach']) {
     jobs.push({ it: buildMap(BODY3D[id].kind, MAP_W, MAP_H), where: t => id === 'star' ? [0, 0] : bodyPos(BODY[id], t),
                 done: m => { B3[id].map = m; snapshotBody(id); if (!$('mapScreen').hidden) mapDirty = true; } });
   }
+  jobs.unshift({ it: buildDetail(), where: () => [cam.x, cam.y], done: () => { detailReady = true; } });
   jobs.push({ it: buildRocks(), where: () => { const d = Math.hypot(cam.x, cam.y) || 1, k = (BELT_IN + BELT_OUT) / 2 / d; return [cam.x * k, cam.y * k]; }, done: r => { tex.rocks = r; } });
   jobs.push({ it: buildCorona(), where: () => [0, 0], done: c => { tex.corona = c; } });
   jobs.push({ it: buildNebula(), where: null, done: c => { tex.nebula = c; } });
@@ -1963,62 +2086,135 @@ h1 {
   function circle(g, x, y, r) { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
   function shapePath(g, pts, s) { g.beginPath(); pts.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x * s, y * s)); g.closePath(); }
 
-  // ---- ships: lit from the star, rolling into turns (the hull narrows and its side shows), canopy, flame, nav lights
+  // ---- ships: built from parts (hull, wings, cargo pods, engines, guns, turrets, bridge), lit from the star and
+  //      rolling into turns: the hull narrows and its side shows. opts.model is the ship's data with its parts.
+  const mirrored = list => { const out = []; for (const e of list || []) { out.push(e); if (e[1] !== 0) { const m = e.slice(); m[1] = -e[1]; out.push(m); } } return out; };
+  const POD_COLORS = ['#9a6a3e', '#4f7396', '#8a8a44', '#6d5288', '#b0843e'];
+  function rrect(g, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    g.beginPath(); g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r); g.lineTo(x + w, y + h - r);
+    g.quadraticCurveTo(x + w, y + h, x + w - r, y + h); g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r); g.lineTo(x, y + r);
+    g.quadraticCurveTo(x, y, x + r, y); g.closePath();
+  }
   function drawShip(g, x, y, a, shape, size, base, opts) {
     const o = opts || {}, s = size, thrust = o.thrust || 0, pt = o.pt || 0, bank = o.bank || 0;
+    const M = o.model || {}, P = M.parts || {}, hull = M.shape || shape;
     const rel = (o.light !== undefined ? o.light : Math.atan2(-y, -x)) - a, lxs = Math.cos(rel), lys = Math.sin(rel);
+    const roll = 1 - 0.3 * Math.abs(bank), dark = mix(base, '#050818', 0.65);
     g.save(); g.translate(x, y); g.rotate(a);
-    let rear = 0; for (const [px] of shape) rear = Math.min(rear, px);
-    const engines = s >= 14 ? [[rear * s * 0.92, -s * 0.28], [rear * s * 0.92, s * 0.28]] : [[rear * s * 0.92, 0]];
-    const roll = 1 - 0.3 * Math.abs(bank);
+    let rear = 0; for (const [px] of hull) rear = Math.min(rear, px);
+    const engines = P.engines ? mirrored(P.engines) : (s >= 14 ? [[rear * 0.92, -0.28, 0.15], [rear * 0.92, 0.28, 0.15]] : [[rear * 0.92, 0, 0.2]]);
     if (thrust > 0) {
       const fl = (reduceMotion ? 0.85 : 0.75 + 0.25 * Math.sin(pt * 47) * Math.sin(pt * 31)) * (0.45 + thrust * 0.75);
       g.globalCompositeOperation = 'lighter';
-      for (const [ex, ey0] of engines) {
-        const ey = ey0 * roll, len = s * (0.9 + 2.3 * fl), w = s * (engines.length > 1 ? 0.2 : 0.28);
+      for (const [ex0, ey0, er] of engines) {
+        const ex = ex0 * s, ey = ey0 * s * roll, len = s * (0.6 + 2.0 * fl) * (0.5 + er * 2.5), w = er * s * 0.95;
         const fg = g.createLinearGradient(ex, ey, ex - len, ey);
         fg.addColorStop(0, 'rgba(255,246,220,0.95)'); fg.addColorStop(0.3, rgba(o.flame || C.brass, 0.75)); fg.addColorStop(1, rgba(o.flame || C.coral, 0));
         g.fillStyle = fg; g.beginPath(); g.moveTo(ex, ey - w); g.quadraticCurveTo(ex - len * 0.4, ey, ex - len, ey); g.quadraticCurveTo(ex - len * 0.4, ey, ex, ey + w); g.closePath(); g.fill();
-        glow(g, ex - s * 0.2, ey, s * 1.3, o.flame || C.brass, 0.45 * thrust + 0.15);
+        glow(g, ex - er * s * 0.6, ey, er * s * 5, o.flame || C.brass, 0.45 * thrust + 0.15);
       }
       g.globalCompositeOperation = 'source-over';
     }
     g.scale(1, roll);
     g.lineJoin = 'round';
+    const lit = (col, k = 1) => {
+      const lg = g.createLinearGradient(lxs * s * 1.2, lys * s * 1.2, -lxs * s * 1.2, -lys * s * 1.2);
+      lg.addColorStop(0, mix(col, '#ffffff', 0.42 * k)); lg.addColorStop(0.5, col); lg.addColorStop(1, mix(col, '#050818', 0.62)); return lg;
+    };
+    const poly = (pts, my = 1) => { g.beginPath(); pts.forEach(([px, py], i) => g[i ? 'lineTo' : 'moveTo'](px * s, py * s * my)); g.closePath(); };
+    const flats = [hull]; for (const my of [1, -1]) { if (P.wings) flats.push(P.wings.map(([px, py]) => [px, py * my])); }
+    // the hull's side, showing on the side that rolls up
     const side = -bank * s * 0.26;
     if (Math.abs(side) > 0.25) {
-      g.save(); g.translate(0, side);
-      g.fillStyle = mix(base, '#050818', 0.72); shapePath(g, shape, s); g.fill();
+      g.save(); g.translate(0, side); g.fillStyle = mix(base, '#050818', 0.74);
+      for (const f of flats) { poly(f); g.fill(); }
       g.restore();
     }
-    g.lineWidth = s * 0.14; g.strokeStyle = mix(base, '#050818', 0.65); shapePath(g, shape, s); g.stroke();
-    const hg = g.createLinearGradient(lxs * s, lys * s, -lxs * s, -lys * s);
-    hg.addColorStop(0, mix(base, '#ffffff', 0.42)); hg.addColorStop(0.5, base); hg.addColorStop(1, mix(base, '#050818', 0.62));
-    g.fillStyle = hg; shapePath(g, shape, s); g.fill();
-    g.save(); shapePath(g, shape, s); g.clip();
-    g.fillStyle = 'rgba(255,255,255,0.07)'; shapePath(g, shape, s * 0.62); g.fill();
-    g.strokeStyle = 'rgba(5,8,24,0.28)'; g.lineWidth = s * 0.045; shapePath(g, shape, s * 0.62); g.stroke();
-    g.beginPath(); g.moveTo(s * 1.2, 0); g.lineTo(rear * s, 0); g.stroke();
-    g.strokeStyle = 'rgba(255,255,255,0.16)'; g.lineWidth = s * 0.05;
+    // wings and fins sit under the hull
+    const wingCol = mix(base, '#1c2448', 0.4);
+    for (const part of [P.wings, P.fins]) {
+      if (!part) continue;
+      for (const my of [1, -1]) { poly(part, my); g.fillStyle = lit(wingCol, 0.8); g.fill(); g.strokeStyle = dark; g.lineWidth = s * 0.04; g.stroke(); }
+    }
+    if (P.wings) {
+      g.strokeStyle = 'rgba(5,8,24,0.35)'; g.lineWidth = s * 0.025;
+      for (const my of [1, -1]) { const [p0, p1] = [P.wings[0], P.wings[2]]; g.beginPath(); g.moveTo(p0[0] * s, p0[1] * s * my); g.lineTo(p1[0] * s, p1[1] * s * my); g.stroke(); }
+    }
+    // engine housings
+    for (const [ex, ey, er] of engines) {
+      rrect(g, (ex - er * 1.4) * s, (ey - er) * s, er * 2.1 * s, er * 2 * s, er * 0.5 * s);
+      g.fillStyle = lit('#626b94'); g.fill(); g.strokeStyle = 'rgba(5,8,24,0.6)'; g.lineWidth = s * 0.025; g.stroke();
+      g.fillStyle = '#10152c'; g.beginPath(); g.ellipse(ex * s, ey * s, er * 0.32 * s, er * 0.85 * s, 0, 0, TAU); g.fill();
+      if (thrust > 0) { g.fillStyle = rgba(o.flame || C.brass, 0.5 + 0.4 * thrust); g.beginPath(); g.ellipse(ex * s, ey * s, er * 0.18 * s, er * 0.55 * s, 0, 0, TAU); g.fill(); }
+    }
+    // cargo pods along the spine, ribbed, each its own colour
+    for (const [px, py, pl, pw, ci] of mirrored(P.pods)) {
+      const col = POD_COLORS[(ci || 0) % POD_COLORS.length];
+      rrect(g, (px - pl / 2) * s, (py - pw / 2) * s, pl * s, pw * s, pw * 0.2 * s);
+      g.fillStyle = lit(col); g.fill(); g.strokeStyle = 'rgba(5,8,24,0.55)'; g.lineWidth = s * 0.02; g.stroke();
+      g.strokeStyle = 'rgba(5,8,24,0.3)';
+      for (let k = 1; k < 4; k++) { const rx = (px - pl / 2 + pl * k / 4) * s; g.beginPath(); g.moveTo(rx, (py - pw / 2) * s); g.lineTo(rx, (py + pw / 2) * s); g.stroke(); }
+      g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect((px - pl / 2) * s, (py - pw / 2) * s, pl * s, pw * 0.18 * s);
+    }
+    // radiators: striped heat panels
+    for (const [rx, ry, rl, rw] of mirrored(P.radiators)) {
+      g.fillStyle = '#23305e'; g.fillRect((rx - rl / 2) * s, (ry - rw / 2) * s, rl * s, rw * s);
+      g.strokeStyle = 'rgba(160,200,255,0.35)'; g.lineWidth = s * 0.012;
+      for (let k = 1; k < 6; k++) { const yy = (ry - rw / 2 + rw * k / 6) * s; g.beginPath(); g.moveTo((rx - rl / 2) * s, yy); g.lineTo((rx + rl / 2) * s, yy); g.stroke(); }
+    }
+    // the hull itself
+    g.lineWidth = s * 0.1; g.strokeStyle = dark; poly(hull); g.stroke();
+    g.fillStyle = lit(base); poly(hull); g.fill();
+    g.save(); poly(hull); g.clip();
+    g.fillStyle = 'rgba(255,255,255,0.07)'; g.beginPath(); hull.forEach(([px, py], i) => g[i ? 'lineTo' : 'moveTo'](px * s * 0.62, py * s * 0.62)); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(5,8,24,0.28)'; g.lineWidth = s * 0.035; g.stroke();
+    g.beginPath(); g.moveTo(s * 1.3, 0); g.lineTo(rear * s, 0); g.stroke();
+    for (let k = 1; k < 5; k++) { const px = rear * s + (1.2 - rear) * s * k / 5; g.beginPath(); g.moveTo(px, -s); g.lineTo(px, s); g.stroke(); }
+    g.strokeStyle = 'rgba(255,255,255,0.16)'; g.lineWidth = s * 0.04;
     g.beginPath(); g.moveTo(s * 1.1, -bank * s * 0.1); g.lineTo(rear * s, -bank * s * 0.1); g.stroke();
-    g.fillStyle = rgba(o.accent || C.brass, 0.85); g.fillRect(-s * 0.32, -s * 1.2, s * 0.13, s * 2.4);
+    g.fillStyle = rgba(o.accent || C.brass, 0.85); g.fillRect(s * (P.stripe !== undefined ? P.stripe : -0.32), -s * 1.2, s * 0.1, s * 2.4);
     const sx = lxs * s * 0.45, sy = lys * s * 0.45 - bank * s * 0.2, shine = clamp(0.3 + 0.25 * bank * lys, 0.12, 0.5);
     const sp = g.createRadialGradient(sx, sy, 0, sx, sy, s * 0.9);
     sp.addColorStop(0, `rgba(255,248,232,${shine})`); sp.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = sp; g.fillRect(-s * 1.5, -s * 1.5, s * 3, s * 3);
     g.restore();
-    const cy = -bank * s * 0.06;
-    const cg = g.createLinearGradient(s * 0.38 + lxs * s * 0.3, cy + lys * s * 0.15, s * 0.38 - lxs * s * 0.3, cy - lys * s * 0.15);
+    // armour plates
+    for (const [ax, ay, al, aw] of mirrored(P.armor)) {
+      rrect(g, (ax - al / 2) * s, (ay - aw / 2) * s, al * s, aw * s, aw * 0.25 * s);
+      g.fillStyle = lit(mix(base, '#ffffff', 0.12), 1.2); g.fill(); g.strokeStyle = 'rgba(5,8,24,0.5)'; g.lineWidth = s * 0.02; g.stroke();
+      g.fillStyle = 'rgba(5,8,24,0.45)';
+      for (const ex of [-0.4, 0.4]) { g.beginPath(); g.arc((ax + ex * al) * s, ay * s, s * 0.02, 0, TAU); g.fill(); }
+    }
+    // guns: barrels pointing forward
+    for (const [gx, gy, gl] of mirrored(P.guns)) {
+      g.fillStyle = '#2a3050'; g.fillRect(gx * s, (gy - 0.035) * s, gl * s, 0.07 * s);
+      g.fillStyle = '#8f99c4'; g.fillRect(gx * s, (gy - 0.055) * s, gl * 0.35 * s, 0.11 * s);
+      g.fillStyle = 'rgba(255,220,180,0.7)'; g.fillRect((gx + gl) * s - 0.04 * s, (gy - 0.025) * s, 0.04 * s, 0.05 * s);
+    }
+    // turrets: domes with twin barrels
+    for (const [tx, ty, tr] of mirrored(P.turrets)) {
+      g.fillStyle = '#2a3050'; g.fillRect(tx * s, (ty - tr * 0.42) * s, tr * 2.1 * s, tr * 0.22 * s); g.fillRect(tx * s, (ty + tr * 0.2) * s, tr * 2.1 * s, tr * 0.22 * s);
+      const tg = g.createRadialGradient((tx + lxs * tr * 0.4) * s, (ty + lys * tr * 0.4) * s, 0, tx * s, ty * s, tr * s);
+      tg.addColorStop(0, '#dfe6ff'); tg.addColorStop(1, '#3b4575');
+      g.fillStyle = tg; g.beginPath(); g.arc(tx * s, ty * s, tr * s, 0, TAU); g.fill();
+      g.strokeStyle = 'rgba(5,8,24,0.6)'; g.lineWidth = s * 0.02; g.stroke();
+    }
+    // bridge / canopy
+    const [bx, by, bl, bw] = P.bridge || [0.38, 0, 0.6, 0.26], cy = by - bank * 0.06;
+    const cg = g.createLinearGradient((bx + lxs * 0.3) * s, (cy + lys * 0.15) * s, (bx - lxs * 0.3) * s, (cy - lys * 0.15) * s);
     cg.addColorStop(0, o.canopy || '#3f78c8'); cg.addColorStop(1, '#060b22');
-    g.fillStyle = cg; g.beginPath(); g.ellipse(s * 0.38, cy, s * 0.3, s * 0.13, 0, 0, TAU); g.fill();
-    g.fillStyle = 'rgba(255,255,255,0.6)'; g.beginPath(); g.ellipse(s * 0.38 + lxs * s * 0.1, cy + lys * s * 0.05, s * 0.1, s * 0.035, 0, 0, TAU); g.fill();
+    g.fillStyle = cg; g.beginPath(); g.ellipse(bx * s, cy * s, bl / 2 * s, bw / 2 * s, 0, 0, TAU); g.fill();
+    g.strokeStyle = 'rgba(5,8,24,0.6)'; g.lineWidth = s * 0.025; g.stroke();
+    g.fillStyle = 'rgba(255,255,255,0.6)'; g.beginPath(); g.ellipse((bx + lxs * bl * 0.18) * s, (cy + lys * bw * 0.2) * s, bl * 0.16 * s, bw * 0.13 * s, 0, 0, TAU); g.fill();
+    // nav lights at the widest points (wing tips on winged ships)
     if (o.lights) {
-      let top = shape[0], bot = shape[0];
-      for (const p of shape) { if (p[1] < top[1]) top = p; if (p[1] > bot[1]) bot = p; }
-      const on = reduceMotion || (pt * 1.3) % 1 < 0.18;
+      let top = hull[0], bot = hull[0];
+      for (const f of flats) for (const p of f) { if (p[1] < top[1]) top = p; if (p[1] > bot[1]) bot = p; }
+      const on = reduceMotion || (pt * 1.3) % 1 < 0.18, lr = Math.max(0.35, 6 / s);
       g.globalCompositeOperation = 'lighter';
-      glow(g, top[0] * s, top[1] * s, s * (on ? 0.7 : 0.35), '#ff5a5a', on ? 0.9 : 0.4);
-      glow(g, bot[0] * s, bot[1] * s, s * (on ? 0.7 : 0.35), '#5aff9a', on ? 0.9 : 0.4);
+      glow(g, top[0] * s, top[1] * s, s * lr * (on ? 0.7 : 0.35), '#ff5a5a', on ? 0.9 : 0.4);
+      glow(g, bot[0] * s, bot[1] * s, s * lr * (on ? 0.7 : 0.35), '#5aff9a', on ? 0.9 : 0.4);
       g.globalCompositeOperation = 'source-over';
     }
     g.restore();
@@ -2142,22 +2338,23 @@ h1 {
     g.globalCompositeOperation = 'source-over';
     if (b.rings) drawRings(g, b, x, y, true, lx, ly);
     const cv = bodyCanvas(b.id, r * 2 * cam.z * DPR, lx, ly, t, pt);
-    if (cv) { const m = r * cfg.margin; g.drawImage(cv, x - m, y - m, m * 2, m * 2); }
+    if (cv) { const m = r * cfg.margin; g.drawImage(cv, x - m, y - m, m * 2, m * 2); if (wantsTiles(b.id, r)) drawTiles(g, b.id, x, y, r, lx, ly, t, pt); }
     else {
       g.fillStyle = b.color; circle(g, x, y, r);
       const sg = g.createRadialGradient(x + lx * r * 0.6, y + ly * r * 0.6, r * 0.15, x + lx * r * 0.25, y + ly * r * 0.25, r * 1.5);
       sg.addColorStop(0, 'rgba(4,7,22,0)'); sg.addColorStop(0.5, 'rgba(4,7,22,0.2)'); sg.addColorStop(0.8, 'rgba(4,7,22,0.8)'); sg.addColorStop(1, 'rgba(4,7,22,0.96)');
       g.fillStyle = sg; circle(g, x, y, r + 0.6);
     }
+    for (const s of STATIONS) if (s.site && s.body === b.id) drawSite(g, s, x + s.site[0] * r, y + s.site[1] * r, pt);
     if (b.rings) drawRings(g, b, x, y, false, lx, ly);
   }
   function mixHex(a, b, k) { const p = hexRgb(a), q = hexRgb(b); return '#' + [0, 1, 2].map(i => Math.round(p[i] + (q[i] - p[i]) * k).toString(16).padStart(2, '0')).join(''); }
 
   function drawStar(g, pt, t) {
     g.globalCompositeOperation = 'lighter';
-    glow(g, 0, 0, 3600, '#ff8a40', 0.22);
-    glow(g, 0, 0, 1500, '#ffbe6a', 0.42);
-    glow(g, 0, 0, 720, '#fff0c8', 0.6);
+    glow(g, 0, 0, STAR_R * 14, '#ff8a40', 0.22);
+    glow(g, 0, 0, STAR_R * 5.8, '#ffbe6a', 0.42);
+    glow(g, 0, 0, STAR_R * 2.8, '#fff0c8', 0.6);
     if (tex.corona) {
       const CR = STAR_R * CORONA_R;
       g.save(); g.rotate(reduceMotion ? 0 : pt * 0.01); g.drawImage(tex.corona, -CR, -CR, CR * 2, CR * 2);
@@ -2167,7 +2364,8 @@ h1 {
     g.globalCompositeOperation = 'source-over';
     const p = reduceMotion ? 1 : 1 + 0.01 * Math.sin(pt * 2.1);
     const cv = bodyCanvas('star', STAR_R * 2 * cam.z * DPR, 1, 0, t, pt);
-    if (cv) g.drawImage(cv, -STAR_R * p, -STAR_R * p, STAR_R * 2 * p, STAR_R * 2 * p);
+    if (cv && wantsTiles('star', STAR_R)) { g.drawImage(cv, -STAR_R, -STAR_R, STAR_R * 2, STAR_R * 2); drawTiles(g, 'star', 0, 0, STAR_R, 1, 0, t, pt); }
+    else if (cv) g.drawImage(cv, -STAR_R * p, -STAR_R * p, STAR_R * 2 * p, STAR_R * 2 * p);
     else { g.fillStyle = '#ffe2a8'; circle(g, 0, 0, STAR_R); }
     g.globalCompositeOperation = 'lighter';
     glow(g, 0, 0, STAR_R * 1.4, '#fff4d6', 0.42);
@@ -2175,6 +2373,198 @@ h1 {
     rim.addColorStop(0, 'rgba(255,214,150,0)'); rim.addColorStop(0.3, 'rgba(255,214,150,0.45)'); rim.addColorStop(1, 'rgba(255,170,90,0)');
     g.fillStyle = rim; circle(g, 0, 0, STAR_R * 1.25);
     g.globalCompositeOperation = 'source-over';
+  }
+
+  // ---- close-ups: when a body is far bigger on screen than its whole-disc picture, the part in view is drawn
+  //      in sharp tiles near screen resolution, cached, and filled in nearest-the-centre first a few per frame
+  const TILE = 96, tiles = new Map(), tileWant = [];
+  let tileQ = 0.5, deepDX = 0, deepDY = 0;
+  function bodyParams(B, t, lx, ly) {
+    const cfg = B.cfg, w = B.map.w, wrapCol = a => ((a / TAU * w) % w + w) % w;
+    const spinCol = reduceMotion ? 0 : Math.floor(wrapCol(t * cfg.spin));
+    const cloudCol = cfg.cloudSpin !== undefined && !reduceMotion ? Math.floor(wrapCol(t * cfg.cloudSpin)) : 0;
+    const star2 = cfg.kind === 'star' && !reduceMotion ? Math.floor(wrapCol(-t * cfg.spin * 0.6) / 4) * 4 + 97 : 97;
+    const Lz = 0.32, k = Math.sqrt(1 - Lz * Lz);
+    return { spinCol, cloudCol, star2, Lx: lx * k, Ly: ly * k, Lz, key: `${spinCol}|${cloudCol}|${star2}|${Math.round(Math.atan2(ly, lx) * 150)}` };
+  }
+  const wantsTiles = (id, r) => B3[id].map && r * 2 * cam.z * DPR > bodyCap * 1.25 && !(F && F.jump && F.jump.phase === 'jump');
+  function drawTiles(g, id, x, y, r, lx, ly, t, pt) {
+    const B = B3[id], Z = cam.z;
+    const level = clamp(Math.round(Math.log2(r * Z * DPR * tileQ / 128)), 0, 8), RL = 128 * (1 << level), span = TILE / RL;
+    const uA = (-deepDX / Z - x) / r, uB = ((W - deepDX) / Z - x) / r, vA = (-deepDY / Z - y) / r, vB = ((H - deepDY) / Z - y) / r;
+    const i0 = Math.floor(Math.max(uA, -1) / span), i1 = Math.floor(Math.min(uB, 1) / span);
+    const j0 = Math.floor(Math.max(vA, -1) / span), j1 = Math.floor(Math.min(vB, 1) / span);
+    if (i1 < i0 || j1 < j0) return;
+    const P = bodyParams(B, t, lx, ly), cu = (uA + uB) / 2, cv = (vA + vB) / 2, pad = 0.75 / Z;
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const ua = i * span, va = j * span, nu = clamp(0, ua, ua + span), nv = clamp(0, va, va + span);
+      if (nu * nu + nv * nv > 1) continue;
+      const key = id + '|' + level + '|' + i + '|' + j, T = tiles.get(key);
+      if (T) { T.used = pt; g.drawImage(T.cv, 1, 1, TILE, TILE, x + ua * r, y + va * r, span * r + pad, span * r + pad); }
+      if (!T || T.pk !== P.key) tileWant.push({ key, id, level, i, j, P, pr: Math.hypot(ua + span / 2 - cu, va + span / 2 - cv) + (T ? 10 : 0) });
+    }
+  }
+  function renderTiles(budget, pt) {
+    if (tileWant.length) {
+      tileWant.sort((a, b) => a.pr - b.pr);
+      const t0 = performance.now();
+      for (const q of tileWant) {
+        if (performance.now() - t0 > budget) break;
+        const B = B3[q.id], RL = 128 * (1 << q.level), span = TILE / RL, P = q.P;
+        const L = runGen(lutGenRect(TILE + 2, TILE + 2, q.i * span - 1 / RL, q.j * span - 1 / RL, RL, 1, B.cfg, B.map.w, B.map.h));
+        const img = new ImageData(TILE + 2, TILE + 2);
+        paintSphere(L, img.data, B.map, B.cfg, P.Lx, P.Ly, P.Lz, P.spinCol, P.cloudCol, P.star2, 0, L.n, true);
+        let T = tiles.get(q.key);
+        if (!T) { const c = mkCanvas(TILE + 2); T = { cv: c, g: c.getContext('2d') }; tiles.set(q.key, T); }
+        T.g.putImageData(img, 0, 0); T.pk = P.key; T.used = pt;
+      }
+      tileWant.length = 0;
+    }
+    if (tiles.size > 260) {
+      const old = [...tiles.entries()].sort((a, b) => a[1].used - b[1].used);
+      for (let n = 0; n < old.length - 200; n++) tiles.delete(old[n][0]);
+    }
+  }
+
+  // ---- landing sites: a town and lit pad on the planet's face, drawn on the planet (deep layer)
+  function drawSite(g, st, sx, sy, pt) {
+    const acc = STATION_ACCENT[st.id] || C.brass, n = st.id.length;
+    g.globalCompositeOperation = 'lighter';
+    glow(g, sx, sy, 300, '#ffc070', 0.22);
+    for (let i = 0; i < 34; i++) {
+      const a = hash3(i, n, 5) * TAU, d = 50 + hash3(i, 2, n) * 210;
+      glow(g, sx + Math.cos(a) * d, sy + Math.sin(a) * d * 0.85, 5 + hash3(i, 9, n) * 9, '#ffd9a0', 0.55);
+    }
+    g.globalCompositeOperation = 'source-over';
+    g.fillStyle = 'rgba(16,22,44,0.88)'; circle(g, sx, sy, 48);
+    g.strokeStyle = rgba(acc, 0.95); g.lineWidth = 3; g.beginPath(); g.arc(sx, sy, 41, 0, TAU); g.stroke();
+    g.strokeStyle = 'rgba(232,238,255,0.55)'; g.lineWidth = 4;
+    g.beginPath(); g.moveTo(sx - 12, sy - 15); g.lineTo(sx - 12, sy + 15); g.moveTo(sx + 12, sy - 15); g.lineTo(sx + 12, sy + 15); g.moveTo(sx - 12, sy); g.lineTo(sx + 12, sy); g.stroke();
+    g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 12; i++) {
+      const a = i / 12 * TAU, on = reduceMotion || (pt * 1.5 + i / 12) % 1 < 0.25;
+      glow(g, sx + Math.cos(a) * 54, sy + Math.sin(a) * 54, on ? 10 : 5, acc, on ? 1 : 0.45);
+    }
+    g.globalCompositeOperation = 'source-over';
+  }
+
+  // ---- a landed port: the planet's sky and land around the pad, with the ship parked on it
+  const SURF = {
+    ember:    { sky: ['#12050a', '#5c1d10'], haze: '#ff7a3a', land: ['#3a2420', '#251714', '#140c0b'], lava: true, stars: true, sun: '#ffd2a0' },
+    verdance: { sky: ['#2c69ba', '#a9d6ef'], haze: '#e2f4ff', land: ['#6f9a58', '#46753a', '#2c5228'], clouds: true, sun: '#fff6df' },
+    meridian: { sky: ['#1b4a96', '#8cc4ef'], haze: '#d4ecff', land: ['#2f6a92', '#c9b98a', '#3d6b3a'], sea: true, clouds: true, sun: '#fff6df' },
+    reach:    { sky: ['#02040d', '#16264a'], haze: '#8fb6ff', land: ['#8aa4c8', '#bcd0ea', '#e6f0ff'], stars: true, giant: true, sun: '#ffffff' }
+  };
+  function ridge(g, y0, amp, freq, seed, color) {
+    g.fillStyle = color; g.beginPath(); g.moveTo(0, H);
+    for (let x = 0; x <= W + 8; x += 8) g.lineTo(x, y0 - amp * fbm(x * freq + seed, seed * 0.37, 0.5, 4));
+    g.lineTo(W, H); g.closePath(); g.fill();
+  }
+  function drawSurface(st, t, pt) {
+    const L = SURF[st.body], vp = $('dockViewport').getBoundingClientRect(), vh = vp.height || 260, top = vp.top - rect.top;
+    const hz = top + vh * 0.5, seed = st.id.length * 13.7;
+    ctx.fillStyle = C.space; ctx.fillRect(0, 0, W, H);
+    const sk = ctx.createLinearGradient(0, Math.min(0, top), 0, hz);
+    sk.addColorStop(0, L.sky[0]); sk.addColorStop(1, L.sky[1]);
+    ctx.fillStyle = sk; ctx.fillRect(0, 0, W, hz + 2);
+    if (L.stars) for (const s of stars) { if (s.y < hz) { ctx.globalAlpha = s.a * 0.8; ctx.fillStyle = s.c; ctx.fillRect(s.x, s.y, s.r, s.r); } }
+    ctx.globalAlpha = 1;
+    // the sun, a ringed giant in the sky over Cold Reach, drifting clouds
+    const sunX = W * 0.8, sunY = top + vh * 0.18;
+    ctx.globalCompositeOperation = 'lighter';
+    glow(ctx, sunX, sunY, vh * 0.7, L.sun, 0.35); glow(ctx, sunX, sunY, vh * 0.12, '#ffffff', 0.95);
+    ctx.globalCompositeOperation = 'source-over';
+    if (L.giant && tex.gallow) {
+      const gx = W * 0.24, gy = top + vh * 0.2, gr = vh * 0.2;
+      ctx.strokeStyle = 'rgba(232,210,160,0.45)'; ctx.lineWidth = gr * 0.12; ctx.beginPath(); ctx.ellipse(gx, gy, gr * 2, gr * 0.5, 0.35, Math.PI, TAU); ctx.stroke();
+      ctx.drawImage(tex.gallow, gx - gr, gy - gr, gr * 2, gr * 2);
+      const sg = ctx.createLinearGradient(gx + gr, gy, gx - gr, gy); sg.addColorStop(0.3, 'rgba(2,4,13,0)'); sg.addColorStop(1, 'rgba(2,4,13,0.9)');
+      ctx.fillStyle = sg; circle(ctx, gx, gy, gr + 0.5);
+      ctx.beginPath(); ctx.ellipse(gx, gy, gr * 2, gr * 0.5, 0.35, 0, Math.PI); ctx.stroke();
+    }
+    if (L.clouds) {
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 7; i++) {
+        const x = ((hash3(i, 4, 4) * W * 1.6 + pt * (5 + i * 2)) % (W * 1.6)) - W * 0.3, y = top + vh * (0.08 + hash3(i, 5, 5) * 0.3);
+        glow(ctx, x, y, vh * (0.12 + hash3(i, 6, 6) * 0.1), '#ffffff', 0.28);
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    const hzg = ctx.createLinearGradient(0, hz - vh * 0.15, 0, hz);
+    hzg.addColorStop(0, rgba(L.haze, 0)); hzg.addColorStop(1, rgba(L.haze, 0.45));
+    ctx.fillStyle = hzg; ctx.fillRect(0, hz - vh * 0.15, W, vh * 0.15);
+    // land: far ridge (or sea), middle hills, near ground
+    if (L.sea) {
+      ctx.fillStyle = L.land[0]; ctx.fillRect(0, hz, W, H - hz);
+      ctx.strokeStyle = 'rgba(220,240,255,0.25)'; ctx.lineWidth = 1;
+      for (let i = 0; i < 14; i++) { const y = hz + 3 + i * i * 0.9, x = ((hash3(i, 7, 7) * W + pt * 8 * (i % 3 + 1)) % W); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 30 + i * 4, y); ctx.stroke(); }
+    } else ridge(ctx, hz + 2, vh * 0.12, 0.006, seed, L.land[0]);
+    ridge(ctx, hz + vh * 0.1, vh * 0.08, 0.009, seed + 5, L.land[1]);
+    ridge(ctx, hz + vh * 0.22, vh * 0.05, 0.012, seed + 9, L.land[2]);
+    if (L.lava) {
+      ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(255,110,40,0.7)'; ctx.lineWidth = 1.5;
+      for (let i = 0; i < 9; i++) {
+        let x = hash3(i, 8, 1) * W, y = hz + vh * (0.2 + hash3(i, 8, 2) * 0.25);
+        ctx.beginPath(); ctx.moveTo(x, y);
+        for (let k = 0; k < 5; k++) { x += 8 + hash3(i, k, 3) * 18; y += (hash3(i, k, 4) - 0.5) * 8; ctx.lineTo(x, y); }
+        ctx.stroke();
+      }
+      for (let i = 0; i < 14; i++) {
+        const k = (pt * 0.25 + hash3(i, 9, 9)) % 1;
+        glow(ctx, hash3(i, 9, 1) * W, hz + vh * 0.4 - k * vh * 0.5, 3, '#ff8a3a', 0.8 * (1 - k));
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    // the port: domes, a control tower, the pad with its lights and the ship
+    const px = W * 0.64, py = top + vh * 0.48, rx = Math.min(W * 0.22, 110), ry = rx * 0.3, acc = STATION_ACCENT[st.id] || C.brass;
+    const dome = (x, y, r) => {
+      const dg = ctx.createRadialGradient(x - r * 0.3, y - r * 0.5, r * 0.1, x, y, r);
+      dg.addColorStop(0, '#e8f0ff'); dg.addColorStop(1, '#4a5684');
+      ctx.fillStyle = dg; ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.8, 0, Math.PI, TAU); ctx.fill();
+      ctx.fillStyle = 'rgba(255,214,140,0.9)'; for (let i = 0; i < 4; i++) ctx.fillRect(x - r * 0.6 + i * r * 0.36, y - r * 0.22, r * 0.14, r * 0.12);
+    };
+    dome(px - rx * 1.5, py - ry * 0.4, rx * 0.36); dome(px - rx * 1.05, py - ry * 0.9, rx * 0.24);
+    const tx = px + rx * 1.25, th = vh * 0.22;
+    ctx.fillStyle = '#4b5585'; ctx.fillRect(tx - 4, py - th, 8, th);
+    ctx.fillStyle = '#9aa6d2'; ctx.beginPath(); ctx.moveTo(tx - 13, py - th); ctx.lineTo(tx + 13, py - th); ctx.lineTo(tx + 9, py - th - 12); ctx.lineTo(tx - 9, py - th - 12); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(160,220,255,0.9)'; ctx.fillRect(tx - 9, py - th - 9, 18, 4);
+    const pg = ctx.createLinearGradient(0, py - ry, 0, py + ry);
+    pg.addColorStop(0, '#5a6388'); pg.addColorStop(1, '#262c48');
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(px, py + 4, rx * 1.04, ry * 1.1, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = pg; ctx.beginPath(); ctx.ellipse(px, py, rx, ry, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = rgba(acc, 0.8); ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(px, py, rx * 0.82, ry * 0.82, 0, 0, TAU); ctx.stroke();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 16; i++) {
+      const a = i / 16 * TAU, on = reduceMotion || (pt * 1.2 + i / 16) % 1 < 0.3;
+      glow(ctx, px + Math.cos(a) * rx * 0.97, py + Math.sin(a) * ry * 0.97, on ? 7 : 3, acc, on ? 1 : 0.5);
+    }
+    glow(ctx, tx, py - th - 16, (pt * 1.1) % 1 < 0.2 ? 12 : 5, '#ff5a5a', 0.9);
+    ctx.globalCompositeOperation = 'source-over';
+    const sd = ship(), ss = Math.min(30, 16 + sd.size * 0.4);
+    ctx.save(); ctx.translate(px, py - ry * 0.15); ctx.scale(1, 0.55);
+    drawShip(ctx, 0, 0, -0.5, sd.shape, ss, C[sd.color], { pt, lights: true, light: Math.atan2(sunY - py, sunX - px), model: sd });
+    ctx.restore();
+  }
+
+  // ---- hyperspace: streaks of light rushing past along the line of flight, a blue rim, a flash on entry
+  const warpLines = Array.from({ length: 80 }, (_, i) => ({ o: hash3(i, 3, 1), p: hash3(i, 3, 2), s: 0.6 + hash3(i, 3, 3) * 0.9, w: 0.8 + hash3(i, 3, 4) * 1.8 }));
+  function drawHyperspace(pt) {
+    const J = F.jump, k = J.phase === 'charge' ? Math.min(1, J.t / JUMP_CHARGE) * 0.3 : clamp(0.3 + J.v / 8000, 0, 1);
+    const ux = Math.cos(F.a), uy = Math.sin(F.a), px = -uy, py = ux, span = Math.hypot(W, H), cx = W / 2, cy = H / 2;
+    ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+    for (const w of warpLines) {
+      const off = (w.o - 0.5) * span, pos = span / 2 - ((pt * (0.4 + 2.6 * k) * w.s + w.p) % 1) * span, len = span * (0.02 + 0.45 * k) * w.s;
+      const x = cx + px * off + ux * pos, y = cy + py * off + uy * pos;
+      const lg = ctx.createLinearGradient(x, y, x + ux * len, y + uy * len);
+      lg.addColorStop(0, 'rgba(190,225,255,0)'); lg.addColorStop(1, rgba('#d8ecff', 0.15 + 0.55 * k));
+      ctx.strokeStyle = lg; ctx.lineWidth = w.w;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + ux * len, y + uy * len); ctx.stroke();
+    }
+    const rg = ctx.createRadialGradient(cx, cy, Math.min(W, H) * 0.25, cx, cy, span * 0.6);
+    rg.addColorStop(0, 'rgba(90,150,255,0)'); rg.addColorStop(1, rgba('#5a96ff', 0.3 * k));
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+    if (J.phase === 'jump' && J.t < 0.35) { ctx.fillStyle = rgba('#e8f4ff', 0.6 * (1 - J.t / 0.35)); ctx.fillRect(0, 0, W, H); }
+    ctx.globalCompositeOperation = 'source-over';
   }
 
   // ---- depth motes: a far layer behind the planets and a near layer in front of the ships, both in parallax
@@ -2237,27 +2627,34 @@ h1 {
 
   function render(dt) {
     const t = nowS(), pt = performance.now() / 1000;
-    runJobs(F ? 4 : 9, t);
+    runJobs(F ? 4 : 12, t);
     if (dt > 0) {
       frameEma += (dt - frameEma) * 0.05;
       slowFor = frameEma > 0.026 ? slowFor + dt : 0;
-      if (slowFor > 3 && bodyCap > 192) { bodyCap -= 64; slowFor = 0; }
+      if (slowFor > 3 && bodyCap > 192) { bodyCap -= 64; tileQ = Math.max(0.3, tileQ - 0.08); slowFor = 0; }
     }
     if (pt % 4 < 0.05) freeIdleBodies(pt);
+    if (!F && ST[save.at].site) { ctx.setTransform(DPR, 0, 0, DPR, 0, 0); drawSurface(ST[save.at], t, pt); return; }
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 
     // camera: follows the ship in flight, frames the station above the docked sheet
     if (F) {
-      const zBase = Math.min(W, H) / 450, zT = zBase * (1 - 0.18 * (F.cruise - 1) / 1.4);
+      const zBase = Math.min(W, H) / 450, zT = zBase * (1 - 0.28 * (F.cruise - 1) / 3) * (F.jump && F.jump.phase === 'jump' ? 0.7 : 1);
       cam.z += (zT - cam.z) * Math.min(1, dt * 3);
-      const lx = F.x + F.vx * 0.35, ly = F.y + F.vy * 0.35;
-      cam.x += (lx - cam.x) * Math.min(1, dt * 4); cam.y += (ly - cam.y) * Math.min(1, dt * 4);
+      const lead = F.jump ? 0.02 : 0.35, lx = F.x + F.vx * lead, ly = F.y + F.vy * lead, follow = F.jump ? 1 : Math.min(1, dt * 4);
+      cam.x += (lx - cam.x) * follow; cam.y += (ly - cam.y) * follow;
     } else {
       const [sx, sy] = stationPos(ST[save.at], t), vp = $('dockViewport').getBoundingClientRect();
       const vh = vp.height || 240;
       cam.z = clamp(Math.min(W / 560, vh / 400), 0.4, 1.3);
       cam.x = sx - (W * (W > 700 ? 0.2 : 0.14)) / cam.z;
       cam.y = sy - ((vp.top - rect.top) + vh * 0.4 - H / 2) / cam.z;
+      // lean towards the planet below, so its curve fills the background of the docked view
+      const st0 = ST[save.at];
+      if (st0.body) {
+        const [bx, by] = bodyPos(BODY[st0.body], t), d = Math.hypot(bx - sx, by - sy) || 1;
+        cam.x += (bx - sx) / d * 150 / cam.z; cam.y += (by - sy) / d * 150 / cam.z;
+      }
     }
     const Z = cam.z;
 
@@ -2288,12 +2685,14 @@ h1 {
 
     // deep layer: the star, orbits and planets lie below the flight plane, so they slide past slower than ships and rocks
     const DX = W / 2 - cam.x * Z * DEPTH + shx * 0.5, DY = H / 2 - cam.y * Z * DEPTH + shy * 0.5;
+    deepDX = DX; deepDY = DY;
     ctx.setTransform(DPR * Z, 0, 0, DPR * Z, DPR * DX, DPR * DY);
     const inDeep = (x, y, r) => DX + (x + r) * Z > 0 && DX + (x - r) * Z < W && DY + (y + r) * Z > 0 && DY + (y - r) * Z < H;
-    if (inDeep(0, 0, 3600)) drawStar(ctx, pt, t);
+    if (inDeep(0, 0, STAR_R * 14)) drawStar(ctx, pt, t);
     ctx.lineWidth = 1.2 / Z; ctx.strokeStyle = rgba(C.violet, 0.14);
     for (const b of BODIES) { ctx.beginPath(); ctx.arc(0, 0, b.orbit * DEPTH, 0, TAU); ctx.stroke(); }
     for (const b of BODIES) { const [x, y] = bodyPos(b, t), px = x * DEPTH, py = y * DEPTH; if (inDeep(px, py, b.r * 2.6)) drawPlanet(ctx, b, px, py, t, pt); }
+    renderTiles(F ? 4 : 8, pt);
 
     // flight plane
     ctx.setTransform(DPR * Z, 0, 0, DPR * Z, DPR * (W / 2 - cam.x * Z + shx), DPR * (H / 2 - cam.y * Z + shy));
@@ -2326,10 +2725,10 @@ h1 {
         ctx.beginPath(); ctx.arc(x, y, DOCK_R * (0.75 + 0.25 * pulse), 0, TAU); ctx.stroke();
         ctx.strokeStyle = rgba(C.brass, 0.4); ctx.setLineDash([12 / Z, 10 / Z]); ctx.beginPath(); ctx.arc(x, y, DOCK_R, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
       }
-      drawStation(ctx, s, x, y, pt);
-      if (!F && s.id === save.at) {
+      if (!s.site) drawStation(ctx, s, x, y, pt);
+      if (!F && s.id === save.at && !s.site) {
         const sd = ship();
-        drawShip(ctx, x + 96, y + 70, -0.55, sd.shape, sd.size, C[sd.color], { pt, lights: true });
+        drawShip(ctx, x + 80 + sd.size * 1.4, y + 60 + sd.size * 0.8, -0.55, sd.shape, sd.size, C[sd.color], { pt, lights: true, model: sd });
       }
     }
 
@@ -2364,7 +2763,7 @@ h1 {
       if (dt > 0) pushTrail(p._trail, p.x - Math.cos(p.a) * 12, p.y - Math.sin(p.a) * 12, pt, 0.7);
       drawTrail(ctx, p._trail, pt, 8, C.coral);
       drawShip(ctx, p.x, p.y, p.a, PIRATE_SHAPE, p.ace ? 22 : 15, p.flash > 0 ? '#ffffff' : p.ace ? '#5a2a86' : '#7a2638',
-               { thrust: 0.7, pt, bank: bankOf(p, 3.2, dt), accent: p.ace ? C.violet : C.coral, flame: p.ace ? C.violet : C.coral, canopy: '#ff6a5a' });
+               { thrust: 0.7, pt, bank: bankOf(p, 3.2, dt), model: p.ace ? PIRATE_MODELS.ace : PIRATE_MODELS.raider, accent: p.ace ? C.violet : C.coral, flame: p.ace ? C.violet : C.coral, canopy: '#ff6a5a' });
       if (p.ace) {
         const w = 54, frac = Math.max(0, p.hp / p.maxHp);
         ctx.fillStyle = 'rgba(7,13,38,0.75)'; ctx.fillRect(p.x - w / 2, p.y - 42, w, 6);
@@ -2375,7 +2774,7 @@ h1 {
     }
     if (F && !F.dead) {
       const sd = ship(), blink = F.inv > 0 && F.inv < 0.3 && Math.floor(pt * 30) % 2;
-      if (!blink) drawShip(ctx, F.x, F.y, F.a, sd.shape, sd.size * 1.2, C[sd.color], { thrust: F.thrusting, pt, lights: true, bank: bankOf(F, sd.turn, dt) });
+      if (!blink) drawShip(ctx, F.x, F.y, F.a, sd.shape, sd.size * 1.2, C[sd.color], { thrust: F.thrusting, pt, lights: true, bank: bankOf(F, sd.turn, dt), model: sd });
       if (F.barrier > 0) {
         const fade = F.barrier < 0.7 && !reduceMotion ? (Math.floor(pt * 16) % 2 ? 0.35 : 1) : 1, R = sd.size * 2.4;
         ctx.globalCompositeOperation = 'lighter'; glow(ctx, F.x, F.y, R * 1.6, C.ice, 0.35 * fade); ctx.globalCompositeOperation = 'source-over';
@@ -2445,9 +2844,10 @@ h1 {
     // screen space
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     drawMotes(motesNear, true);
+    if (F && F.jump) drawHyperspace(pt);
     if (vignette) ctx.drawImage(vignette, 0, 0, W, H);
     if (F) {
-      const d0 = Math.hypot(F.x, F.y), heat = clamp(1 - (d0 - STAR_R) / 700, 0, 1);
+      const d0 = Math.hypot(F.x, F.y), heat = clamp(1 - (d0 - STAR_W) / 2500, 0, 1);
       if (heat > 0) { ctx.fillStyle = rgba('#ff8a40', heat * 0.22); ctx.fillRect(0, 0, W, H); }
       if (hurtFlash > 0) {
         const hg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.hypot(W, H) * 0.6);
@@ -2535,7 +2935,7 @@ h1 {
   function drawRadar(t, pt) {
     const slot = $('radarSlot').getBoundingClientRect();
     if (!slot.width) return;
-    const R = slot.width / 2, cx = slot.left - rect.left + R, cy = slot.top - rect.top + R, RANGE = 2600, k = R / RANGE;
+    const R = slot.width / 2, cx = slot.left - rect.left + R, cy = slot.top - rect.top + R, RANGE = 5000, k = R / RANGE;
     ctx.save(); ctx.translate(cx, cy);
     ctx.fillStyle = 'rgba(10,17,48,0.72)'; circle(ctx, 0, 0, R);
     ctx.strokeStyle = rgba(C.ice, 0.28); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(0, 0, R - 0.5, 0, TAU); ctx.stroke();
@@ -2599,6 +2999,13 @@ h1 {
         sb.dataset.state = state; sb.style.setProperty('--p', p.toFixed(3));
         $('shieldTxt').textContent = state === 'on' ? 'Up' : state === 'cool' ? Math.ceil(F.shieldCd) + 's' : 'Shield';
       }
+      const [jx, jy] = navTarget ? navPos(nowS()) : [0, 0];
+      const jState = !navTarget || F.dead ? 'off' : F.jump ? F.jump.phase : Math.hypot(jx - F.x, jy - F.y) >= JUMP_MIN ? 'ready' : 'off';
+      if (hudCache.jump !== jState) {
+        hudCache.jump = jState;
+        const jb = $('jumpBtn'); jb.hidden = jState === 'off'; jb.classList.toggle('on', jState === 'charge' || jState === 'jump');
+        $('jumpTxt').textContent = jState === 'charge' ? 'Charging…' : jState === 'jump' ? 'Hyperspace' : 'Jump';
+      }
       const auto = (navTarget ? '1' : '0') + (F.auto ? '1' : '0');
       if (hudCache.auto !== auto) {
         hudCache.auto = auto;
@@ -2628,7 +3035,7 @@ h1 {
     if (hudCache.dock !== dockKey) {
       hudCache.dock = dockKey;
       $('dockBtn').hidden = !dockKey;
-      if (dockKey) $('dockBtn').textContent = 'Dock at ' + dockable.name;
+      if (dockKey) $('dockBtn').textContent = (dockable.site ? 'Land at ' : 'Dock at ') + dockable.name;
     }
   }
 
@@ -2668,7 +3075,7 @@ h1 {
   function renderStation() {
     if (mode !== 'docked') return;
     const st = ST[save.at], s = ship();
-    $('stEyebrow').textContent = st.body ? `Docked · orbiting ${BODY[st.body].name}` : 'Docked · asteroid belt';
+    $('stEyebrow').textContent = st.site ? `Landed · on ${BODY[st.body].name}` : st.body ? `Docked · orbiting ${BODY[st.body].name}` : 'Docked · asteroid belt';
     $('stName').textContent = st.name;
     $('sCredits').textContent = fmt(save.credits);
     $('sHold').textContent = `${holdUsed()}/${s.cargo}`;
@@ -2797,8 +3204,8 @@ h1 {
       g.globalCompositeOperation = 'lighter'; glow(g, w / 2, h / 2 + 6, 90, C[def.color], 0.22); g.globalCompositeOperation = 'source-over';
       g.strokeStyle = rgba(C.ice, 0.12); g.lineWidth = 1;
       g.beginPath(); g.ellipse(w / 2, h / 2 + 26, 110, 16, 0, 0, TAU); g.stroke();
-      const size = Math.min(40, 30 * 24 / Math.max(def.size, 12) + def.size * 0.5);
-      drawShip(g, w / 2 + 6, h / 2, -0.32, def.shape, size, C[def.color], { thrust: 0.55, pt: 0.3, lights: true, light: -2.4 });
+      const size = Math.min(42, 15 + def.size * 0.55);   // bigger ships look bigger in the yard
+      drawShip(g, w / 2 + 6, h / 2, -0.32, def.shape, size, C[def.color], { thrust: 0.55, pt: 0.3, lights: true, light: -2.4, model: def });
       portraitCache[def.id] = c;
     }
     const out = document.createElement('canvas'); out.className = 'ship-art'; out.width = w * r; out.height = h * r;
@@ -3000,7 +3407,15 @@ h1 {
     mapW = r.width; mapH = r.height; mapC.width = Math.round(mapW * dpr); mapC.height = Math.round(mapH * dpr);
     mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
-  const mapScale = () => (Math.min(mapW, mapH) / 2 - 22) / 7900;
+  const mapScale = () => (Math.min(mapW, mapH) / 2 - 22) / 76000;
+  // map markers: a planet's station and landing port are spread out from it, so each can be seen and tapped
+  function mapPos(s, t) {
+    const k = mapScale(), cx = mapW / 2, cy = mapH / 2, [x, y] = stationPos(s, t);
+    if (!s.body) return [cx + x * k, cy + y * k];
+    const b = BODY[s.body], [bx, by] = bodyPos(b, t), dx = x - bx, dy = y - by, d = Math.hypot(dx, dy) || 1;
+    const dd = Math.max(d * k, Math.max(5, b.r * k * 1.7) + (s.site ? 8 : 16));
+    return [cx + bx * k + dx / d * dd, cy + by * k + dy / d * dd];
+  }
   function openMap() {
     mapWasFlying = mode === 'flying' && !paused;
     if (mode === 'flying') paused = true;
@@ -3022,10 +3437,10 @@ h1 {
     const g = mctx;
     g.fillStyle = C.space; g.fillRect(0, 0, mapW, mapH);
     if (tex.nebula) { g.globalAlpha = 0.9; for (let x = 0; x < mapW; x += 512) for (let y = 0; y < mapH; y += 512) g.drawImage(tex.nebula, x, y, 512, 512); g.globalAlpha = 1; }
-    const dg = g.createRadialGradient(cx, cy, 2600 * k, cx, cy, 8300 * k);
+    const dg = g.createRadialGradient(cx, cy, 24000 * k, cx, cy, 76000 * k);
     dg.addColorStop(0, 'rgba(255,123,110,0)'); dg.addColorStop(0.6, 'rgba(255,123,110,0.07)'); dg.addColorStop(1, 'rgba(255,123,110,0.2)');
-    g.fillStyle = dg; g.beginPath(); g.arc(cx, cy, 8300 * k, 0, TAU); g.fill();
-    g.strokeStyle = 'rgba(255,123,110,0.35)'; g.setLineDash([3, 5]); g.beginPath(); g.arc(cx, cy, 8300 * k, 0, TAU); g.stroke(); g.setLineDash([]);
+    g.fillStyle = dg; g.beginPath(); g.arc(cx, cy, 76000 * k, 0, TAU); g.fill();
+    g.strokeStyle = 'rgba(255,123,110,0.35)'; g.setLineDash([3, 5]); g.beginPath(); g.arc(cx, cy, 76000 * k, 0, TAU); g.stroke(); g.setLineDash([]);
     for (const [a, d, h] of beltDots) { g.fillStyle = rgba(GOOD_COLOR.ore, 0.25 + h * 0.35); g.fillRect(cx + Math.cos(a) * d * k, cy + Math.sin(a) * d * k, 1.3, 1.3); }
     g.strokeStyle = rgba(C.violet, 0.28); g.lineWidth = 1;
     for (const b of BODIES) { g.beginPath(); g.arc(cx, cy, b.orbit * k, 0, TAU); g.stroke(); }
@@ -3041,24 +3456,27 @@ h1 {
       const la = Math.atan2(cy - y, cx - x), sg = g.createLinearGradient(x + Math.cos(la) * r, y + Math.sin(la) * r, x - Math.cos(la) * r, y - Math.sin(la) * r);
       sg.addColorStop(0.35, 'rgba(4,7,22,0)'); sg.addColorStop(1, 'rgba(4,7,22,0.85)'); g.fillStyle = sg; circle(g, x, y, r + 0.5);
     }
-    const you = F ? [F.x, F.y] : stationPos(ST[save.at], t);
-    const [ux, uy] = P(...you);
+    const [ux, uy] = F ? P(F.x, F.y) : mapPos(ST[save.at], t);
     if (navTarget) {
-      const [tx, ty] = P(...navPos(t));
+      const [tx, ty] = navIsStation() ? mapPos(ST[navTarget], t) : P(...navPos(t));
       g.strokeStyle = rgba(C.brass, 0.85); g.lineWidth = 2; g.setLineDash([6, 6]); g.lineDashOffset = reduceMotion ? 0 : -pt * 20;
       g.beginPath(); g.moveTo(ux, uy); g.lineTo(tx, ty); g.stroke(); g.setLineDash([]); g.lineDashOffset = 0;
     }
     g.font = '700 11px Oxanium, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'top';
     const placed = [];
     for (const s of STATIONS) {
-      const [x, y] = P(...stationPos(s, t)), sel = mapSel === s.id, acc = STATION_ACCENT[s.id];
+      const [x, y] = mapPos(s, t), sel = mapSel === s.id, acc = STATION_ACCENT[s.id] || C.brass;
       g.globalCompositeOperation = 'lighter'; glow(g, x, y, sel ? 22 : 14, acc, sel ? 0.9 : 0.6); g.globalCompositeOperation = 'source-over';
       if (sel) {
         const pr = reduceMotion ? 0.5 : (pt * 0.9) % 1;
         g.strokeStyle = rgba(C.brass, 1 - pr); g.lineWidth = 2; g.beginPath(); g.arc(x, y, 9 + pr * 12, 0, TAU); g.stroke();
       }
-      g.fillStyle = acc; g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.fillRect(-4.5, -4.5, 9, 9); g.restore();
-      g.strokeStyle = C.space; g.lineWidth = 1.5; g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.strokeRect(-4.5, -4.5, 9, 9); g.restore();
+      if (s.site) {
+        g.fillStyle = C.space; circle(g, x, y, 5.5); g.strokeStyle = acc; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, 4.5, 0, TAU); g.stroke();
+      } else {
+        g.fillStyle = acc; g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.fillRect(-4.5, -4.5, 9, 9); g.restore();
+        g.strokeStyle = C.space; g.lineWidth = 1.5; g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.strokeRect(-4.5, -4.5, 9, 9); g.restore();
+      }
       // try below, above, right and left of the marker so neighbouring labels never overlap
       const label = s.name.toUpperCase(), w = g.measureText(label).width + 10, h = 16;
       const spots = [[x, y + 11], [x, y - 26], [x + 12 + w / 2, y - 8], [x - 12 - w / 2, y - 8], [x, y + 27], [x, y - 42]];
@@ -3124,7 +3542,7 @@ h1 {
     const r = mapC.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, k = mapScale(), t = nowS();
     let best = null, bd = 34;
     for (const s of STATIONS) {
-      const [x, y] = stationPos(s, t), d = Math.hypot(mapW / 2 + x * k - mx, mapH / 2 + y * k - my);
+      const [x, y] = mapPos(s, t), d = Math.hypot(x - mx, y - my);
       if (d < bd) { bd = d; best = s; }
     }
     let chosen = best ? best.id : null;
@@ -3139,7 +3557,7 @@ h1 {
     if (!mapSel) return;
     navTarget = navTarget === mapSel ? null : mapSel;
     hudCache.nav = null;
-    if (navTarget) { closeMap(); if (mode === 'flying') toast('Course set. Tap Autopilot to fly there, or steer yourself.', 'good', 3200); } else renderMapInfo();
+    if (navTarget) { closeMap(); if (mode === 'flying') toast('Course set. Tap Jump to cross the system, or Autopilot to fly there.', 'good', 3200); } else renderMapInfo();
   });
   $('mapClose').addEventListener('click', closeMap);
 
@@ -3183,6 +3601,7 @@ h1 {
       if (e.key === 'x' || e.key === 'X') setThrottle(0);
       if (e.key === 'q' || e.key === 'Q' || e.key === 'Shift') raiseShield();
       if (e.key === 'g' || e.key === 'G') toggleAuto();
+      if (e.key === 'j' || e.key === 'J') startJump();
     }
     if ((e.key === 'e' || e.key === 'E') && dockable && !paused) dock(dockable);
     if (e.key === 'm' || e.key === 'M') { $('mapScreen').hidden ? openMap() : closeMap(); }
@@ -3201,6 +3620,7 @@ h1 {
   $('shieldBtn').addEventListener('pointerdown', e => { e.preventDefault(); raiseShield(); });
   $('shieldBtn').addEventListener('keydown', e => { if (e.key === 'Enter') raiseShield(); });
   $('autoBtn').addEventListener('click', toggleAuto);
+  $('jumpBtn').addEventListener('click', startJump);
 
   let coachWasFlying = false;
   function showCoach() {
