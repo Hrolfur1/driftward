@@ -78,6 +78,9 @@ Then open http://127.0.0.1:5175. Locally the game saves to the browser's localSt
   - Big ships need ranks to buy (`req`). Saves made before guilds existed are seeded from their stats in `normalize()`.
 - **Economy:** 8 trade goods and 3 rare ores. Each station makes some goods and demands others; trading moves prices, which recover over about five minutes. News events from across the cluster cause temporary shortages and surpluses.
 - **Ships:** 23 ships, each sold at the yards of particular systems, with trade-in. The biggest are sold only at the deep outposts. Hull traits:
+- **Fleet:** players can own up to seven ships (`MAX_FLEET` stored, plus the one they fly).
+  - At a shipyard, "Buy and keep both" pays full price and parks the current ship at that station, with its refits, paint and fittings. The new hull comes bare.
+  - The Yard tab lists the fleet. A ship docked where you are can be flown (your cargo moves across if it fits) or sold for 60% of its price. A ship elsewhere can be ferried to you for a fee that grows with its price and the jumps between (`ferryFee()`).
   - perk mining: rocks break faster and drop more;
   - perk stealth: fewer pirates find you;
   - perk swift: a faster cruise;
@@ -109,4 +112,5 @@ The artifact declares the `db` and `user` capabilities. Each player's save is on
 - Bounty missions carry a `sys`; older saves default to their giver's system.
 - `look`, `gear` and `owned` hold the paint job, fitted gun and module, and fittings bought.
 - `guild` holds experience per guild. `found`, `charted` and `scanned` record exploration, and `data` holds unsold survey data. `seen` marks that the player has seen the notice about these features.
+- `fleet` holds the stored ships: each has a `uid`, `ship`, `hull`, `upg`, `look`, `gear` and `at` (the station where it waits). The ship you fly stays in the top-level fields. `normalize()` drops unknown hulls and sends ships at unknown or closed stations to Port Meridian.
 - A save docked at a deep outpost whose system is no longer charted falls back to Port Meridian.

@@ -264,6 +264,8 @@ h1 {
 .sbar .delta.down { color: var(--coral); }
 .price-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; font-size: .86rem; color: var(--dim); }
 .price-row b { color: var(--text); font-weight: 600; }
+.tbtn.keep { min-height: 44px; padding: 0 14px; border-color: rgba(205, 222, 235, .35); color: var(--ice); }
+.ship-card.fleet .ship-art { height: 90px; }
 .pbtn {
   min-height: 46px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--brass); color: var(--space);
   background: linear-gradient(180deg, #ffd27a, var(--brass)); font: 700 .9rem/1.1 var(--display); letter-spacing: .04em;
@@ -1026,7 +1028,7 @@ h1 {
       look: { paint: 'stock', trim: 'brass', pattern: 'band', flame: 'brass', canopy: 'blue', name: '' }, gear: { gun: 'pulse', mod: 'none' }, owned: ['pulse', 'none'],
       cargo: {}, cost: {}, at: 'meridian', known: {}, market: {}, events: [], nextEventAt: 0, board: {}, missions: [],
       stats: { trades: 0, profit: 0, bounties: 0, kills: 0, mined: 0, dist: 0, ships: 1, tows: 0, missions: 0, visited: ['meridian'] },
-      guild: { trade: 0, combat: 0, mining: 0, survey: 0 }, found: [], charted: [], scanned: [], data: 0, seen: 3,
+      guild: { trade: 0, combat: 0, mining: 0, survey: 0 }, found: [], charted: [], scanned: [], data: 0, seen: 3, fleet: [],
       migrated: false, ws: 2, updatedAt: 0 };
   }
   function normalize(s) {
@@ -1048,7 +1050,22 @@ h1 {
     if (Array.isArray(s.charted)) f.charted = [...new Set(s.charted.filter(id => f.found.includes(id)))];
     if (Array.isArray(s.scanned)) f.scanned = [...new Set(s.scanned.filter(id => SIG[id]))];
     f.data = Math.floor(num(s.data, 0));
-    f.at = ST[s.at] && (!ST[s.at].outpost || f.charted.includes(ST[s.at].sys)) ? s.at : 'meridian';
+    const portOk = id => ST[id] && (!ST[id].outpost || f.charted.includes(ST[id].sys));
+    f.at = portOk(s.at) ? s.at : 'meridian';
+    // stored ships: each keeps its own hull, refits, paint and fittings, and waits at a station
+    if (Array.isArray(s.fleet)) for (const r of s.fleet) {
+      if (!r || typeof r !== 'object' || !SH[r.ship] || f.fleet.length >= MAX_FLEET) continue;
+      const e = { uid: typeof r.uid === 'string' && r.uid ? r.uid.replace(/[^a-z0-9]/gi, '').slice(0, 16) : newUid(), ship: r.ship, upg: {}, look: { ...f.look, name: '' }, gear: { gun: 'pulse', mod: 'none' }, at: portOk(r.at) ? r.at : 'meridian', hull: 0 };
+      for (const u of UPG) e.upg[u.id] = clamp(Math.floor(num(r.upg && r.upg[u.id], 0)), 0, u.max);
+      if (r.look && typeof r.look === 'object') {
+        for (const k in LOOK_OPTS) if (LOOK_OPTS[k].some(o => o[0] === r.look[k])) e.look[k] = r.look[k];
+        if (typeof r.look.name === 'string') e.look.name = r.look.name.replace(/[^p{L}p{N} '’.-]/gu, '').slice(0, 20);
+      }
+      if (r.gear && GUNS[r.gear.gun] && f.owned.includes(r.gear.gun)) e.gear.gun = r.gear.gun;
+      if (r.gear && MODS[r.gear.mod] && f.owned.includes(r.gear.mod)) e.gear.mod = r.gear.mod;
+      e.hull = clamp(num(r.hull, 999), 0, statsFor(e).hull);
+      if (!f.fleet.some(x => x.uid === e.uid)) f.fleet.push(e);
+    }
     for (const g of GOODS) {
       const q = Math.floor(num(s.cargo && s.cargo[g.id], 0));
       if (q > 0) { f.cargo[g.id] = q; f.cost[g.id] = num(s.cost && s.cost[g.id], 0); }
@@ -1095,6 +1112,9 @@ h1 {
     f.hull = clamp(num(s.hull, 999), 0, statsFor(f).hull);
     return f;
   }
+  // the fleet: ships kept in storage besides the one you fly, each with its own uid
+  const MAX_FLEET = 6;
+  const newUid = () => Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 7);
   function statsFor(sv) {
     const s = SH[sv.ship], u = sv.upg, mod = sv.gear ? sv.gear.mod : 'none';
     return { ...s, cargo: Math.floor(s.cargo * (1 + 0.12 * u.racks)), hull: Math.round(s.hull * (1 + 0.15 * u.plating)),
@@ -1107,6 +1127,14 @@ h1 {
   const holdUsed = () => Object.values(save.cargo).reduce((a, b) => a + b, 0);
   const slotsUsed = () => UPG.reduce((a, u) => a + save.upg[u.id], 0);
   const shipName = () => save.look.name || 'your ' + SH[save.ship].name;
+  // park the ship you fly at a station, or take the helm of a stored one (its record leaves the fleet)
+  function storeActive(at) { save.fleet.push({ uid: newUid(), ship: save.ship, hull: save.hull, upg: { ...save.upg }, look: { ...save.look }, gear: { ...save.gear }, at }); }
+  function boardStored(rec) {
+    save.ship = rec.ship; save.hull = rec.hull; save.upg = { ...rec.upg }; save.look = { ...rec.look }; save.gear = { ...rec.gear };
+    save.fleet = save.fleet.filter(r => r !== rec);
+  }
+  const ferryFee = (r, st) => r.at === st.id ? 0 : Math.round((400 + SH[r.ship].price * 0.01) * (1 + Math.min(4, hops(ST[r.at].sys, st.sys))));
+  const fleetName = r => r.look.name || SH[r.ship].name;
   const guildLvl = (id, sv = save) => { const x = sv.guild[id]; let l = 0; while (l < 10 && x >= GUILD_XP[l + 1]) l++; return l; };
   const reqMet = d => Object.entries(d.req || {}).every(([g, l]) => guildLvl(g) >= l);
   const reqText = d => Object.entries(d.req || {}).map(([g, l]) => `${GUILDS[g].name} rank ${l}`).join(', ');
@@ -4634,6 +4662,7 @@ h1 {
     curCard.append(top, statBars(cur));
     if (shipTraits(cur).length) curCard.appendChild(traitList(cur));
     panel.appendChild(curCard);
+    renderFleet(panel, st);
 
     if (!st.yard) {
       const here = STATIONS.filter(s => s.yard).map(s => s.name);
@@ -4659,8 +4688,18 @@ h1 {
         if (!reqMet(def)) { b.textContent = 'Guild rank too low'; b.disabled = true; }
         else if (cargoNow > newCargo) { b.textContent = `Sell cargo first (holds ${newCargo})`; b.disabled = true; }
         else if (save.credits < net) { b.textContent = `Need ${fmt(net - save.credits)} more`; b.disabled = true; }
-        else { b.textContent = `Buy the ${def.name}`; b.disabled = !ready; b.addEventListener('click', () => buyShip(id)); }
-        row.appendChild(b); card.appendChild(row); panel.appendChild(card);
+        else { b.textContent = `Trade in · buy the ${def.name}`; b.disabled = !ready; b.addEventListener('click', () => buyShip(id)); }
+        row.appendChild(b); card.appendChild(row);
+        // or pay full price and keep the ship you fly, stored here
+        const row2 = el('div', 'price-row'), t3 = el('span'), b2 = el('button', 'tbtn keep'); b2.type = 'button'; b2.id = 'keep-' + id;
+        t3.append(`Or keep your ${cur.name} and pay `, el('b', 'cr', fmt(def.price) + ' cr'));
+        if (!reqMet(def)) { b2.textContent = 'Guild rank too low'; b2.disabled = true; }
+        else if (save.fleet.length >= MAX_FLEET) { b2.textContent = `Fleet full (${MAX_FLEET + 1} ships)`; b2.disabled = true; }
+        else if (cargoNow > def.cargo) { b2.textContent = `Sell cargo first (holds ${def.cargo})`; b2.disabled = true; }
+        else if (save.credits < def.price) { b2.textContent = `Need ${fmt(def.price - save.credits)} more`; b2.disabled = true; }
+        else { b2.textContent = 'Buy and keep both'; b2.disabled = !ready; b2.addEventListener('click', () => buyShip(id, true)); }
+        row2.append(t3, b2); card.appendChild(row2);
+        panel.appendChild(card);
       }
     }
     panel.appendChild(el('h3', 'subhead', 'Refits'));
@@ -4695,15 +4734,88 @@ h1 {
       row.appendChild(b); panel.appendChild(row);
     }
   }
-  function buyShip(id) {
-    const cur = SH[save.ship], def = SH[id], net = def.price - Math.round(cur.price * 0.6);
-    if (!ready || save.credits < net || holdUsed() > effStats(def).cargo || !reqMet(def)) return;
+  function buyShip(id, keep) {
+    const cur = SH[save.ship], def = SH[id], net = keep ? def.price : def.price - Math.round(cur.price * 0.6);
+    if (!ready || save.credits < net || holdUsed() > (keep ? def.cargo : effStats(def).cargo) || !reqMet(def) || (keep && save.fleet.length >= MAX_FLEET)) return;
     unlockAudio();
+    if (keep) {
+      // the old ship stays docked here with its refits; the new one comes bare, in the same paint and fittings
+      save.credits -= net; save.stats.ships++;
+      storeActive(save.at);
+      save.ship = id; for (const u of UPG) save.upg[u.id] = 0; save.look = { ...save.look, name: '' }; save.hull = ship().hull;
+      hudCache = {}; lookDraft = null;
+      flash = { text: `The ${def.name} is yours. Your ${cur.name} stays docked at ${ST[save.at].name}; switch between them under Your fleet.` };
+      sfx.buy(); persist(); renderStation();
+      return;
+    }
     save.credits -= net; save.ship = id; save.stats.ships++;
     let stripped = 0;
     while (slotsUsed() > def.slots) { const u = UPG.reduce((a, b) => save.upg[b.id] > save.upg[a.id] ? b : a); save.upg[u.id]--; stripped++; }
     save.hull = ship().hull;
     flash = { text: `The ${def.name} is yours. Your ${cur.name} went in as trade.` + (stripped ? ` ${stripped} refit level${stripped > 1 ? 's' : ''} didn’t fit the new hull.` : '') };
+    sfx.buy(); persist(); renderStation();
+  }
+  // the fleet list: every stored ship, where it waits, and what you can do with it from here
+  function renderFleet(panel, st) {
+    const n = save.fleet.length + 1;
+    panel.appendChild(el('h3', 'subhead', `Your fleet · ${n} ship${n > 1 ? 's' : ''}`));
+    if (!save.fleet.length) {
+      panel.appendChild(el('p', 'muted', 'You own one ship. At a shipyard, buy another and keep this one to start a fleet. Ships wait where you leave them; switch at any station where one is docked, or pay to have one ferried to you.'));
+      return;
+    }
+    const list = [...save.fleet].sort((a, b) => (b.at === st.id) - (a.at === st.id) || (ST[a.at].sys === st.sys ? 0 : 1) - (ST[b.at].sys === st.sys ? 0 : 1));
+    for (const r of list) {
+      const d = SH[r.ship], s = statsFor(r), here = r.at === st.id, where = ST[r.at];
+      const card = el('div', 'ship-card fleet'), top = el('div', 'ship-top'), info = el('div');
+      top.appendChild(shipPortrait(d, r.look));
+      info.append(el('div', 'ship-name', fleetName(r)),
+        el('div', 'ship-role', `${r.look.name ? d.name + ' · ' : ''}${here ? 'Docked here' : `At ${where.name}${where.sys !== st.sys ? ' (' + SY[where.sys].name + ')' : ''}`} · hull ${Math.round(r.hull / s.hull * 100)}%`));
+      top.append(info, el('span', 'badge', here ? 'Here' : 'Stored'));
+      card.append(top, el('p', 'muted', `Hold ${fmt(s.cargo)} · hull ${fmt(s.hull)} · speed ${fmt(s.speed)} · ${d.guns} gun${d.guns > 1 ? 's' : ''} · ${UPG.reduce((a, u) => a + r.upg[u.id], 0)} refit levels`));
+      const row = el('div', 'price-row');
+      if (here) {
+        const fly = el('button', 'pbtn'); fly.type = 'button'; fly.id = 'fly-' + r.uid;
+        if (holdUsed() > s.cargo) { fly.textContent = `Hold too small (${s.cargo})`; fly.disabled = true; }
+        else { fly.textContent = 'Fly this ship'; fly.disabled = !ready; fly.addEventListener('click', () => swapShip(r.uid)); }
+        const sell = el('button', 'tbtn'); sell.type = 'button'; sell.id = 'sellship-' + r.uid;
+        sell.textContent = `Sell · ${fmt(Math.round(d.price * 0.6))} cr`; sell.disabled = !ready; sell.addEventListener('click', () => sellStored(r.uid));
+        row.append(sell, fly);
+      } else {
+        const fee = ferryFee(r, st), fb = el('button', 'pbtn'); fb.type = 'button'; fb.id = 'ferry-' + r.uid;
+        row.appendChild(el('span', '', 'A pilot can bring it here.'));
+        if (save.credits < fee) { fb.textContent = `Ferry · need ${fmt(fee - save.credits)} more`; fb.disabled = true; }
+        else { fb.textContent = `Ferry here · ${fmt(fee)} cr`; fb.disabled = !ready; fb.addEventListener('click', () => ferryShip(r.uid)); }
+        row.appendChild(fb);
+      }
+      card.appendChild(row); panel.appendChild(card);
+    }
+  }
+  function swapShip(uid) {
+    const st = ST[save.at], rec = save.fleet.find(r => r.uid === uid);
+    if (!ready || !rec || rec.at !== st.id || holdUsed() > statsFor(rec).cargo) return;
+    unlockAudio();
+    const old = SH[save.ship].name;
+    storeActive(st.id); boardStored(rec);
+    hudCache = {}; lookDraft = null;
+    flash = { text: `You take the helm of ${save.look.name || 'the ' + SH[save.ship].name}. Your ${old} stays docked at ${st.name}.` + (holdUsed() ? ' Your cargo was moved across.' : '') };
+    sfx.buy(); persist(); renderStation();
+  }
+  function ferryShip(uid) {
+    const st = ST[save.at], rec = save.fleet.find(r => r.uid === uid), fee = rec ? ferryFee(rec, st) : 0;
+    if (!ready || !rec || rec.at === st.id || save.credits < fee) return;
+    unlockAudio();
+    const from = ST[rec.at].name;
+    save.credits -= fee; rec.at = st.id;
+    flash = { text: `A contract pilot brought ${fleetName(rec)} over from ${from} for ${fmt(fee)} credits. It is docked here now.` };
+    sfx.buy(); persist(); renderStation();
+  }
+  function sellStored(uid) {
+    const st = ST[save.at], rec = save.fleet.find(r => r.uid === uid);
+    if (!ready || !rec || rec.at !== st.id) return;
+    unlockAudio();
+    const value = Math.round(SH[rec.ship].price * 0.6);
+    save.credits += value; save.fleet = save.fleet.filter(r => r !== rec);
+    flash = { text: `You sold ${fleetName(rec)} for ${fmt(value)} credits.` };
     sfx.buy(); persist(); renderStation();
   }
   function buyUpgrade(id) {
