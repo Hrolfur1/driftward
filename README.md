@@ -36,8 +36,14 @@ Then open http://127.0.0.1:5175. Locally the game saves to the browser's localSt
   - Planets of one kind get their own colours (`pal`) and shapes (`seed`, which offsets the noise) in `BODY3D`.
   - Up close, the part of a planet in view is drawn in cached tiles near screen resolution, with smooth sampling and a fine detail pattern.
   - Planets sit on a deeper layer than the flight plane, so they move with parallax.
-  - Ships are built from parts that match their role (cargo pods, turrets, wing guns, armour, radiators) and roll into turns.
-  - Stations are tilted wheels, gates are lit rings, and rocks are pre-rendered tumbling sprites.
+  - The look aims for realism rather than arcade neon. Light comes from the star everywhere: lit sides are bright and far sides close to black, since space has no fill light. Planets get a warm band at the terminator.
+  - Ships are built from parts that match their role (cargo pods, turrets, wing guns, armour, radiators, drills, dishes) and roll into turns.
+    - Hulls are drawn as flat paint, with a tile of hull plating (`plating()`) laid over them and the markings on top. The star's light, a lit edge and a small highlight go over all of that.
+    - Exhaust is a white-hot nozzle and a thin translucent plume with shock diamonds.
+  - Stations are tilted wheels of grey metal with dark solar arrays. Gates are metal rings with a faint field. Rocks are pre-rendered tumbling sprites, and ore rocks show mineral glints that flash as they turn.
+  - Weapons fire short white-hot bolts. Explosions are a flash, a brief fireball, and a lit cloud of debris and embers.
+  - The sky (`buildSky()`) is one tileable picture: a winding galactic band with dust lanes and thousands of faint stars coloured by temperature. Steady foreground stars sit over it, and the star adds a camera bloom (`drawBloom()`) when it is near the view.
+  - The HUD uses a muted, near-black palette with thin rules and no glows.
   - If frames run slow, planet resolution steps down on its own.
 - **Deep systems:** Halcyon, Ashfall, Thalassa, Gloam, Nadir and Verge (`deep` 1 to 3 in `SYSTEMS`).
   - Each lies beyond a rift at the edge of the system in its `from` field. Rifts are gates with `rift: true` and no toll.
