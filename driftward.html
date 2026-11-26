@@ -377,9 +377,11 @@ h1 {
 .card h2.bad { color: var(--coral); }
 .card p { margin: 0; }
 .stack { display: grid; gap: 10px; }
-.map-screen { position: absolute; inset: 0; z-index: 5; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--space); }
+.map-screen { position: absolute; inset: 0; z-index: 5; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; background: var(--space); }
 .map-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-block: 12px 4px; }
-.map-top h2 { margin: 2px 0 0; font: 700 1.4rem/1 var(--display); color: #fff; }
+.map-top > div:first-child { min-width: 0; }
+.map-top .eyebrow { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.map-top h2 { margin: 2px 0 0; font: 700 clamp(1.1rem, 5.4vw, 1.4rem)/1 var(--display); color: #fff; white-space: nowrap; }
 #mapC { width: 100%; height: 100%; display: block; touch-action: none; min-height: 0; }
 .map-info { display: grid; gap: 8px; padding-block: 14px calc(16px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: linear-gradient(180deg, var(--deep), var(--space)); }
 .map-info h3 { margin: 0; font: 700 1.2rem/1.1 var(--display); color: #fff; }
@@ -521,6 +523,7 @@ h1 {
         <h2 id="mapTitle">System map</h2>
       </div>
       <div class="map-btns">
+        <button class="round-btn glass" id="mapHomeBtn" type="button" aria-label="Centre the map on your ship"><svg class="i"><use href="#i-target"/></svg></button>
         <button class="chip-btn ghosted" id="mapViewBtn" type="button">Star chart</button>
         <button class="round-btn glass" id="mapClose" type="button" aria-label="Close map"><svg class="i"><use href="#i-close"/></svg></button>
       </div>
@@ -561,9 +564,10 @@ h1 {
         <li><span class="ci"><svg class="i"><use href="#i-shield"/></svg></span><div><b>Raise your shield</b><p>Tap Shield to block every hit for a few seconds. It then needs time to recharge.</p></div></li>
         <li><span class="ci"><svg class="i"><use href="#i-target"/></svg></span><div><b>Guns aim for you</b><p>Your guns fire at pirates in front of you on their own. Hold Fire to shoot asteroids for ore.</p></div></li>
         <li><span class="ci"><svg class="i"><use href="#i-jump"/></svg></span><div><b>Jump across the system</b><p>Set a course on the map, then tap Jump. The hyperdrive charges for two seconds and drops you out near your destination. Pirates close by block it.</p></div></li>
+        <li><span class="ci"><svg class="i"><use href="#i-map"/></svg></span><div><b>Pinch to zoom out to the map</b><p>Pinch two fingers together to pull back into the system map, centred on you. Drag it to look around, pinch to zoom, and pinch out past the whole system for the star chart.</p></div></li>
         <li><span class="ci"><svg class="i"><use href="#i-auto"/></svg></span><div><b>Let the autopilot fly</b><p>Pick a station or mission on the map, then tap Autopilot. Steer to take back control.</p></div></li>
       </ul>
-      <p class="muted">Keyboard: A/D turn · W/S speed · X stop · Q shield · Space fire · J jump · G autopilot · E dock, land or use a gate · M map</p>
+      <p class="muted">Keyboard: A/D turn · W/S speed · X stop · Q shield · Space fire · J jump · G autopilot · E dock, land or use a gate · M map. Mouse wheel: scroll down to zoom out to the map.</p>
       <button class="primary" id="coachOk" type="button">Fly</button>
     </div>
   </div>
@@ -3436,7 +3440,8 @@ h1 {
     // camera: follows the ship in flight, frames the station above the docked sheet
     if (F) {
       const zBase = Math.min(W, H) / 450, zT = zBase * (1 - 0.28 * (F.cruise - 1) / 3) * (F.jump && F.jump.phase === 'jump' ? 0.7 : 1);
-      cam.z += (zT - cam.z) * Math.min(1, dt * 3);
+      const pk = pinch ? Math.min(1, pinch.k) : 1;
+      cam.z += (zT * pk - cam.z) * Math.min(1, dt * (pinch ? 14 : 3));
       const lead = F.jump ? 0.02 : 0.35, lx = F.x + F.vx * lead, ly = F.y + F.vy * lead, follow = F.jump ? 1 : Math.min(1, dt * 4);
       cam.x += (lx - cam.x) * follow; cam.y += (ly - cam.y) * follow;
     } else {
@@ -4428,10 +4433,38 @@ h1 {
     mapW = r.width; mapH = r.height; mapC.width = Math.round(mapW * dpr); mapC.height = Math.round(mapH * dpr);
     mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
-  const mapScale = () => (Math.min(mapW, mapH) / 2 - 22) / (SY[mapSys].edge * 0.93);
+  // the system map's view: mapZ times the scale that fits the whole system, centred on world point (mapCX, mapCY).
+  //      mapAnim eases zoom (on a log scale) and centre between two views, for the zoom-out when the map opens.
+  let mapZ = 1, mapCX = 0, mapCY = 0, mapAnim = null;
+  const mapFit = () => (Math.min(mapW, mapH) / 2 - 22) / (SY[mapSys].edge * 0.93);
+  const mapScale = () => mapFit() * mapZ;
+  const mapMaxZ = () => SY[mapSys].edge * 0.93 / 1500;
+  const mapOpenZ = () => Math.max(1, SY[mapSys].edge * 0.93 / 16000);
+  const mapOrigin = () => { const k = mapScale(); return [mapW / 2 - mapCX * k, mapH / 2 - mapCY * k]; };
+  function mapClampView() {
+    mapZ = clamp(mapZ, 1, mapMaxZ());
+    const lim = SY[mapSys].edge * (1 - 1 / mapZ);   // at the widest zoom the system stays centred
+    mapCX = clamp(mapCX, -lim, lim); mapCY = clamp(mapCY, -lim, lim);
+  }
+  // your ship, or your station when docked, in world units (only in the system you are in)
+  const mapYou = () => F ? [F.x, F.y] : stationPos(ST[save.at], nowS());
+  // the view a system opens at: your own system zoomed in around you, any other the whole system
+  function mapHome(anim) {
+    const here = mapSys === SYS.id, [x, y] = here ? mapYou() : [0, 0], z = here ? mapOpenZ() : 1;
+    if (anim && !reduceMotion) mapAnim = { t0: performance.now(), dur: anim === 'open' ? 650 : 400, z0: anim === 'open' ? mapMaxZ() : mapZ, z1: z, c0: anim === 'open' ? [x, y] : [mapCX, mapCY], c1: [x, y] };
+    else mapAnim = null;
+    mapZ = z; mapCX = x; mapCY = y; mapClampView();
+  }
+  function stepMapAnim() {
+    if (!mapAnim) return;
+    const A = mapAnim, u = clamp((performance.now() - A.t0) / A.dur, 0, 1), e = 1 - Math.pow(1 - u, 3);
+    mapZ = A.z0 * Math.pow(A.z1 / A.z0, e); mapCX = A.c0[0] + (A.c1[0] - A.c0[0]) * e; mapCY = A.c0[1] + (A.c1[1] - A.c0[1]) * e;
+    mapClampView();
+    if (u >= 1) mapAnim = null;
+  }
   // map markers: a planet's station and landing port are spread out from it, so each can be seen and tapped
   function mapPos(s, t) {
-    const k = mapScale(), cx = mapW / 2, cy = mapH / 2, [x, y] = stationPos(s, t);
+    const k = mapScale(), [cx, cy] = mapOrigin(), [x, y] = stationPos(s, t);
     if (!s.body) return [cx + x * k, cy + y * k];
     const b = BODY[s.body], [bx, by] = bodyPos(b, t), dx = x - bx, dy = y - by, d = Math.hypot(dx, dy) || 1;
     const dd = Math.max(d * k, Math.max(5, b.r * k * 1.7) + (s.site ? 8 : 16));
@@ -4452,20 +4485,21 @@ h1 {
   function openMap() {
     mapWasFlying = mode === 'flying' && !paused;
     if (mode === 'flying') paused = true;
-    stick.id = null; stick.x = stick.y = 0; fireHeld = false;
+    stick.id = null; stick.x = stick.y = 0; fireHeld = false; pinch = null; flightPtr.clear(); wheelOut = 0;
     $('mapScreen').hidden = false;
     sizeMap();
     mapSel = navTarget || mapSel;
-    mapView = 'sys'; mapSys = SYS.id;
+    mapView = 'sys'; mapSys = SYS.id; mapHome('open');
     setMapHead(); renderMapInfo();
     $('mapClose').focus({ preventScroll: true });
   }
   function closeMap() {
-    $('mapScreen').hidden = true;
+    $('mapScreen').hidden = true; mapPtr.clear(); mapGest = null;
     if (mode === 'flying' && mapWasFlying) paused = false;
   }
   function mapLabel(g, placed, label, x, y, color) {
     // try below, above, right and left of the marker so neighbouring labels never overlap
+    if (x < -40 || x > mapW + 40 || y < -40 || y > mapH + 40) return;
     const w = g.measureText(label).width + 10, h = 16;
     const spots = [[x, y + 11], [x, y - 26], [x + 12 + w / 2, y - 8], [x - 12 - w / 2, y - 8], [x, y + 27], [x, y - 42]];
     let spot = null;
@@ -4483,7 +4517,7 @@ h1 {
     const t = nowS(), pt = performance.now() / 1000, g = mctx;
     g.fillStyle = C.space; g.fillRect(0, 0, mapW, mapH);
     if (tex.nebula) { g.globalAlpha = 0.9; for (let x = 0; x < mapW; x += 512) for (let y = 0; y < mapH; y += 512) g.drawImage(tex.nebula, x, y, 512, 512); g.globalAlpha = 1; }
-    if (mapView === 'chart') drawChart(g, pt); else drawSystemMap(g, t, pt);
+    if (mapView === 'chart') drawChart(g, pt); else { stepMapAnim(); drawSystemMap(g, t, pt); }
     mapDirty = false;
   }
   function drawChart(g, pt) {
@@ -4515,7 +4549,7 @@ h1 {
     }
   }
   function drawSystemMap(g, t, pt) {
-    const S = SY[mapSys], here = mapSys === SYS.id, k = mapScale(), cx = mapW / 2, cy = mapH / 2, rEdge = S.edge * 0.93;
+    const S = SY[mapSys], here = mapSys === SYS.id, k = mapScale(), [cx, cy] = mapOrigin(), rEdge = S.edge * 0.93;
     const P = (x, y) => [cx + x * k, cy + y * k];
     const [d1, span, floor] = S.danger;
     if (floor > 0) { g.fillStyle = rgba('#ff7b6e', floor * 0.25); g.beginPath(); g.arc(cx, cy, rEdge * k, 0, TAU); g.fill(); }
@@ -4587,6 +4621,7 @@ h1 {
       g.globalCompositeOperation = 'lighter'; glow(g, x, y, sel ? 24 : 16, mc, 0.8); g.globalCompositeOperation = 'source-over';
       g.strokeStyle = sel ? C.brass : mc; g.lineWidth = 2;
       g.beginPath(); g.arc(x, y, 6, 0, TAU); g.moveTo(x - 11, y); g.lineTo(x - 4, y); g.moveTo(x + 4, y); g.lineTo(x + 11, y); g.moveTo(x, y - 11); g.lineTo(x, y - 4); g.moveTo(x, y + 4); g.lineTo(x, y + 11); g.stroke();
+      if (x < -40 || x > mapW + 40 || y < -40 || y > mapH + 40) continue;
       const label = markName(m).toUpperCase(), w = g.measureText(label).width + 10;
       const lx = clamp(x, w / 2, mapW - w / 2), ly = clamp(y + 13, 0, mapH - 16);
       g.fillStyle = 'rgba(5,7,12,0.7)'; g.fillRect(lx - w / 2, ly - 2, w, 16);
@@ -4655,7 +4690,7 @@ h1 {
       return;
     }
     const s = mapSel && ST[mapSel];
-    if (!s) { $('miName').textContent = mapView === 'chart' ? 'Tap a system' : 'Tap a station or gate'; $('miLine1').textContent = mapView === 'chart' ? 'Gates link the systems, and each jump costs a toll. Rifts lead to the deep systems your survey ships have found.' : 'Prices you have seen show up here.'; b.hidden = true; return; }
+    if (!s) { $('miName').textContent = mapView === 'chart' ? 'Tap a system' : 'Tap a station or gate · drag and pinch to look around'; $('miLine1').textContent = mapView === 'chart' ? 'Gates link the systems, and each jump costs a toll. Rifts lead to the deep systems your survey ships have found.' : 'Prices you have seen show up here.'; b.hidden = true; return; }
     const t = nowS(), [yx, yy] = you(), [sx, sy] = stationPos(s, t);
     const here = mode === 'docked' && save.at === s.id, d = Math.hypot(sx - yx, sy - yy);
     $('miName').textContent = s.name;
@@ -4673,23 +4708,91 @@ h1 {
     b.hidden = here;
     b.textContent = navTarget === s.id ? 'Clear course' : 'Set course';
   }
-  mapC.addEventListener('pointerdown', e => {
-    const r = mapC.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, t = nowS();
+  function mapPick(mx, my) {
+    const t = nowS();
     let chosen = null, bd = 34;
     const consider = (id, x, y) => { const d = Math.hypot(x - mx, y - my); if (d < bd) { bd = d; chosen = id; } };
     if (mapView === 'chart') { bd = 50; for (const S of SYSTEMS) if (sysKnown(S)) consider('sys:' + S.id, ...chartPos(S)); }
     else {
-      const k = mapScale();
+      const k = mapScale(), [ox, oy] = mapOrigin();
       for (const s of ALL_STATIONS) if (s.sys === mapSys && stationOpen(s)) consider(s.id, ...mapPos(s, t));
-      for (const gt of GATES) if (gt.sys === mapSys && gateKnown(gt)) consider(gt.id, mapW / 2 + gt.pos[0] * k, mapH / 2 + gt.pos[1] * k);
-      if (ship().scan) for (const sg of SIGNALS) if (sg.sys === mapSys) consider('s:' + sg.id, mapW / 2 + sg.pos[0] * k, mapH / 2 + sg.pos[1] * k);
-      for (const m of save.missions) if (marked(m) && m.sys === mapSys) consider('m:' + m.id, mapW / 2 + m.x * k, mapH / 2 + m.y * k);
+      for (const gt of GATES) if (gt.sys === mapSys && gateKnown(gt)) consider(gt.id, ox + gt.pos[0] * k, oy + gt.pos[1] * k);
+      if (ship().scan) for (const sg of SIGNALS) if (sg.sys === mapSys) consider('s:' + sg.id, ox + sg.pos[0] * k, oy + sg.pos[1] * k);
+      for (const m of save.missions) if (marked(m) && m.sys === mapSys) consider('m:' + m.id, ox + m.x * k, oy + m.y * k);
     }
     if (chosen) { mapSel = chosen; renderMapInfo(); mapDirty = true; }
+  }
+  const mapPtr = new Map();
+  let mapGest = null;   // one finger: { tap, sx, sy, last }; two: { d0, z0, wx, wy }
+  const mapXY = e => { const r = mapC.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const mapPair = () => { const [a, b] = [...mapPtr.values()]; return { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2 }; };
+  // zoom to z keeping the world point (wx, wy) under screen point (sx, sy)
+  function mapZoomAt(z, wx, wy, sx, sy) {
+    mapZ = clamp(z, 1, mapMaxZ());
+    const k = mapScale(); mapCX = wx - (sx - mapW / 2) / k; mapCY = wy - (sy - mapH / 2) / k; mapClampView();
+  }
+  const mapWorld = (sx, sy) => { const k = mapScale(); return [mapCX + (sx - mapW / 2) / k, mapCY + (sy - mapH / 2) / k]; };
+  function mapToChart() {
+    mapPtr.clear(); mapGest = null; mapAnim = null;
+    mapView = 'chart'; mapSel = 'sys:' + mapSys; setMapHead(); renderMapInfo();
+  }
+  mapC.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    try { mapC.setPointerCapture(e.pointerId); } catch {}
+    const p = mapXY(e); mapPtr.set(e.pointerId, p); mapAnim = null;
+    if (mapPtr.size === 1) mapGest = { tap: true, sx: p[0], sy: p[1], last: p };
+    else if (mapPtr.size === 2 && mapView === 'sys') { const q = mapPair(), [wx, wy] = mapWorld(q.mx, q.my); mapGest = { d0: q.d, z0: mapZ, wx, wy }; }
+    else if (mapPtr.size === 2) mapGest = { d0: mapPair().d, chart: true };
+    else if (mapGest) mapGest.tap = false;
+  });
+  mapC.addEventListener('pointermove', e => {
+    if (!mapPtr.has(e.pointerId)) return;
+    const p = mapXY(e); mapPtr.set(e.pointerId, p);
+    if (!mapGest) return;
+    if (mapPtr.size === 1 && mapGest.last) {
+      if (Math.hypot(p[0] - mapGest.sx, p[1] - mapGest.sy) > 8) mapGest.tap = false;
+      if (!mapGest.tap && mapView === 'sys') { const k = mapScale(); mapCX -= (p[0] - mapGest.last[0]) / k; mapCY -= (p[1] - mapGest.last[1]) / k; mapClampView(); }
+      mapGest.last = p;
+    } else if (mapPtr.size >= 2 && mapGest.chart) {
+      // spreading two fingers on the star chart opens the system between them
+      const q = mapPair();
+      if (q.d / mapGest.d0 > 1.4) {
+        let best = null, bd = Infinity;
+        for (const S of SYSTEMS) { if (!sysKnown(S)) continue; const [x, y] = chartPos(S), d = Math.hypot(x - q.mx, y - q.my); if (d < bd) { bd = d; best = S; } }
+        mapPtr.clear(); mapGest = null;
+        if (best) { mapSys = best.id; mapView = 'sys'; mapSel = null; mapHome(false); setMapHead(); renderMapInfo(); }
+      }
+    } else if (mapPtr.size >= 2 && mapGest.d0) {
+      const q = mapPair(), z = mapGest.z0 * q.d / mapGest.d0;
+      if (z < 0.7 && mapZ <= 1.001) { mapToChart(); return; }   // pinched out past the whole system
+      mapZoomAt(z, mapGest.wx, mapGest.wy, q.mx, q.my);
+    }
+  });
+  const mapUp = e => {
+    if (!mapPtr.has(e.pointerId)) return;
+    const p = mapPtr.get(e.pointerId); mapPtr.delete(e.pointerId);
+    if (mapGest && mapGest.tap && mapPtr.size === 0 && e.type === 'pointerup') mapPick(p[0], p[1]);
+    if (mapPtr.size === 1) { const r = [...mapPtr.values()][0]; mapGest = { tap: false, sx: r[0], sy: r[1], last: r }; }
+    else if (mapPtr.size === 0) mapGest = null;
+  };
+  mapC.addEventListener('pointerup', mapUp);
+  mapC.addEventListener('pointercancel', mapUp);
+  mapC.addEventListener('wheel', e => {
+    e.preventDefault();
+    if (mapView !== 'sys') return;
+    mapAnim = null;
+    const [sx, sy] = mapXY(e), [wx, wy] = mapWorld(sx, sy), z = mapZ * Math.exp(-e.deltaY * 0.0015);
+    if (z < 0.85 && mapZ <= 1.001) { mapToChart(); return; }
+    mapZoomAt(z, wx, wy, sx, sy);
+  }, { passive: false });
+  $('mapHomeBtn').addEventListener('click', () => {
+    if (mapView === 'chart') { mapView = 'sys'; mapSys = SYS.id; mapSel = navTarget || null; setMapHead(); renderMapInfo(); mapHome(false); return; }
+    if (mapSys !== SYS.id) { mapSys = SYS.id; setMapHead(); renderMapInfo(); mapHome(false); return; }
+    mapHome('move');
   });
   $('miCourse').addEventListener('click', () => {
     if (!mapSel) return;
-    if (mapSel.startsWith('sys:')) { mapSys = mapSel.slice(4); mapView = 'sys'; mapSel = null; setMapHead(); renderMapInfo(); return; }
+    if (mapSel.startsWith('sys:')) { mapSys = mapSel.slice(4); mapView = 'sys'; mapSel = null; mapHome(false); setMapHead(); renderMapInfo(); return; }
     navTarget = navTarget === mapSel ? null : mapSel;
     hudCache.nav = null;
     if (navTarget) {
@@ -4701,7 +4804,7 @@ h1 {
     } else renderMapInfo();
   });
   $('mapViewBtn').addEventListener('click', () => {
-    if (mapView === 'chart') { mapView = 'sys'; mapSys = selSys(mapSel) || mapSys; }
+    if (mapView === 'chart') { mapView = 'sys'; mapSys = selSys(mapSel) || mapSys; mapHome(false); }
     else { mapView = 'chart'; mapSel = 'sys:' + mapSys; }
     setMapHead(); renderMapInfo();
   });
@@ -4711,20 +4814,50 @@ h1 {
   const keys = {};
   const stick = { id: null, bx: 0, by: 0, x: 0, y: 0 };
   let fireHeld = false;
+  // fingers down on the flight view; with two, pinch.k is how far they have closed (1 = not at all)
+  const flightPtr = new Map();
+  let pinch = null, wheelOut = 0;
+  const PINCH_OPEN = 0.62;
   cvs.addEventListener('pointerdown', e => {
-    if (mode !== 'flying' || paused || stick.id !== null) return;
+    if (mode !== 'flying' || paused) return;
     e.preventDefault(); unlockAudio();
-    stick.id = e.pointerId; stick.bx = e.clientX; stick.by = e.clientY; stick.x = stick.y = 0;
+    flightPtr.set(e.pointerId, [e.clientX, e.clientY]);
     try { cvs.setPointerCapture(e.pointerId); } catch {}
+    if (flightPtr.size === 2) {
+      const [a, b] = [...flightPtr.values()];
+      pinch = { d0: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, k: 1 };
+      stick.id = null; stick.x = stick.y = 0;
+      return;
+    }
+    if (stick.id !== null || pinch) return;
+    stick.id = e.pointerId; stick.bx = e.clientX; stick.by = e.clientY; stick.x = stick.y = 0;
   });
   cvs.addEventListener('pointermove', e => {
+    if (flightPtr.has(e.pointerId)) flightPtr.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pinch && flightPtr.size >= 2) {
+      const [a, b] = [...flightPtr.values()];
+      pinch.k = clamp(Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d0, 0.3, 1.15);
+      if (pinch.k < PINCH_OPEN && mode === 'flying' && !paused) { pinch = null; flightPtr.clear(); openMap(); }
+      return;
+    }
     if (e.pointerId !== stick.id) return;
     let dx = e.clientX - stick.bx, dy = e.clientY - stick.by;
     const d = Math.hypot(dx, dy), R = 60;
     if (d > R) { stick.bx = e.clientX - dx / d * R; stick.by = e.clientY - dy / d * R; dx = dx / d * R; dy = dy / d * R; }
     stick.x = dx / R; stick.y = dy / R;
   });
-  const endStick = e => { if (e.pointerId === stick.id) { stick.id = null; stick.x = stick.y = 0; } };
+  const endStick = e => {
+    flightPtr.delete(e.pointerId);
+    if (flightPtr.size < 2) pinch = null;
+    if (e.pointerId === stick.id) { stick.id = null; stick.x = stick.y = 0; }
+  };
+  // on a desktop, scrolling down zooms out to the map the same way
+  cvs.addEventListener('wheel', e => {
+    if (mode !== 'flying' || paused) return;
+    e.preventDefault();
+    wheelOut = Math.max(0, wheelOut + e.deltaY);
+    if (wheelOut > 160) { wheelOut = 0; openMap(); }
+  }, { passive: false });
   cvs.addEventListener('pointerup', endStick);
   cvs.addEventListener('pointercancel', endStick);
 

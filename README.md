@@ -21,6 +21,7 @@ Then open http://127.0.0.1:5175. Locally the game saves to the browser's localSt
   - Autopilot flies to the set course.
   - Jump charges the hyperdrive and carries you most of the way to the course in seconds. Pirates within 2.5 Gm block it.
   - Keyboard: A/D turn, W/S speed, X stop, Q shield, Space fire, J jump, G autopilot, E dock, land or use a gate, M map.
+  - Pinch two fingers together in flight to zoom out into the map (on a desktop, scroll down). The camera follows the pinch, and past `PINCH_OPEN` the map opens.
 - **Systems:** the systems are joined in a ring by jump gates, and each gate charges a toll.
   - **Tamsin:** the yellow home system.
   - **Calyx:** a red dwarf with mines and heavy shipyards.
@@ -29,6 +30,9 @@ Then open http://127.0.0.1:5175. Locally the game saves to the browser's localSt
   - Fly into a gate's ring and tap the gate button. You come out at the paired gate in the next system.
   - A course set for a station in another system leads to the next gate on the way, then carries on after you arrive.
   - The map has a Star chart view of every known system and can show any system's map.
+    - Your own system's map opens zoomed in on your ship (`mapHome()`), with a quick zoom-out. Drag to pan, pinch or scroll to zoom, and tap to select. The target button re-centres on you.
+    - `mapZ` is the zoom over the scale that fits the whole system, and (`mapCX`, `mapCY`) is the world point at the centre.
+    - Pinching out past the whole system switches to the star chart. Spreading two fingers on the chart opens the system between them.
   - Only the system you are in is simulated. `setSystem()` swaps the `BODIES`, `STATIONS`, star, belt and edge globals, and `enterSystem()` frees the last system's surface maps and queues the new ones.
 - **World:** each system has a star, two to five giant planets (600 to 3,000 world units across, against ships of 12 to 56), an asteroid belt with a mining camp, orbital stations and surface ports. Fly over a port's pad and tap Land; the docked screen then shows the planet's surface. Positions come from the wall clock, so they are the same on every device. Saves made before the first system grew carry a missing `ws`, and `normalize()` stretches their bounty markers out to the new scale.
 - **Graphics:**
