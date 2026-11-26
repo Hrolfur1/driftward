@@ -177,9 +177,12 @@ svg.i { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; s
 /* ---------- station ---------- */
 .screen { position: absolute; inset: 0; z-index: 3; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y; }
 .viewport {
-  height: clamp(210px, 38vh, 320px); display: flex; align-items: flex-end;
+  position: relative; height: clamp(210px, 38vh, 320px); display: flex; align-items: flex-end;
   background: linear-gradient(180deg, rgba(5, 7, 12, 0) 45%, rgba(5, 7, 12, .75) 85%, var(--space));
 }
+.mood { position: absolute; top: calc(10px + env(safe-area-inset-top, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); padding: 5px 10px; border-radius: 6px;
+  font: 600 .68rem/1 var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--text); }
+.mood:empty { display: none; }
 .vp-head { width: 100%; max-width: 46rem; margin: 0 auto; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; padding-bottom: 12px; }
 .vp-head > div:first-child { min-width: 0; }
 h1 {
@@ -480,6 +483,7 @@ h1 {
   <!-- station -->
   <section class="screen" id="station" aria-label="Station">
     <div class="viewport" id="dockViewport">
+      <span class="mood glass" id="stMood"></span>
       <div class="vp-head gutter">
         <div>
           <p class="eyebrow" id="stEyebrow">Docked</p>
@@ -3238,9 +3242,9 @@ h1 {
     g.globalCompositeOperation = 'source-over';
   }
 
-  // ---- a landed port: the planet's sky and land around the pad, with the ship parked on it. The land is a picture
-  //      built once per port and screen size, a few rows per frame: three ranges lit by the sun from the right,
-  //      with rock texture, fading into the haze with distance. Clouds are a lit, tileable strip that drifts.
+  // ---- port views: the picture above the docked sheet. Landing ports show a skyscraper city under the planet's sky;
+  //      orbital stations show the station's superstructure over the planet. Each is painted once per port, size,
+  //      time of day and weather (a few steps per frame), and traffic, lights and weather are drawn over it live.
   const SURF = {
     ember:    { sky: ['#12050a', '#5c1d10'], haze: '#ff7a3a', land: ['#3a2420', '#251714', '#140c0b'], lava: true, stars: true, sun: '#ffd2a0' },
     verdance: { sky: ['#2c69ba', '#a9d6ef'], haze: '#e2f4ff', land: ['#6f9a58', '#46753a', '#2c5228'], clouds: true, sun: '#fff6df' },
@@ -3250,91 +3254,25 @@ h1 {
     lumen:    { sky: ['#1a1450', '#8a7ae0'], haze: '#e0d8ff', land: ['#3a1a7a', '#c8b8e0', '#3a6a6a'], sea: true, clouds: true, sun: '#f0f4ff' },
     shard:    { sky: ['#05030d', '#1e1638'], haze: '#a080ff', land: ['#3a3450', '#5a5478', '#8a84a8'], stars: true, giant: 'maw', sun: '#e8d0ff' }
   };
-  // where things sit in the view, as fractions of the viewport's height from its top
-  const SURF_HZ = 0.5, SURF_PAD = 0.57, SURF_SUN = [0.8, 0.17];
-  let surfPic = null, surfCloud = null;
-  function* buildLand(L, w, h, oy, vh, seed, pad) {
-    // oy: the picture's top in viewport units (fractions of vh); pad: [x, y, rx] of the landing pad in picture pixels
-    const cv = mkCanvas(w, h), g = cv.getContext('2d'), img = g.createImageData(w, h), d = img.data;
-    const air = L.stars ? 0.3 : 1, haze = hexRgb(L.haze), lands = L.land.map(hexRgb), sun = hexRgb(L.sun);
-    const hz = (SURF_HZ - oy) * vh;
-    const layers = [
-      { y0: hz + 2, amp: vh * 0.12, f: 0.006, s: seed, hk: 0.6, sea: !!L.sea, tex: 0.012 },
-      // on ocean worlds the middle range is low islands, so open water shows behind the port
-      { y0: hz + vh * (L.sea ? 0.15 : 0.1), amp: vh * (L.sea ? 0.04 : 0.08), f: 0.009, s: seed + 5, hk: 0.32, tex: 0.02 },
-      { y0: hz + vh * 0.22, amp: vh * 0.05, f: 0.012, s: seed + 9, hk: 0.12, tex: 0.03 }];
-    for (const [li, Y] of layers.entries()) {
-      Y.top = new Float32Array(w + 2);
-      for (let x = -1; x <= w; x++) {
-        let t = Y.sea ? Y.y0 : Y.y0 - Y.amp * fbm(x * Y.f + Y.s, Y.s * 0.37, 0.5, 4);
-        // the middle range levels off into the plateau the port is built on
-        if (li === 1) { const k = smoothstep(pad[2] * 3.4, pad[2] * 2.3, Math.abs(x - pad[0])); t += (pad[1] - pad[2] * 0.12 - t) * k; }
-        Y.top[x + 1] = t;
-      }
-    }
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        const i = (y * w + x) * 4;
-        let li = -1;
-        for (let k = 2; k >= 0; k--) if (y >= layers[k].top[x + 1]) { li = k; break; }
-        if (li < 0) { d[i + 3] = 0; continue; }
-        const Y = layers[li], dy = y - Y.top[x + 1], near = clamp(dy / (vh * 0.3), 0, 1);
-        let c;
-        if (Y.sea) {
-          // open water: the sky's horizon colour far off, deepening towards you, with long low swells
-          const t = clamp(dy / (h - hz), 0, 1), sw = vnoise(x * 0.01, y * 0.5 / (1 + dy * 0.08), seed);
-          c = lerpC(lerpC(hexRgb(L.sky[1]), lands[0], 0.45), scaleC(lands[0], 0.62), Math.sqrt(t));
-          c = scaleC(c, 0.9 + 0.2 * sw);
-          c = lerpC(c, haze, Y.hk * air * (1 - t) * 0.6);
-        } else {
-          // rock relief, sampled on a turned grid so the noise's cells never line up with the screen
-          const f = Y.tex, rel = (a, b) => fbm((a * 0.8 - b * 1.56) * f, (a * 0.6 + b * 2.08) * f, seed + li * 3, 4);
-          const r0 = rel(x - 1.5, y), r1 = rel(x + 1.5, y);
-          const ridgeLit = (Y.top[x + 2] - Y.top[x]) / 2, fade = Math.exp(-dy / (Y.amp * 0.5 + 4));
-          let lit = 0.62 + clamp(ridgeLit * 0.8 * fade, -0.45, 0.45) + clamp((r0 - r1) * 9, -0.36, 0.36);
-          lit *= 0.82 + 0.18 * (1 - fade * 0.5);
-          const v = fbm((x * 0.6 + y * 0.8) * f * 0.4 + 9, (y * 1.2 - x * 0.45) * f, seed + li * 7, 3);
-          let base = lerpC(scaleC(lands[li], 0.78), scaleC(lands[li], 1.18), smoothstep(0.3, 0.7, v));
-          if (L.lava && li > 0) {
-            const k = Math.abs(fbm(x * 0.02 + 3, y * 0.07, 77 + li, 3) - 0.5);
-            if (k < 0.02) { const e = (1 - k / 0.02) * 0.85; c = lerpC(scaleC(base, lit), [255, 110, 40], e); }
-          }
-          if (!c) c = lerpC(scaleC(base, clamp(lit, 0.18, 1.3)), sun, 0.06 * clamp(lit - 0.6, 0, 1));
-          if (dy < 1.2 && ridgeLit > 0.05) c = lerpC(c, sun, 0.35 * air);   // the sunlit crest
-          c = lerpC(c, haze, Y.hk * air * (1 - near * 0.6));
-        }
-        d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
-      }
-      if (y % 6 === 5) yield;
-    }
-    g.putImageData(img, 0, 0);
-    return cv;
+  // time of day and weather follow the wall clock, offset per port: a day lasts 48 minutes, the weather turns every 12
+  const SURF_WX = { ember: ['clear', 'ash', 'smog'], verdance: ['clear', 'clear', 'cloudy', 'rain', 'storm', 'fog'], meridian: ['clear', 'cloudy', 'rain', 'storm', 'fog'],
+    reach: ['clear', 'clear', 'snow'], cairn: ['clear', 'dust', 'dust', 'cloudy'], lumen: ['clear', 'cloudy', 'rain', 'fog'], shard: ['clear', 'clear', 'snow'] };
+  const ORBIT_WX = ['clear', 'clear', 'aurora', 'meteors', 'flare'];
+  const WX_NAME = { clear: '', cloudy: 'overcast', rain: 'rain', storm: 'thunderstorm', fog: 'fog', snow: 'ice flurries', dust: 'dust storm', ash: 'ash fall',
+    smog: 'volcanic haze', aurora: 'aurora', meteors: 'meteor shower', flare: 'solar storm' };
+  function portMood(st) {
+    const now = Date.now(), a = st.id.charCodeAt(0), b = st.id.charCodeAt(1) || 7;
+    const day = (now / 2880000 + hash3(a, b, st.id.length)) % 1;
+    const time = day < 0.5 ? 'day' : day < 0.58 ? 'dusk' : day < 0.92 ? 'night' : 'dawn';
+    const list = st.site ? SURF_WX[st.body] || ['clear'] : ORBIT_WX;
+    const wx = list[Math.floor(hash3(Math.floor(now / 720000), a, b) * list.length)];
+    return { time, wx, key: time + '|' + wx };
   }
-  // clouds: a strip that tiles left to right, brighter on the sun's side of each billow and darker underneath
-  function* buildClouds(L, seed) {
-    const w = 512, h = 96, cv = mkCanvas(w, h), g = cv.getContext('2d'), img = g.createImageData(w, h), d = img.data, sun = hexRgb(L.sun);
-    const dens = (x, y) => { const u = x / w, v = y / h, env = Math.sin(Math.PI * v); return smoothstep(0.5, 0.72, fbmP(u * 4, v * 1.6, seed, 5, 4) * (0.55 + 0.45 * env)); };
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        const a = dens(x, y), i = (y * w + x) * 4;
-        if (a <= 0) { d[i + 3] = 0; continue; }
-        const side = a - dens((x + 4) % w, y), under = a - dens(x, Math.max(0, y - 3));
-        const k = clamp(0.86 - side * 1.6 - under * 0.9, 0.45, 1.08);
-        d[i] = Math.min(255, (240 + (sun[0] - 240) * 0.2) * k); d[i + 1] = Math.min(255, (242 + (sun[1] - 242) * 0.2) * k); d[i + 2] = Math.min(255, (248 + (sun[2] - 248) * 0.2) * k);
-        d[i + 3] = a * 235;
-      }
-      if (y % 8 === 7) yield;
-    }
-    g.putImageData(img, 0, 0);
-    return cv;
+  function moodText(st, m) {
+    const t = (st.site ? { day: 'Day', dusk: 'Dusk', night: 'Night', dawn: 'Dawn' } : { day: 'Sunlit', dusk: 'Orbital dusk', night: 'In shadow', dawn: 'Orbital dawn' })[m.time];
+    return WX_NAME[m.wx] ? t + ', ' + WX_NAME[m.wx] : t;
   }
-  // step a picture's build within a time budget; returns the picture once it is done
-  function stepPic(P, ms) {
-    if (P.cv) return P.cv;
-    const t0 = performance.now(); let r;
-    while (!(r = P.it.next()).done) if (performance.now() - t0 > ms) return null;
-    return (P.cv = r.value);
-  }
+  const seededRnd = s => { let x = (Math.abs(Math.floor(s)) % 2147483646) + 1; return () => (x = (x * 16807) % 2147483647) / 2147483647; };
   // soft shadow on the ground, cast away from the sun (to the left)
   function groundShadow(g, x, y, rx, ry, a) {
     g.save(); g.translate(x, y); g.scale(1, ry / rx);
@@ -3342,139 +3280,398 @@ h1 {
     sg.addColorStop(0, `rgba(0,0,0,${a})`); sg.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = sg; g.beginPath(); g.arc(0, 0, rx, 0, TAU); g.fill(); g.restore();
   }
-  function drawSurface(st, t, pt) {
-    const L = SURF[st.body], vp = $('dockViewport').getBoundingClientRect(), vh = vp.height || 260, top = vp.top - rect.top;
-    const hz = top + vh * SURF_HZ, seed = st.id.length * 13.7, air = L.stars ? 0.3 : 1, g = ctx;
-    const sunX = W * SURF_SUN[0], sunY = top + vh * SURF_SUN[1], lit = mixHex('#c4c8ce', L.sun, 0.25), acc = STATION_ACCENT[st.id] || C.brass;
-    const px = W * 0.64, py = top + vh * SURF_PAD, rx = Math.min(W * 0.22, 110), ry = rx * 0.28;
-    // the land picture covers from a little above the horizon to below the viewport
-    const OY = SURF_HZ - 0.15, picH = Math.ceil(vh * (1.1 - OY)), key = st.id + '|' + Math.round(W) + '|' + Math.round(vh);
-    if (!surfPic || surfPic.key !== key) surfPic = { key, it: buildLand(L, Math.ceil(W), picH, OY, vh, seed, [px, py - (top + vh * OY), rx]), cv: null };
-    if (L.clouds && (!surfCloud || surfCloud.body !== st.body)) surfCloud = { body: st.body, it: buildClouds(L, seed * 0.1), cv: null };
-    const land = stepPic(surfPic, 10), clouds = L.clouds ? stepPic(surfCloud, 4) : null;
-
-    // sky: deep overhead, pale at the horizon, brighter round the sun where the air scatters its light
-    g.fillStyle = L.sky[0]; g.fillRect(0, 0, W, H);
-    const sk = g.createLinearGradient(0, Math.min(0, top), 0, hz);
-    sk.addColorStop(0, L.sky[0]); sk.addColorStop(0.55, mixHex(L.sky[0], L.sky[1], 0.45)); sk.addColorStop(1, L.sky[1]);
-    g.fillStyle = sk; g.fillRect(0, 0, W, hz + 2);
-    if (L.stars) for (const s of stars) { if (s.y < hz) { g.globalAlpha = s.a * 0.8; g.fillStyle = s.c; g.fillRect(s.x, s.y, s.r, s.r); } }
+  // the sky over a port: colours for the hour, greyed under cloud; airless worlds keep a black sky
+  function portSky(L, m) {
+    const air = L.stars ? 0 : 1, over = air && ['cloudy', 'rain', 'storm', 'fog', 'dust', 'smog', 'ash'].includes(m.wx);
+    let top = L.sky[0], hor = L.sky[1], light = L.sun;
+    if (m.time === 'night') { top = '#02040a'; hor = mixHex('#0b1120', L.haze, 0.12); light = '#9fb4d8'; }
+    else if (m.time !== 'day') { top = mixHex(L.sky[0], '#1a1430', 0.55); hor = mixHex(m.time === 'dusk' ? '#ff9a5a' : '#ffb894', L.haze, 0.3); light = m.time === 'dusk' ? '#ffb070' : '#ffc8a0'; }
+    if (!air) { top = '#000000'; hor = m.time === 'night' ? '#05060a' : mixHex('#06080e', L.haze, 0.15); }
+    if (over) {
+      const grey = m.wx === 'dust' ? '#8a6a4a' : m.wx === 'smog' || m.wx === 'ash' ? '#4a3a34' : '#6a7078', k = m.time === 'night' ? 0.25 : 0.6;
+      top = mixHex(top, m.time === 'night' ? '#0a0b0e' : grey, k); hor = mixHex(hor, m.time === 'night' ? '#14161a' : mixHex(grey, '#ffffff', 0.25), k);
+    }
+    const haze = m.time === 'night' ? mixHex(hor, '#000000', 0.2) : over ? hor : mixHex(L.haze, hor, 0.5);
+    return { air, over, top, hor, haze, light, night: m.time === 'night', low: m.time === 'dusk' || m.time === 'dawn' };
+  }
+  function paintSkyTo(g, w, h, hz, S, L, m, rnd) {
+    const sk = g.createLinearGradient(0, 0, 0, hz);
+    sk.addColorStop(0, S.top); sk.addColorStop(0.6, mixHex(S.top, S.hor, 0.5)); sk.addColorStop(1, S.hor);
+    g.fillStyle = sk; g.fillRect(0, 0, w, h);
+    if ((S.night || !S.air) && !S.over) for (let i = 0; i < 260; i++) {
+      const z = Math.pow(rnd(), 3); g.globalAlpha = 0.2 + 0.7 * z; g.fillStyle = rnd() < 0.3 ? '#cfd8ff' : '#fff4e6';
+      g.fillRect(rnd() * w, rnd() * hz, z > 0.7 ? 1.4 : 0.9, z > 0.7 ? 1.4 : 0.9);
+    }
     g.globalAlpha = 1;
+    // the sun by day, low and large at dusk and dawn; a pale moon at night
     g.globalCompositeOperation = 'lighter';
-    glow(g, sunX, sunY, vh * 1.3, mixHex(L.sun, L.haze, 0.5), 0.3 * air);
-    glow(g, sunX, sunY, vh * 0.3, L.sun, 0.45 + 0.2 * (1 - air));
-    glow(g, sunX, sunY, vh * 0.06, '#ffffff', 0.95);
-    g.save(); g.translate(sunX, sunY); g.scale(1, 0.04); glow(g, 0, 0, vh * 0.9, L.sun, 0.25); g.restore();
+    if (!S.night) {
+      const sx = w * 0.8, sy = S.low ? hz - h * 0.06 : h * 0.15, k = S.over ? 0.35 : 1;
+      glow(g, sx, sy, h * 1.2, mixHex(S.light, S.hor, 0.4), (S.air ? 0.35 : 0.15) * k);
+      glow(g, sx, sy, h * 0.3, S.light, 0.5 * k);
+      if (!S.over) { glow(g, sx, sy, h * 0.06, '#ffffff', 0.95); g.globalCompositeOperation = 'source-over'; g.fillStyle = S.low ? '#ffe2b8' : '#fffdf6'; circle(g, sx, sy, Math.max(3, h * (S.low ? 0.03 : 0.018))); }
+    } else if (S.air && !S.over) { glow(g, w * 0.18, h * 0.14, h * 0.25, '#b8c8e8', 0.2); g.globalCompositeOperation = 'source-over'; g.fillStyle = '#e8ecf2'; circle(g, w * 0.18, h * 0.14, h * 0.022); }
     g.globalCompositeOperation = 'source-over';
-    g.fillStyle = '#fffdf6'; circle(g, sunX, sunY, Math.max(3, vh * 0.018));
-    // a ringed giant hangs in the sky over the airless moons, lit from the sun's side
     if (L.giant && tex[L.giant]) {
-      const gb = BODY[L.giant], gx = W * 0.24, gy = top + vh * 0.2, gr = vh * 0.2;
+      const gb = BODY[L.giant], gx = w * 0.26, gy = h * 0.22, gr = h * 0.2;
       g.strokeStyle = rgba(gb.rings[1], 0.45); g.lineWidth = gr * 0.12; g.beginPath(); g.ellipse(gx, gy, gr * 2, gr * 0.5, 0.35, Math.PI, TAU); g.stroke();
       g.drawImage(tex[L.giant], gx - gr, gy - gr, gr * 2, gr * 2);
-      const sg = g.createLinearGradient(gx + gr, gy, gx - gr, gy); sg.addColorStop(0.25, 'rgba(0,0,0,0)'); sg.addColorStop(0.75, 'rgba(0,0,0,0.88)');
+      const sg = g.createLinearGradient(gx + gr, gy, gx - gr, gy); sg.addColorStop(0.25, 'rgba(0,0,0,0)'); sg.addColorStop(0.75, S.night ? 'rgba(0,0,0,0.95)' : 'rgba(0,0,0,0.85)');
       g.fillStyle = sg; circle(g, gx, gy, gr + 0.5);
       g.beginPath(); g.ellipse(gx, gy, gr * 2, gr * 0.5, 0.35, 0, Math.PI); g.stroke();
     }
-    // clouds: a high, larger layer and a low band near the horizon, drifting at different speeds
-    if (clouds) {
-      const drift = reduceMotion ? 0 : pt;
-      const band = (y, h, speed, a) => {
-        const w = h * (512 / 96), off = ((drift * speed) % w + w) % w;
-        g.globalAlpha = a; for (let x = -off; x < W; x += w) g.drawImage(clouds, x, y, w, h); g.globalAlpha = 1;
-      };
-      band(top + vh * 0.02, vh * 0.3, 6, 0.85);
-      band(hz - vh * 0.14, vh * 0.11, 3, 0.45);
+  }
+  // a cloud deck across the upper sky, built small and drawn soft
+  function* cloudDeck(g, w, hz, S, m, seed, tint) {
+    const cover = { cloudy: 0.95, rain: 1, storm: 1.05, fog: 0.7, dust: 0.85, smog: 0.85, ash: 0.9 }[m.wx] || (S.night ? 0.15 : 0.3);
+    const q = 3, cw = Math.ceil(w / q), ch = Math.ceil(hz * 0.8 / q), c = mkCanvas(cw, ch), cg = c.getContext('2d'), img = cg.createImageData(cw, ch), d = img.data;
+    const lit = hexRgb(S.night ? '#2a2c32' : S.over ? mixHex(S.hor, '#ffffff', 0.2) : mixHex(S.light, '#ffffff', 0.6)), dark = hexRgb(S.night ? '#0c0d10' : mixHex(S.hor, '#202228', 0.55));
+    const glowC = hexRgb(tint || '#ff9a50');
+    for (let y = 0; y < ch; y++) {
+      for (let x = 0; x < cw; x++) {
+        const u = x * q, v = y * q, n = fbm(u * 0.006 + seed, v * 0.02, seed * 0.3, 5), i = (y * cw + x) * 4;
+        const a = smoothstep(0.62 - 0.22 * cover, 0.78 - 0.18 * cover, n) * smoothstep(0, 0.25, v / (hz * 0.8) + 0.1);
+        if (a <= 0) { d[i + 3] = 0; continue; }
+        const n2 = fbm(u * 0.006 + seed + 0.02, v * 0.02 - 0.06, seed * 0.3, 5);
+        let c0 = lerpC(dark, lit, clamp(0.55 + (n - n2) * 6 - (S.over ? 0.15 : 0), 0, 1));
+        if (S.night) c0 = lerpC(c0, glowC, 0.25 * (v / (hz * 0.8)));   // lit from below by the city
+        d[i] = c0[0]; d[i + 1] = c0[1]; d[i + 2] = c0[2]; d[i + 3] = a * 255 * Math.min(1, cover + 0.2);
+      }
+      if (y % 6 === 5) yield;
     }
-    // haze where the sky meets the land
-    const hzg = g.createLinearGradient(0, hz - vh * 0.16, 0, hz + 2);
-    hzg.addColorStop(0, rgba(L.haze, 0)); hzg.addColorStop(1, rgba(L.haze, 0.5 * air));
-    g.fillStyle = hzg; g.fillRect(0, hz - vh * 0.16, W, vh * 0.16 + 2);
+    cg.putImageData(img, 0, 0);
+    g.drawImage(c, 0, 0, cw * q, ch * q);
+  }
 
-    if (land) g.drawImage(land, 0, top + vh * OY, W, land.height * (W / land.width));
-    else { g.fillStyle = L.land[1]; g.fillRect(0, hz, W, H - hz); }
-    // the sun's glitter on the open water between the horizon and the islands, a column of flecks under it
-    if (L.sea) {
-      g.globalCompositeOperation = 'lighter'; g.fillStyle = L.sun;
-      for (let i = 0; i < 30; i++) {
-        const k = i / 30, y = hz + 1 + k * k * vh * 0.04, spread = 4 + k * vh * 0.1, fl = reduceMotion ? 0.6 : 0.5 + 0.5 * Math.sin(pt * (3 + hash3(i, 1, 4) * 5) + i);
-        g.globalAlpha = 0.25 + 0.55 * fl * (1 - k * 0.6);
-        g.fillRect(sunX + (hash3(i, 2, 4) - 0.5) * spread * 2, y, 2 + k * 5, 1);
+  // ---- the city: three ranks of towers fading into the haze, an elevated pad, lit windows by night
+  const GLASS = ['#2c3c50', '#34485e', '#22303f', '#3a4250'], CONCRETE = ['#62666e', '#70747c', '#585c63'], METAL = ['#2a2d33', '#33363c'];
+  function* buildCity(st, w, h, m, k) {
+    const L = SURF[st.body], S = portSky(L, m), acc = STATION_ACCENT[st.id] || C.brass, rnd = seededRnd(st.id.length * 7919 + st.id.charCodeAt(0) * 31);
+    const cv = mkCanvas(Math.ceil(w * k), Math.ceil(h * k)), g = cv.getContext('2d'); g.scale(k, k);
+    const hz = h * 0.58, beacons = [], neon = [], fogK = m.wx === 'fog' ? 0.35 : m.wx === 'dust' || m.wx === 'smog' ? 0.25 : 0;
+    paintSkyTo(g, w, h, hz, S, L, m, rnd);
+    yield;
+    if (S.air) yield* cloudDeck(g, w, hz, S, m, st.id.length * 3.1);
+    // towers
+    const tower = (x, base, tw, th, rank) => {
+      const mat = rnd(), pal = mat < 0.5 ? GLASS : mat < 0.8 ? CONCRETE : METAL, col0 = pal[Math.floor(rnd() * pal.length)];
+      const fade = [0.62, 0.32, 0.08][rank] + fogK * (2 - rank) * 0.5;
+      const col = mixHex(S.night ? mixHex(col0, '#05070c', 0.55) : col0, S.haze, Math.min(0.92, fade));
+      const shape = Math.floor(rnd() * 4), tiers = shape === 0 ? [[1, 0.62], [0.74, 0.86], [0.46, 1]] : shape === 1 ? [[1, 1]] : shape === 2 ? [[1, 0.9], [0.6, 1]] : [[1, 1]];
+      const top = base - th;
+      let y1 = base;
+      for (const [wk, hk] of tiers) {
+        const ww = tw * wk, y0 = base - th * hk, x0 = x - ww / 2;
+        if (shape === 1) { g.beginPath(); g.moveTo(x0, y1); g.lineTo(x0 + ww * 0.12, y0); g.lineTo(x0 + ww * 0.88, y0); g.lineTo(x0 + ww, y1); g.closePath(); }
+        else { g.beginPath(); g.rect(x0, y0, ww, y1 - y0); }
+        g.fillStyle = col; g.fill();
+        // the sun side and the shade side of the shaft
+        if (!S.night && !S.over) {
+          g.save(); g.clip();
+          g.fillStyle = rgba(mixHex(S.light, '#ffffff', 0.3), 0.32 * (1 - fade)); g.fillRect(x0 + ww * 0.68, y0, ww * 0.32, y1 - y0);
+          g.fillStyle = rgba('#000000', 0.25 * (1 - fade)); g.fillRect(x0, y0, ww * 0.3, y1 - y0);
+          if (pal === GLASS) { const rg = g.createLinearGradient(0, y0, 0, y1); rg.addColorStop(0, rgba(S.hor, 0.3 * (1 - fade))); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.fillRect(x0, y0, ww, y1 - y0); }
+          g.restore();
+        } else if (S.over && !S.night) { g.save(); g.clip(); g.fillStyle = rgba('#000000', 0.15); g.fillRect(x0, y0, ww * 0.35, y1 - y0); g.restore(); }
+        // windows: a grid of floors, many lit at night, a few by day
+        if (rank > 0 || S.night) {
+          const fh = rank === 2 ? 4 : 3, cwid = rank === 2 ? 4 : 3, litP = S.night ? 0.42 : S.over || S.low ? 0.12 : 0.03;
+          for (let yy = y0 + 2; yy < y1 - 2; yy += fh) {
+            const band = rnd() < 0.08;   // a dark floor
+            for (let xx = x0 + 1.5; xx < x0 + ww - 2; xx += cwid) {
+              if (band || rnd() > litP) continue;
+              g.fillStyle = rnd() < 0.7 ? rgba('#ffd9a0', 0.55 + 0.4 * (1 - fade)) : rgba('#cfe4ff', 0.5 + 0.4 * (1 - fade));
+              g.fillRect(xx, yy, cwid * 0.55, fh * 0.45);
+            }
+          }
+          if (!S.night && rank > 0) { g.fillStyle = rgba('#000000', 0.12); for (let yy = y0 + 2; yy < y1; yy += fh * 2) g.fillRect(x0, yy, ww, 0.6); }
+        }
+        y1 = y0;
       }
-      g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+      // spire or mast with a warning light
+      if (rnd() < 0.55) { const sh = th * (0.08 + rnd() * 0.12); g.strokeStyle = col; g.lineWidth = Math.max(1, tw * 0.06); g.beginPath(); g.moveTo(x, top); g.lineTo(x, top - sh); g.stroke(); beacons.push([x, top - sh, rank]); }
+      else beacons.push([x, top, rank]);
+      if (rank > 0 && rnd() < (S.night ? 0.3 : 0.12)) neon.push([x + (rnd() - 0.5) * tw * 0.6, top + th * (0.1 + rnd() * 0.4), th * (0.1 + rnd() * 0.2), rnd() < 0.5 ? acc : rnd() < 0.5 ? '#ff5a8a' : '#5ad8ff', rank]);
+    };
+    const ranks = [{ n: 44, w0: 6, w1: 15, h0: 0.12, h1: 0.32, base: hz }, { n: 16, w0: 15, w1: 30, h0: 0.28, h1: 0.6, base: hz + h * 0.09 }, { n: 24, w0: 12, w1: 28, h0: 0.05, h1: 0.17, base: h * 0.9, rk: 2 }, { n: 2, w0: 46, w1: 64, h0: 1.05, h1: 1.2, base: h * 1.02 }];
+    for (let r = 0; r < ranks.length; r++) {
+      const R = ranks[r], rk = R.rk !== undefined ? R.rk : Math.min(r, 2);
+      for (let i = 0; i < R.n; i++) {
+        let x = r === 3 ? [-w * 0.01, w * 1.01][i] : rnd() * (w + 30) - 15;
+        if (r === 1 && Math.abs(x - w * 0.72) < 40 && rnd() < 0.6) x = rnd() * w * 0.55;   // keep the pad's backdrop open
+        tower(x, R.base, R.w0 + rnd() * (R.w1 - R.w0), h * (R.h0 + rnd() * (R.h1 - R.h0)), rk);
+        if (i % 6 === 5) yield;
+      }
+      // haze and city glow pooled at street level behind the next rank
+      const gy = R.base, hg = g.createLinearGradient(0, gy - h * 0.14, 0, gy);
+      hg.addColorStop(0, rgba(S.night ? '#ff9a50' : S.haze, 0)); hg.addColorStop(1, rgba(S.night ? '#ffa860' : S.haze, S.night ? 0.28 : 0.45 + fogK));
+      g.fillStyle = hg; g.fillRect(0, gy - h * 0.14, w, h * 0.14);
+      if (r === 0) { g.fillStyle = mixHex(S.haze, '#000000', 0.5); g.fillRect(0, hz, w, h - hz); }
+      if (r === 1) { const fg = g.createLinearGradient(0, gy, 0, h); fg.addColorStop(0, mixHex(S.haze, '#000000', 0.45)); fg.addColorStop(1, '#05060a'); g.fillStyle = fg; g.fillRect(0, gy, w, h - gy); }
+      yield;
     }
-    // embers rising off the lava fields
-    if (L.lava) {
-      g.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < 14; i++) {
-        const k = (pt * 0.25 + hash3(i, 9, 9)) % 1;
-        glow(g, hash3(i, 9, 1) * W, hz + vh * 0.4 - k * vh * 0.5, 2.5, '#ff8a3a', 0.7 * (1 - k));
+    // the landing pad on a pylon above the streets, on the right
+    const px = w * 0.72, py = h * 0.5, rx = Math.min(w * 0.2, 92), ry = rx * 0.27;
+    const pyl = g.createLinearGradient(px - 9, 0, px + 9, 0); pyl.addColorStop(0, '#15171b'); pyl.addColorStop(1, S.night ? '#2a2c31' : mixHex('#6c7077', S.light, 0.2));
+    g.fillStyle = pyl; g.beginPath(); g.moveTo(px - 7, py); g.lineTo(px + 7, py); g.lineTo(px + 12, h); g.lineTo(px - 12, h); g.closePath(); g.fill();
+    g.fillStyle = '#1c1e22'; g.beginPath(); g.ellipse(px, py + ry * 0.16, rx, ry, 0, 0, TAU); g.fill();
+    const pg = g.createLinearGradient(px - rx, py, px + rx, py);
+    pg.addColorStop(0, S.night ? '#26282d' : '#45484e'); pg.addColorStop(0.65, S.night ? '#3a3d43' : mixHex('#7d8188', S.light, 0.15)); pg.addColorStop(1, S.night ? '#4a4d53' : mixHex('#a4a8ae', S.light, 0.2));
+    g.fillStyle = pg; g.beginPath(); g.ellipse(px, py, rx, ry, 0, 0, TAU); g.fill();
+    g.strokeStyle = 'rgba(232,196,110,0.55)'; g.lineWidth = 1.4; g.beginPath(); g.ellipse(px, py, rx * 0.78, ry * 0.78, 0, 0, TAU); g.stroke();
+    if (m.wx === 'rain' || m.wx === 'storm') { g.fillStyle = rgba(S.hor, 0.18); g.beginPath(); g.ellipse(px + rx * 0.2, py + ry * 0.1, rx * 0.5, ry * 0.4, 0, 0, TAU); g.fill(); }   // a wet sheen
+    return { cv, k, beacons, neon, pad: [px, py, rx, ry], hz, S };
+  }
+
+  // ---- the orbital view: the planet below, the station's ring and spine, docking pier, other ships at berth
+  function* buildOrbital(st, w, h, m, k) {
+    const rnd = seededRnd(st.id.length * 4447 + st.id.charCodeAt(0) * 17), cv = mkCanvas(Math.ceil(w * k), Math.ceil(h * k)), g = cv.getContext('2d'); g.scale(k, k);
+    const acc = STATION_ACCENT[st.id] || C.ice, night = m.time === 'night', low = m.time === 'dusk' || m.time === 'dawn', beacons = [];
+    const sunC = mixHex(SY[st.sys].glow[2], '#ffffff', 0.3), sx = w * 0.88, sy = h * 0.1;
+    g.fillStyle = '#020306'; g.fillRect(0, 0, w, h);
+    if (tex.nebula) g.drawImage(tex.nebula, 0, 0, SKY_S * 0.6, SKY_S * 0.6);
+    for (let i = 0; i < 220; i++) { const z = Math.pow(rnd(), 3); g.globalAlpha = 0.25 + 0.7 * z; g.fillStyle = rnd() < 0.3 ? '#cfd8ff' : '#fff4e6'; g.fillRect(rnd() * w, rnd() * h, z > 0.7 ? 1.4 : 0.9, z > 0.7 ? 1.4 : 0.9); }
+    g.globalAlpha = 1;
+    yield;
+    // the planet's limb across the lower view, or the belt's rocks for a station out in the belt
+    const body = st.body && BODY[st.body], cfg = st.body && BODY3D[st.body];
+    if (body && tex[st.body]) {
+      const R = w * 1.6, cx = w * 0.4, cy = h * 0.52 + R, T = tex[st.body], ts = T.width;
+      g.save(); g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.clip();
+      // the lit middle of the globe's picture, spread over the part of the limb in view
+      g.drawImage(T, ts * 0.28, ts * 0.3, ts * 0.44, ts * 0.22, 0, cy - R, w, h - (cy - R) + 4);
+      const ld = g.createRadialGradient(cx, cy, R * 0.985, cx, cy, R);
+      ld.addColorStop(0, 'rgba(0,0,0,0)'); ld.addColorStop(1, 'rgba(0,0,0,0.45)');
+      g.fillStyle = ld; g.fillRect(0, cy - R, w, h);
+      // light from the sun's side (upper right); in shadow only a lit rim at dawn or dusk, and city lights
+      const lg = g.createLinearGradient(cx + R * 0.35, cy - R, cx - R * 0.35, cy - R * 0.55);
+      if (night) { lg.addColorStop(0, 'rgba(0,0,0,0.9)'); lg.addColorStop(1, 'rgba(0,0,0,0.96)'); }
+      else if (low) { lg.addColorStop(0, 'rgba(0,0,0,0.15)'); lg.addColorStop(0.25, 'rgba(0,0,0,0.85)'); lg.addColorStop(1, 'rgba(0,0,0,0.96)'); }
+      else { lg.addColorStop(0, 'rgba(0,0,0,0)'); lg.addColorStop(1, 'rgba(0,0,0,0.6)'); }
+      g.fillStyle = lg; g.fillRect(cx - R, cy - R, R * 2, R);
+      if (night && cfg && cfg.emitRGB) {
+        g.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 160; i++) { const a = -Math.PI / 2 + (rnd() - 0.5) * 0.7, d = R * (0.985 - rnd() * 0.04); glow(g, cx + Math.cos(a) * d, cy + Math.sin(a) * d, 2 + rnd() * 3, cfg.emit, 0.5); }
+        g.globalCompositeOperation = 'source-over';
       }
+      g.restore();
+      const at = (cfg && cfg.atmo) || body.color;
+      g.globalCompositeOperation = 'lighter';
+      g.strokeStyle = rgba(at, night ? 0.12 : 0.55); g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, R + 1, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
+      g.strokeStyle = rgba(at, night ? 0.05 : 0.18); g.lineWidth = 12; g.beginPath(); g.arc(cx, cy, R + 5, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
+      if (low) glow(g, cx + R * Math.cos(-1.25), cy + R * Math.sin(-1.25), h * 0.35, '#ffb070', 0.35);
+      g.globalCompositeOperation = 'source-over';
+    } else if (!body && tex.rocks) {
+      for (let i = 0; i < 9; i++) {
+        const s = 8 + rnd() * 40, x = rnd() * w, y = h * (0.45 + rnd() * 0.5), fr = Math.floor(rnd() * ROCK_FR);
+        g.globalAlpha = 0.5 + 0.5 * (s / 48); g.drawImage(tex.rocks[i % ROCK_N], fr * ROCK_S, 0, ROCK_S, ROCK_S, x - s, y - s, s * 2, s * 2);
+      }
+      g.globalAlpha = 1;
+    }
+    // the sun
+    if (!night) {
+      g.globalCompositeOperation = 'lighter';
+      glow(g, sx, sy, h * (m.wx === 'flare' ? 1.4 : 0.9), sunC, 0.35); glow(g, sx, sy, h * 0.08, '#ffffff', 0.95);
+      g.save(); g.translate(sx, sy); g.scale(1, 0.03); glow(g, 0, 0, w * 0.9, sunC, 0.3); g.restore();
       g.globalCompositeOperation = 'source-over';
     }
-
-    // the port: shadows first, then the pad, the buildings behind it, the tower and the ship
-    const dome = (x, y, r) => {
-      groundShadow(g, x - r * 0.55, y + r * 0.05, r * 1.25, r * 0.32, 0.45);
-      const dg = g.createRadialGradient(x + r * 0.45, y - r * 0.55, r * 0.05, x + r * 0.1, y - r * 0.2, r * 1.15);
-      dg.addColorStop(0, '#f6f4ee'); dg.addColorStop(0.35, lit); dg.addColorStop(1, '#1a1c20');
-      g.fillStyle = dg; g.beginPath(); g.ellipse(x, y, r, r * 0.8, 0, Math.PI, TAU); g.closePath(); g.fill();
-      g.strokeStyle = 'rgba(0,0,0,0.25)'; g.lineWidth = 0.8;
-      for (const k of [0.35, 0.68]) { g.beginPath(); g.ellipse(x, y, r * k, r * 0.8, 0, Math.PI, TAU); g.stroke(); }
-      g.fillStyle = '#2a2c31'; g.fillRect(x - r, y - 1, r * 2, 3);
-      g.fillStyle = 'rgba(255,208,150,0.85)'; for (let i = 0; i < 5; i++) g.fillRect(x - r * 0.7 + i * r * 0.3, y - r * 0.13, r * 0.1, r * 0.07);
-    };
-    const hangar = (x, y, w, h) => {
-      groundShadow(g, x - w * 0.15, y + 2, w * 0.75, h * 0.35, 0.4);
-      const d = h * 0.35;
-      g.fillStyle = mixHex('#8a8e95', L.sun, 0.15); g.beginPath(); g.moveTo(x - w / 2, y - h); g.lineTo(x + w / 2, y - h); g.lineTo(x + w / 2 + d, y - h - d * 0.5); g.lineTo(x - w / 2 + d, y - h - d * 0.5); g.closePath(); g.fill();
-      g.fillStyle = '#3a3d43'; g.fillRect(x - w / 2, y - h, w, h);
-      g.fillStyle = lit; g.beginPath(); g.moveTo(x + w / 2, y - h); g.lineTo(x + w / 2 + d, y - h - d * 0.5); g.lineTo(x + w / 2 + d, y - d * 0.5); g.lineTo(x + w / 2, y); g.closePath(); g.fill();
-      g.fillStyle = 'rgba(255,208,150,0.8)'; g.fillRect(x - w * 0.42, y - h * 0.62, w * 0.84, h * 0.1);
-      g.fillStyle = '#1c1e22'; g.fillRect(x - w * 0.2, y - h * 0.45, w * 0.4, h * 0.45);
-      g.fillStyle = rgba(acc, 0.8); g.fillRect(x - w / 2, y - h, w, Math.max(1, h * 0.06));
-    };
-    hangar(px - rx * 1.55, py - ry * 0.25, rx * 0.62, rx * 0.26);
-    dome(px - rx * 1.1, py - ry * 0.9, rx * 0.26);
-    dome(px - rx * 1.85, py + ry * 0.2, rx * 0.34);
-    // the pad: a raised concrete disc with yellow markings and edge lights
-    groundShadow(g, px - rx * 0.1, py + ry * 0.35, rx * 1.15, ry * 1.25, 0.4);
-    g.fillStyle = '#26282c'; g.beginPath(); g.ellipse(px, py + ry * 0.14, rx, ry, 0, 0, TAU); g.fill();
-    const pg = g.createLinearGradient(px - rx, py, px + rx, py);
-    pg.addColorStop(0, '#45484e'); pg.addColorStop(0.6, mixHex('#7d8188', L.sun, 0.15)); pg.addColorStop(1, mixHex('#a4a8ae', L.sun, 0.2));
-    g.fillStyle = pg; g.beginPath(); g.ellipse(px, py, rx, ry, 0, 0, TAU); g.fill();
-    g.strokeStyle = 'rgba(232,196,110,0.55)'; g.lineWidth = 1.5;
-    g.beginPath(); g.ellipse(px, py, rx * 0.78, ry * 0.78, 0, 0, TAU); g.stroke();
-    g.strokeStyle = 'rgba(255,255,255,0.12)'; g.lineWidth = 1;
-    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI; g.beginPath(); g.moveTo(px + Math.cos(a) * rx * 0.95, py + Math.sin(a) * ry * 0.95); g.lineTo(px - Math.cos(a) * rx * 0.95, py - Math.sin(a) * ry * 0.95); g.stroke(); }
-    g.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 16; i++) {
-      const a = i / 16 * TAU, on = reduceMotion || (pt * 1.2 + i / 16) % 1 < 0.12;
-      glow(g, px + Math.cos(a) * rx * 0.97, py + Math.sin(a) * ry * 0.97, on ? 5 : 2.5, acc, on ? 0.9 : 0.4);
+    yield;
+    const metal = (lo, hi) => night ? ['#0e1013', '#1c1f24'] : [lo, hi];
+    // the habitat ring sweeping across the upper view, its spokes running up out of frame
+    const RX = w * 1.05, RY = h * 0.62, rcx = w * 0.6, rcy = -h * 0.28, band = h * 0.09;
+    const [m0, m1] = metal('#3a3d43', '#c8cbd0');
+    for (const a of [0.42, 0.62, 0.82].map(f => f * Math.PI)) {
+      const ex = rcx + Math.cos(a) * RX, ey = rcy + Math.sin(a) * RY;
+      g.strokeStyle = night ? '#16181c' : '#5a5e66'; g.lineWidth = 5; g.beginPath(); g.moveTo(ex, ey); g.lineTo(rcx + Math.cos(a) * RX * 0.3, rcy + Math.sin(a) * RY * 0.3); g.stroke();
     }
-    g.globalCompositeOperation = 'source-over';
-    // control tower: a lit cylinder with a glass cab and a beacon
-    const tx = px + rx * 1.3, th = vh * 0.24, tb = py - ry * 0.1, tw = 9;
-    groundShadow(g, tx - th * 0.45, tb + 2, th * 0.5, 4, 0.35);
-    const tg = g.createLinearGradient(tx - tw / 2, 0, tx + tw / 2, 0);
-    tg.addColorStop(0, '#202226'); tg.addColorStop(0.6, '#6c7077'); tg.addColorStop(1, lit);
-    g.fillStyle = tg; g.fillRect(tx - tw / 2, tb - th, tw, th);
-    const cg = g.createLinearGradient(tx - 14, 0, tx + 14, 0);
-    cg.addColorStop(0, '#1a1c20'); cg.addColorStop(1, lit);
-    g.fillStyle = cg; g.beginPath(); g.moveTo(tx - 14, tb - th); g.lineTo(tx + 14, tb - th); g.lineTo(tx + 10, tb - th - 13); g.lineTo(tx - 10, tb - th - 13); g.closePath(); g.fill();
-    const gl = g.createLinearGradient(0, tb - th - 10, 0, tb - th - 4);
-    gl.addColorStop(0, mixHex(L.sky[1], '#ffffff', 0.3)); gl.addColorStop(1, '#141a22');
-    g.fillStyle = gl; g.fillRect(tx - 11, tb - th - 10, 22, 5);
-    g.strokeStyle = '#2a2c31'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(tx, tb - th - 13); g.lineTo(tx, tb - th - 26); g.stroke();
+    const rg = g.createLinearGradient(0, rcy + RY - band, 0, rcy + RY + band);
+    rg.addColorStop(0, m1); rg.addColorStop(0.5, mixHex(m0, m1, 0.45)); rg.addColorStop(1, m0);
+    g.strokeStyle = rg; g.lineWidth = band; g.beginPath(); g.ellipse(rcx, rcy, RX, RY, 0, 0.05 * Math.PI, 0.95 * Math.PI); g.stroke();
+    g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 1;
+    for (let i = 0; i <= 40; i++) {
+      const a = (0.05 + 0.9 * i / 40) * Math.PI, c = Math.cos(a), s = Math.sin(a);
+      g.beginPath(); g.moveTo(rcx + c * (RX - band / 2), rcy + s * (RY - band / 2)); g.lineTo(rcx + c * (RX + band / 2), rcy + s * (RY + band / 2)); g.stroke();
+    }
+    for (let i = 0; i < 260; i++) {
+      const a = (0.06 + 0.88 * rnd()) * Math.PI, row = (rnd() - 0.5) * band * 0.6;
+      if (rnd() > (night ? 0.75 : 0.3)) continue;
+      g.fillStyle = rnd() < 0.75 ? rgba('#ffd9a0', night ? 0.95 : 0.6) : rgba('#cfe4ff', night ? 0.9 : 0.55);
+      g.fillRect(rcx + Math.cos(a) * (RX + row), rcy + Math.sin(a) * (RY + row), 1.6, 1.2);
+    }
+    yield;
+    // the spine on the left: stacked modules with windows and an antenna, solar wings off to the side
+    const spx = w * 0.17;
+    for (let side of [-1]) {
+      for (let i = 0; i < 3; i++) {
+        const yy = h * (0.12 + i * 0.13), pw = w * 0.4, ph = h * 0.06, x0 = spx + side * 14;
+        g.save(); g.translate(x0, yy); g.transform(1, 0.18, 0, 1, 0, 0);
+        const sp = g.createLinearGradient(-pw, 0, 0, 0); sp.addColorStop(0, night ? '#06080c' : '#0b1220'); sp.addColorStop(0.7, night ? '#0c1018' : mixHex('#1a2a40', sunC, 0.25)); sp.addColorStop(1, '#090f1a');
+        g.fillStyle = sp; g.fillRect(-pw, -ph / 2, pw, ph);
+        g.strokeStyle = 'rgba(160,180,200,0.18)'; g.lineWidth = 0.6;
+        for (let j = 1; j < 10; j++) { g.beginPath(); g.moveTo(-pw * j / 10, -ph / 2); g.lineTo(-pw * j / 10, ph / 2); g.stroke(); }
+        g.beginPath(); g.moveTo(-pw, 0); g.lineTo(0, 0); g.stroke();
+        g.restore();
+      }
+    }
+    let y = h * 0.02;
+    while (y < h * 1.02) {
+      const mw = 16 + rnd() * 26, mh = 14 + rnd() * 30;
+      const cg = g.createLinearGradient(spx - mw / 2, 0, spx + mw / 2, 0);
+      cg.addColorStop(0, night ? '#0b0c0f' : '#1a1c20'); cg.addColorStop(0.6, night ? '#191b20' : '#80848b'); cg.addColorStop(1, night ? '#24262b' : mixHex('#d4d6da', sunC, 0.2));
+      g.fillStyle = cg; g.fillRect(spx - mw / 2, y, mw, mh);
+      g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillRect(spx - mw / 2, y + mh - 1, mw, 1);
+      for (let r = y + 3; r < y + mh - 3; r += 4) for (let x = spx - mw / 2 + 2; x < spx + mw / 2 - 2; x += 3) if (rnd() < (night ? 0.4 : 0.12)) { g.fillStyle = rgba('#ffd9a0', night ? 0.9 : 0.55); g.fillRect(x, r, 1.4, 1.2); }
+      y += mh;
+      g.fillStyle = night ? '#121418' : '#4a4d53'; g.fillRect(spx - 4, y, 8, 5); y += 5;
+    }
+    beacons.push([spx, h * 0.02]);
+    yield;
+    // the docking pier from the right, with floodlight masts and two other ships at berth further along the ring
+    const bx = w * 0.62, by = h * 0.5;
+    const tg = g.createLinearGradient(0, by - 6, 0, by + 6); tg.addColorStop(0, night ? '#22252a' : '#b0b4ba'); tg.addColorStop(1, '#16181c');
+    g.fillStyle = tg; g.fillRect(bx + 26, by - 4, w - bx, 8);
+    g.strokeStyle = night ? 'rgba(60,64,70,0.8)' : 'rgba(40,42,46,0.8)'; g.lineWidth = 0.8;
+    for (let x = bx + 26; x < w; x += 8) { g.beginPath(); g.moveTo(x, by - 4); g.lineTo(x + 8, by + 4); g.stroke(); }
+    g.fillStyle = night ? '#1c1e22' : '#7c8087'; g.fillRect(bx + 18, by - 9, 10, 18);
+    for (const fx of [bx + 48, bx + 92]) { g.fillStyle = '#2a2c31'; g.fillRect(fx - 1, by - 22, 2, 18); beacons.push([fx, by - 23, 'flood']); }
+    const others = ['argosy', 'leviathan', 'mule'].filter(id => SH[id]);
+    const berths = [[w * 0.4, h * 0.3, 9, 2.6], [w * 0.86, h * 0.27, 12, 2.9]];
+    berths.forEach(([x, yy, s, a], i) => { const d = SH[others[i % others.length]]; if (d) drawShip(g, x, yy, a, d.shape, s, night ? '#3a3c42' : '#8a8d93', { model: d, light: night ? -2 : -0.9, accent: '#6a6e76', canopy: '#2a3040', pt: 0.4 }); beacons.push([x, yy - s, 'red']); });
+    return { cv, k, beacons, berth: [bx, by], night, low, sun: [sx, sy] };
+  }
+
+  // ---- drawing the port view every frame: the painted picture, then lights, traffic, the ship and the weather
+  let portPic = null;
+  function drawPortView(st, t, pt) {
+    const vp = $('dockViewport').getBoundingClientRect(), vh = vp.height || 260, top = vp.top - rect.top, g = ctx;
+    const m = portMood(st), key = [st.id, Math.round(W), Math.round(vh), m.key, st.site ? !!(SURF[st.body].giant && tex[SURF[st.body].giant]) : !!(st.body && tex[st.body]), !!tex.nebula].join('|');
+    if (!portPic || portPic.key !== key) {
+      const k = Math.min(DPR, 2);
+      portPic = { key, st, m, it: st.site ? buildCity(st, W, vh, m, k) : buildOrbital(st, W, vh, m, k), pic: portPic && portPic.st === st ? portPic.pic : null };
+      $('stMood').textContent = moodText(st, m);
+    }
+    if (portPic.it) {
+      const t0 = performance.now(); let r;
+      while (!(r = portPic.it.next()).done) if (performance.now() - t0 > 8) break;
+      if (r.done) { portPic.pic = r.value; portPic.it = null; }
+    }
+    g.fillStyle = '#020306'; g.fillRect(0, 0, W, H);
+    const P = portPic.pic;
+    if (!P) return;
+    g.save(); g.translate(0, top);
+    g.drawImage(P.cv, 0, 0, W, vh);
+    const night = m.time === 'night', drift = reduceMotion ? 0 : pt;
     g.globalCompositeOperation = 'lighter';
-    glow(g, tx, tb - th - 27, (pt * 1.1) % 1 < 0.12 || reduceMotion ? 9 : 3, '#ff4a3a', 0.9);
-    g.globalCompositeOperation = 'source-over';
-    // the ship, parked, with its shadow on the pad
-    const sd = ship(), ss = Math.min(30, 16 + sd.size * 0.4), lk = lookOpts(sd, save.look), shipY = py - ry * 0.15;
-    groundShadow(g, px - ss * 0.35, py + ry * 0.05, ss * 1.5, ss * 0.42, 0.5);
-    g.save(); g.translate(px, shipY); g.scale(1, 0.55);
-    drawShip(g, 0, 0, -0.5, sd.shape, ss, lk.base, { ...lk, pt, lights: true, light: Math.atan2(sunY - shipY, sunX - px), model: sd });
+    if (st.site) {
+      const S = P.S;
+      // warning lights on the tower tops, slow neon on some facades
+      for (const [x, y, r] of P.beacons) { if (r === 0 && !night) continue; const on = reduceMotion || (pt * 0.7 + x * 0.013) % 1 < 0.35; glow(g, x, y, r === 2 ? 6 : 3.5, '#ff3a2a', on ? (night ? 0.9 : 0.6) : 0.12); }
+      for (const [x, y, len, col, r] of P.neon) { const a = (night ? 0.75 : 0.3) * (r === 2 ? 1 : 0.7) * (0.85 + 0.15 * Math.sin(pt * 2 + x)); g.fillStyle = rgba(col, a); g.fillRect(x - 0.8, y, 1.6, len); glow(g, x, y + len / 2, len * 0.45, col, a * 0.25); }
+      // air traffic: lanes of small craft crossing between the towers
+      for (let l = 0; l < 4; l++) {
+        const ly = P.hz - vh * (0.08 + l * 0.08), dir = l % 2 ? 1 : -1, sp = 14 + l * 6;
+        for (let i = 0; i < 4; i++) {
+          const x = ((hash3(i, l, 7) * (W + 60) + dir * drift * sp) % (W + 60) + W + 60) % (W + 60) - 30, y = ly + Math.sin(drift * 0.5 + i) * 2;
+          glow(g, x, y, night ? 5 : 3, '#ffffff', night ? 0.8 : 0.5); glow(g, x - dir * 3, y, night ? 4 : 2, '#ff4a3a', night ? 0.7 : 0.35);
+        }
+      }
+      // searchlights sweeping the clouds at night
+      if (night && S.air) {
+        for (let i = 0; i < 2; i++) {
+          const bx = W * (0.15 + i * 0.5), a = -Math.PI / 2 + Math.sin(drift * 0.25 + i * 2) * 0.45, len = vh * 0.9;
+          const lg = g.createLinearGradient(bx, P.hz, bx + Math.cos(a) * len, P.hz + Math.sin(a) * len); lg.addColorStop(0, 'rgba(210,225,255,0.16)'); lg.addColorStop(1, 'rgba(210,225,255,0)');
+          g.fillStyle = lg; g.beginPath(); g.moveTo(bx, P.hz); g.lineTo(bx + Math.cos(a - 0.04) * len, P.hz + Math.sin(a - 0.04) * len); g.lineTo(bx + Math.cos(a + 0.04) * len, P.hz + Math.sin(a + 0.04) * len); g.closePath(); g.fill();
+        }
+      }
+      const [px, py, rx, ry] = P.pad, acc = STATION_ACCENT[st.id] || C.brass;
+      for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, on = reduceMotion || (pt * 1.2 + i / 14) % 1 < 0.12; glow(g, px + Math.cos(a) * rx * 0.97, py + Math.sin(a) * ry * 0.97, on ? 5 : 2.5, acc, on ? 0.9 : 0.4); }
+      g.globalCompositeOperation = 'source-over';
+      // the ship on the pad
+      const sd = ship(), ss = Math.min(26, 14 + sd.size * 0.35), lk = lookOpts(sd, save.look), shipY = py - ry * 0.15;
+      groundShadow(g, px - ss * 0.3, py + ry * 0.05, ss * 1.4, ss * 0.4, night ? 0.3 : 0.5);
+      g.save(); g.translate(px, shipY); g.scale(1, 0.55);
+      drawShip(g, 0, 0, -0.5, sd.shape, ss, lk.base, { ...lk, pt, lights: true, light: night ? -2.2 : -0.6, model: sd });
+      g.restore();
+      drawWeather(g, m, S, P, vh, pt);
+    } else {
+      for (const [x, y, kind] of P.beacons) {
+        if (kind === 'flood') { glow(g, x, y, P.night ? 10 : 6, '#fff4dc', P.night ? 0.8 : 0.5); continue; }
+        const on = reduceMotion || (pt * 0.8 + x * 0.01) % 1 < 0.15; glow(g, x, y, on ? 6 : 2.5, kind === 'red' ? '#ff4a3a' : st.id && (STATION_ACCENT[st.id] || C.ice), on ? 0.95 : 0.3);
+      }
+      // floodlight pools on the berthed ship at night
+      const [bx, by] = P.berth;
+      if (P.night) glow(g, bx, by, 60, '#fff0d8', 0.22);
+      g.globalCompositeOperation = 'source-over';
+      const sd = ship(), ss = Math.min(24, 13 + sd.size * 0.3), lk = lookOpts(sd, save.look);
+      drawShip(g, bx, by, Math.PI * 0.97, sd.shape, ss, lk.base, { ...lk, pt, lights: true, light: P.night ? Math.PI * 0.5 : -0.4, model: sd });
+      // shuttles coming and going along the ring
+      for (let i = 0; i < 3; i++) {
+        const u = ((drift * (0.03 + i * 0.012) + hash3(i, 3, 3)) % 1), x = -20 + u * (W + 40), y = vh * (0.36 + i * 0.07) + Math.sin(u * 6 + i) * 6, a = i % 2 ? Math.PI : 0;
+        drawShip(g, i % 2 ? W - x : x, y, a, SH.courier ? SH.courier.shape : PIRATE_SHAPE, 4 + i, '#8a8d93', { model: SH.courier, thrust: 0.6, pt, lights: true, light: -0.5 });
+      }
+      drawSpaceWeather(g, m, P, vh, pt);
+    }
     g.restore();
+  }
+  // rain, thunderstorms, fog, snow, dust and ash at the landing ports
+  function drawWeather(g, m, S, P, vh, pt) {
+    const t = reduceMotion ? 0 : pt;
+    if (m.wx === 'rain' || m.wx === 'storm') {
+      const n = m.wx === 'storm' ? 170 : 110;
+      g.strokeStyle = S.night ? 'rgba(180,195,220,0.28)' : 'rgba(215,225,240,0.32)'; g.lineWidth = 0.8; g.beginPath();
+      for (let i = 0; i < n; i++) {
+        const sp = 0.9 + hash3(i, 1, 1) * 0.6, y = ((hash3(i, 2, 2) + t * sp * 1.3) % 1) * (vh + 20) - 10, x = ((hash3(i, 3, 3) * W + y * 0.18) % W);
+        g.moveTo(x, y); g.lineTo(x - 2.4, y + 11);
+      }
+      g.stroke();
+      if (m.wx === 'storm') {
+        const cyc = t % 7.3, f = cyc < 0.12 ? 1 - cyc / 0.12 : cyc > 0.25 && cyc < 0.33 ? 0.6 * (1 - (cyc - 0.25) / 0.08) : 0;
+        if (f > 0) { g.fillStyle = rgba('#e8eeff', 0.35 * f); g.fillRect(0, 0, W, vh); }
+      }
+    } else if (m.wx === 'snow' || m.wx === 'ash') {
+      const ash = m.wx === 'ash';
+      for (let i = 0; i < 90; i++) {
+        const sp = 0.25 + hash3(i, 4, 1) * 0.35, y = ((hash3(i, 5, 2) + t * sp * 0.12) % 1) * vh, x = ((hash3(i, 6, 3) * W + Math.sin(t * 0.8 + i) * 8) % W + W) % W, s = 0.8 + hash3(i, 7, 4) * 1.6;
+        g.fillStyle = ash ? (i % 7 ? 'rgba(40,34,30,0.7)' : 'rgba(255,140,60,0.8)') : 'rgba(240,246,255,0.75)'; g.fillRect(x, y, s, s);
+      }
+    } else if (m.wx === 'fog' || m.wx === 'dust' || m.wx === 'smog') {
+      const col = m.wx === 'dust' ? '#b08a60' : m.wx === 'smog' ? '#6a5040' : S.night ? '#3a4050' : '#d8dde4';
+      for (let i = 0; i < 3; i++) {
+        const y = vh * (0.42 + i * 0.12), off = ((t * (6 + i * 4)) % W);
+        const fg = g.createLinearGradient(0, y - vh * 0.1, 0, y + vh * 0.1); fg.addColorStop(0, rgba(col, 0)); fg.addColorStop(0.5, rgba(col, 0.22 + i * 0.05)); fg.addColorStop(1, rgba(col, 0));
+        g.fillStyle = fg; g.fillRect(0, y - vh * 0.1, W, vh * 0.2);
+        if (m.wx === 'dust') { g.strokeStyle = rgba('#d0a878', 0.25); g.lineWidth = 0.7; g.beginPath(); for (let j = 0; j < 30; j++) { const x = ((hash3(j, i, 9) * W - off * 3) % W + W) % W, yy = y + (hash3(j, i, 8) - 0.5) * vh * 0.25; g.moveTo(x, yy); g.lineTo(x + 14, yy); } g.stroke(); }
+      }
+    }
+  }
+  // auroras on the planet's limb, meteor showers and solar storms at the orbital stations
+  function drawSpaceWeather(g, m, P, vh, pt) {
+    const t = reduceMotion ? 0 : pt;
+    g.globalCompositeOperation = 'lighter';
+    if (m.wx === 'aurora') {
+      for (let i = 0; i < 120; i++) {
+        const x = W * i / 120, a = (0.5 + 0.5 * Math.sin(t * 0.7 + i * 0.35)) * (0.5 + 0.5 * Math.sin(i * 0.13 + t * 0.2));
+        const base = vh * 0.52 + (x - W * 0.4) * (x - W * 0.4) / (W * 3.2) - 2, hgt = vh * (0.12 + 0.1 * Math.sin(i * 0.5 + t * 0.3));
+        const ag = g.createLinearGradient(0, base, 0, base - hgt); ag.addColorStop(0, rgba('#5aff9a', 0.16 * a)); ag.addColorStop(0.6, rgba('#7a5aff', 0.08 * a)); ag.addColorStop(1, 'rgba(120,90,255,0)');
+        g.fillStyle = ag; g.fillRect(x - W / 120, base - hgt, W / 40, hgt);
+      }
+    } else if (m.wx === 'meteors') {
+      for (let i = 0; i < 4; i++) {
+        const cyc = (t * 0.45 + hash3(i, 9, 9)) % 1; if (cyc > 0.25) continue;
+        const k = cyc / 0.25, x0 = hash3(i, Math.floor(t * 0.45), 2) * W, y0 = vh * (0.5 + hash3(i, 1, 3) * 0.2), x = x0 - k * 80, y = y0 + k * 30;
+        const mg = g.createLinearGradient(x, y, x + 40, y - 15); mg.addColorStop(0, 'rgba(255,240,210,0.9)'); mg.addColorStop(1, 'rgba(255,200,150,0)');
+        g.strokeStyle = mg; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 40, y - 15); g.stroke();
+      }
+    } else if (m.wx === 'flare') {
+      const [sx, sy] = P.sun, f = 0.6 + 0.4 * Math.sin(t * 1.7) * Math.sin(t * 0.6);
+      glow(g, sx, sy, vh * 1.6, '#fff0d0', 0.18 * f);
+      g.strokeStyle = 'rgba(255,230,200,0.18)'; g.lineWidth = 0.8; g.beginPath();
+      for (let i = 0; i < 40; i++) { const u = (hash3(i, 2, 5) + t * 0.3) % 1, x = sx - u * W * 1.1, y = sy + u * vh * 0.9 + (hash3(i, 3, 5) - 0.5) * vh * 0.6; g.moveTo(x, y); g.lineTo(x + 10, y - 8); }
+      g.stroke();
+    }
+    // a little drifting debris, always
+    g.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < 12; i++) { const x = ((hash3(i, 4, 4) * W + t * (3 + i)) % W), y = hash3(i, 5, 4) * vh; g.fillStyle = 'rgba(200,200,200,0.35)'; g.fillRect(x, y, 1, 1); }
   }
 
   // ---- hyperspace: streaks of light rushing past along the line of flight, a blue rim, a flash on entry
@@ -3571,7 +3768,7 @@ h1 {
     }
     if (pt % 4 < 0.05) freeIdleBodies(pt);
     if (!F && ST[save.at].sys !== curSys) enterSystem(ST[save.at].sys);
-    if (!F && ST[save.at].site) { ctx.setTransform(DPR, 0, 0, DPR, 0, 0); drawSurface(ST[save.at], t, pt); return; }
+    if (!F) { ctx.setTransform(DPR, 0, 0, DPR, 0, 0); drawPortView(ST[save.at], t, pt); return; }
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 
     // camera: follows the ship in flight, frames the station above the docked sheet
@@ -4100,6 +4297,7 @@ h1 {
     if (mode !== 'docked') return;
     const st = ST[save.at], s = ship();
     $('stEyebrow').textContent = (st.site ? `Landed · on ${BODY[st.body].name}` : st.body ? `Docked · orbiting ${BODY[st.body].name}` : 'Docked · asteroid belt') + ` · ${SY[st.sys].name}`;
+    $('stMood').textContent = moodText(st, portMood(st));
     $('stName').textContent = st.name;
     $('sCredits').textContent = fmt(save.credits);
     $('sHold').textContent = `${holdUsed()}/${s.cargo}`;

@@ -48,10 +48,13 @@ Then open http://127.0.0.1:5175. Locally the game saves to the browser's localSt
   - Weapons fire short white-hot bolts. Explosions are a flash, a brief fireball, and a lit cloud of debris and embers.
   - The sky (`buildSky()`) is one tileable picture: a winding galactic band with dust lanes and thousands of faint stars coloured by temperature. Steady foreground stars sit over it, and the star adds a camera bloom (`drawBloom()`) when it is near the view.
   - The HUD uses a muted, near-black palette with thin rules and no glows.
-  - Landed ports (`drawSurface()`) show a lit landscape.
-    - The land is a picture built once per port and screen size, a few rows per frame (`buildLand()`): three ranges lit by the sun from the right, with rock texture, fading into the haze with distance. Ocean worlds show open water with the sun's glitter, and lava worlds show glowing cracks.
-    - The sky is brighter round the sun, and lit clouds (`buildClouds()`) drift across it. Airless moons get a black, starry sky.
-    - The port's buildings, pad, tower and parked ship are lit from the sun and cast soft shadows.
+  - The picture above the docked sheet (`drawPortView()`) is a painted scene, built once per port, screen size, time of day and weather, a few steps per frame.
+    - Landing ports (`buildCity()`) show a skyscraper city under the planet's sky, with the ship on a raised pad. The city has three ranks of towers fading into the haze, low-rise blocks, lit windows, warning lights and neon. Air traffic crosses it, and searchlights sweep at night.
+    - Orbital stations (`buildOrbital()`) show the station's habitat ring, spine, solar wings and docking pier over the planet's limb, with other ships at berth and shuttles passing. Belt stations show rocks instead of a planet.
+    - `portMood()` sets the time of day and the weather from the wall clock, offset per port. A day lasts 48 minutes and the weather turns every 12.
+      - Planets draw their weather from `SURF_WX`: rain, thunderstorms, fog, overcast, ice flurries, dust storms, ash fall or volcanic haze.
+      - Stations draw from `ORBIT_WX`: aurora, meteor showers or solar storms. At night a station is in the planet's shadow, and the planet shows city lights.
+    - A chip at the top of the view names the time and weather.
   - If frames run slow, planet resolution steps down on its own.
 - **Deep systems:** Halcyon, Ashfall, Thalassa, Gloam, Nadir and Verge (`deep` 1 to 3 in `SYSTEMS`).
   - Each lies beyond a rift at the edge of the system in its `from` field. Rifts are gates with `rift: true` and no toll.
