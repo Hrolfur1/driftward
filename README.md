@@ -50,7 +50,9 @@ Then open http://127.0.0.1:5175. Locally the game saves to the browser's localSt
   - The HUD uses a muted, near-black palette with thin rules and no glows.
   - The picture above the docked sheet (`drawPortView()`) is a painted scene, built once per port, screen size, time of day and weather, a few steps per frame.
     - Landing ports (`buildCity()`) show a skyscraper city under the planet's sky, with the ship on a raised pad. The city has three ranks of towers fading into the haze, low-rise blocks, lit windows, warning lights and neon. Air traffic crosses it, and searchlights sweep at night.
-    - Orbital stations (`buildOrbital()`) show the station's habitat ring, spine, solar wings and docking pier over the planet's limb, with other ships at berth and shuttles passing. Belt stations show rocks instead of a planet.
+    - Orbital stations (`buildOrbital()`) show the station over the planet's limb, with your ship at its docking pier, other ships at berth and shuttles passing. Belt stations show rocks instead of a planet.
+      - Each station has its own layout (`STATION_LAYOUT`, drawn by `LAYOUTS`): a great ring and spine, a wheel seen at an angle, a spire of stacked decks on a tether, an industrial yard with a glowing smelter, a captured asteroid being mined, or a frontier cluster of mismatched modules.
+      - About half the stations are mirrored, so their sun and pier sit on the left.
     - `portMood()` sets the time of day and the weather from the wall clock, offset per port. A day lasts 48 minutes and the weather turns every 12.
       - Planets draw their weather from `SURF_WX`: rain, thunderstorms, fog, overcast, ice flurries, dust storms, ash fall or volcanic haze.
       - Stations draw from `ORBIT_WX`: aurora, meteor showers or solar storms. At night a station is in the planet's shadow, and the planet shows city lights.

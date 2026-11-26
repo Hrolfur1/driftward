@@ -3424,10 +3424,213 @@ h1 {
   }
 
   // ---- the orbital view: the planet below, the station's ring and spine, docking pier, other ships at berth
+  // ---- station layouts for the orbital view: each draws the station's own structure, lit from the sun on the right
+  //      (the whole picture is mirrored for some stations). S carries the canvas, size, random source and lighting.
+  const STATION_LAYOUT = { meridian: 'ring', mereport: 'ring', ring: 'wheel', hold: 'wheel', pearlgate: 'wheel', skimmer: 'spire', vhigh: 'spire', lastlight: 'spire',
+    foundry: 'industrial', kiln: 'industrial', deep: 'industrial', cinderhold: 'industrial', shoal: 'mining', rubble: 'mining',
+    scrap: 'frontier', outpost: 'frontier', blackdock: 'frontier', gloamhaven: 'frontier', vergepost: 'frontier' };
+  // a lit cylinder standing up, or lying along the view, and a sphere
+  function cylV(S, x, y0, y1, r) {
+    const { g, night, sunC } = S, cg = g.createLinearGradient(x - r, 0, x + r, 0);
+    cg.addColorStop(0, night ? '#08090b' : '#16181c'); cg.addColorStop(0.62, night ? '#15171b' : '#7c8087'); cg.addColorStop(1, night ? '#202227' : mixHex('#d6d8dc', sunC, 0.2));
+    g.fillStyle = cg; g.fillRect(x - r, y0, r * 2, y1 - y0);
+  }
+  function cylH(S, x0, x1, y, r) {
+    const { g, night, sunC } = S, cg = g.createLinearGradient(0, y - r, 0, y + r);
+    cg.addColorStop(0, night ? '#202227' : mixHex('#d6d8dc', sunC, 0.2)); cg.addColorStop(0.45, night ? '#15171b' : '#80848b'); cg.addColorStop(1, night ? '#08090b' : '#1a1c20');
+    g.fillStyle = cg; g.beginPath(); g.moveTo(x0 + r, y - r); g.lineTo(x1 - r, y - r); g.arc(x1 - r, y, r, -Math.PI / 2, Math.PI / 2); g.lineTo(x0 + r, y + r); g.arc(x0 + r, y, r, Math.PI / 2, Math.PI * 1.5); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(0,0,0,0.3)'; for (let x = x0 + r * 2; x < x1 - r; x += r * 2.2) g.fillRect(x, y - r, 0.8, r * 2);
+  }
+  function sphere(S, x, y, r) {
+    const { g, night, sunC } = S, sg = g.createRadialGradient(x + r * 0.4, y - r * 0.4, r * 0.05, x, y, r);
+    sg.addColorStop(0, night ? '#2a2c31' : mixHex('#f2f2f0', sunC, 0.15)); sg.addColorStop(0.5, night ? '#15171b' : '#80848b'); sg.addColorStop(1, '#0b0c0f');
+    g.fillStyle = sg; circle(g, x, y, r);
+  }
+  function winDots(S, x0, y0, w, h, p) {
+    const { g, night, rnd } = S;
+    for (let y = y0 + 2; y < y0 + h - 2; y += 3.5) for (let x = x0 + 2; x < x0 + w - 2; x += 3) if (rnd() < (night ? p * 2.5 : p)) { g.fillStyle = rgba(rnd() < 0.8 ? '#ffd9a0' : '#cfe4ff', night ? 0.9 : 0.55); g.fillRect(x, y, 1.4, 1.1); }
+  }
+  // a lattice girder between two points
+  function truss(S, x0, y0, x1, y1, th) {
+    const { g, night } = S, len = Math.hypot(x1 - x0, y1 - y0), a = Math.atan2(y1 - y0, x1 - x0);
+    g.save(); g.translate(x0, y0); g.rotate(a);
+    g.strokeStyle = night ? '#1c1e22' : '#8a8e95'; g.lineWidth = 1.2;
+    g.beginPath(); g.moveTo(0, -th / 2); g.lineTo(len, -th / 2); g.moveTo(0, th / 2); g.lineTo(len, th / 2); g.stroke();
+    g.strokeStyle = night ? '#141518' : '#5a5e66'; g.lineWidth = 0.8; g.beginPath();
+    for (let x = 0; x < len; x += th) { g.moveTo(x, -th / 2); g.lineTo(x + th, th / 2); g.moveTo(x + th, -th / 2); g.lineTo(x, th / 2); }
+    g.stroke(); g.restore();
+  }
+  function solarWing(S, x, y, len, wid, skew) {
+    const { g, night, sunC } = S;
+    g.save(); g.translate(x, y); g.transform(1, skew, 0, 1, 0, 0);
+    const sp = g.createLinearGradient(-len, 0, 0, 0); sp.addColorStop(0, night ? '#06080c' : '#0b1220'); sp.addColorStop(0.7, night ? '#0c1018' : mixHex('#1a2a40', sunC, 0.25)); sp.addColorStop(1, '#090f1a');
+    g.fillStyle = sp; g.fillRect(-len, -wid / 2, len, wid);
+    g.strokeStyle = 'rgba(160,180,200,0.18)'; g.lineWidth = 0.6;
+    for (let j = 1; j < 10; j++) { g.beginPath(); g.moveTo(-len * j / 10, -wid / 2); g.lineTo(-len * j / 10, wid / 2); g.stroke(); }
+    g.beginPath(); g.moveTo(-len, 0); g.lineTo(0, 0); g.stroke();
+    g.restore();
+  }
+  const LAYOUTS = {
+    // a vast habitat ring sweeping across the top, a spine of modules and solar wings on the left
+    *ring(S) {
+      const { g, w, h, rnd, night } = S;
+      const RX = w * 1.05, RY = h * 0.62, rcx = w * 0.6, rcy = -h * 0.28, band = h * 0.09;
+      const m0 = night ? '#0e1013' : '#3a3d43', m1 = night ? '#1c1f24' : '#c8cbd0';
+      for (const a of [0.42, 0.62, 0.82].map(f => f * Math.PI)) {
+        g.strokeStyle = night ? '#16181c' : '#5a5e66'; g.lineWidth = 5; g.beginPath(); g.moveTo(rcx + Math.cos(a) * RX, rcy + Math.sin(a) * RY); g.lineTo(rcx + Math.cos(a) * RX * 0.3, rcy + Math.sin(a) * RY * 0.3); g.stroke();
+      }
+      const rg = g.createLinearGradient(0, rcy + RY - band, 0, rcy + RY + band);
+      rg.addColorStop(0, m1); rg.addColorStop(0.5, mixHex(m0, m1, 0.45)); rg.addColorStop(1, m0);
+      g.strokeStyle = rg; g.lineWidth = band; g.beginPath(); g.ellipse(rcx, rcy, RX, RY, 0, 0.05 * Math.PI, 0.95 * Math.PI); g.stroke();
+      g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 1;
+      for (let i = 0; i <= 40; i++) { const a = (0.05 + 0.9 * i / 40) * Math.PI, c = Math.cos(a), s = Math.sin(a); g.beginPath(); g.moveTo(rcx + c * (RX - band / 2), rcy + s * (RY - band / 2)); g.lineTo(rcx + c * (RX + band / 2), rcy + s * (RY + band / 2)); g.stroke(); }
+      for (let i = 0; i < 260; i++) {
+        const a = (0.06 + 0.88 * rnd()) * Math.PI, row = (rnd() - 0.5) * band * 0.6;
+        if (rnd() > (night ? 0.75 : 0.3)) continue;
+        g.fillStyle = rnd() < 0.75 ? rgba('#ffd9a0', night ? 0.95 : 0.6) : rgba('#cfe4ff', night ? 0.9 : 0.55);
+        g.fillRect(rcx + Math.cos(a) * (RX + row), rcy + Math.sin(a) * (RY + row), 1.6, 1.2);
+      }
+      yield;
+      const spx = w * 0.17;
+      for (let i = 0; i < 3; i++) solarWing(S, spx - 14, h * (0.12 + i * 0.13), w * 0.4, h * 0.06, 0.18);
+      let y = h * 0.02;
+      while (y < h * 1.02) {
+        const mw = 16 + rnd() * 26, mh = 14 + rnd() * 30;
+        cylV(S, spx, y, y + mh, mw / 2); g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillRect(spx - mw / 2, y + mh - 1, mw, 1);
+        winDots(S, spx - mw / 2, y, mw, mh, 0.14);
+        y += mh; g.fillStyle = night ? '#121418' : '#4a4d53'; g.fillRect(spx - 4, y, 8, 5); y += 5;
+      }
+      S.beacons.push([spx, h * 0.02]);
+      S.berths = [[w * 0.4, h * 0.3, 9, 2.6], [w * 0.86, h * 0.27, 12, 2.9]];
+    },
+    // a spinning wheel seen at an angle: the far half, spokes and hub, then the near half
+    *wheel(S) {
+      const { g, w, h, rnd, night } = S, cx = w * 0.32, cy = h * 0.27, rx = w * 0.34, ry = h * 0.15, band = h * 0.075;
+      const m0 = night ? '#0e1013' : '#33363c', m1 = night ? '#1c1f24' : '#cfd2d6';
+      g.save(); g.translate(cx, cy); g.rotate(-0.16);
+      const half = front => {
+        const bg = g.createLinearGradient(0, -ry - band, 0, ry + band); bg.addColorStop(0, m1); bg.addColorStop(0.5, mixHex(m0, m1, 0.5)); bg.addColorStop(1, m0);
+        g.strokeStyle = bg; g.lineWidth = band; g.beginPath(); g.ellipse(0, 0, rx, ry, 0, front ? 0 : Math.PI, front ? Math.PI : TAU); g.stroke();
+        g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 0.8;
+        for (let i = 0; i < 24; i++) { const a = (front ? 0 : Math.PI) + Math.PI * (i + 0.5) / 24; g.beginPath(); g.moveTo(Math.cos(a) * (rx - band / 2), Math.sin(a) * (ry - band / 2)); g.lineTo(Math.cos(a) * (rx + band / 2), Math.sin(a) * (ry + band / 2)); g.stroke(); }
+        for (let i = 0; i < 140; i++) {
+          const a = (front ? 0 : Math.PI) + Math.PI * rnd(), row = (rnd() - 0.5) * band * 0.55;
+          if (rnd() > (night ? 0.7 : 0.25)) continue;
+          g.fillStyle = rgba(rnd() < 0.8 ? '#ffd9a0' : '#cfe4ff', night ? 0.95 : 0.6); g.fillRect(Math.cos(a) * (rx + row), Math.sin(a) * (ry + row * 0.5), 1.5, 1.1);
+        }
+      };
+      half(false);
+      g.strokeStyle = night ? '#16181c' : '#6a6e76'; g.lineWidth = 4;
+      for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + 0.4; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * rx * 0.94, Math.sin(a) * ry * 0.94); g.stroke(); }
+      g.restore();
+      cylV(S, cx, cy - h * 0.3, cy + h * 0.22, 5);
+      sphere(S, cx, cy, h * 0.07);
+      g.save(); g.translate(cx, cy); g.rotate(-0.16); half(true); g.restore();
+      for (let i = 0; i < 2; i++) solarWing(S, cx - 6, cy + h * (0.16 + i * 0.07), w * 0.26, h * 0.045, 0.1);
+      S.beacons.push([cx, cy - h * 0.3], [cx + Math.cos(-0.16) * rx, cy + Math.sin(-0.16) * rx]);
+      S.berths = [[w * 0.52, h * 0.16, 8, 2.8], [w * 0.88, h * 0.32, 11, 3.0]];
+      yield;
+    },
+    // a needle of a station: stacked decks on a shaft, with a tether running down to the planet
+    *spire(S) {
+      const { g, w, h, rnd, night, sunC } = S, x = w * 0.3;
+      g.strokeStyle = night ? 'rgba(90,94,102,0.5)' : 'rgba(170,175,182,0.7)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke();
+      cylV(S, x, -4, h * 0.78, 6);
+      for (let i = 0; i < 3; i++) {
+        const y = h * (0.1 + i * 0.22), rx = w * (0.17 - i * 0.025 + rnd() * 0.03), ry = rx * 0.22, th = 5 + i;
+        g.fillStyle = night ? '#0b0c0f' : '#2a2c31'; g.beginPath(); g.ellipse(x, y + th, rx, ry, 0, 0, TAU); g.fill();
+        g.fillRect(x - rx, y, rx * 2, th);
+        const dg = g.createLinearGradient(x - rx, 0, x + rx, 0); dg.addColorStop(0, night ? '#101215' : '#4a4d53'); dg.addColorStop(0.7, night ? '#1c1f24' : '#b8bbc0'); dg.addColorStop(1, night ? '#26282d' : mixHex('#eceef0', sunC, 0.2));
+        g.fillStyle = dg; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill();
+        for (let a = 0.08; a < Math.PI - 0.08; a += 0.09) if (rnd() < (night ? 0.8 : 0.35)) { g.fillStyle = rgba('#ffd9a0', night ? 0.95 : 0.6); g.fillRect(x + Math.cos(a) * rx * 0.98 - 0.7, y + Math.sin(a) * ry + th * 0.4, 1.4, 1.4); }
+        S.beacons.push([x - rx, y + th / 2], [x + rx, y + th / 2]);
+        if (i === 1) { truss(S, x - rx, y + 2, x - rx - w * 0.12, y + 2, 5); }
+        if (i % 2 === 0) yield;
+      }
+      g.strokeStyle = night ? '#1c1e22' : '#8a8e95'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, -4); g.lineTo(x, -h); g.stroke();
+      S.berths = [[x - w * 0.18, h * 0.35, 8, 0.2], [w * 0.86, h * 0.28, 12, 2.9]];
+    },
+    // a working yard: girders, tanks, a smelter glowing at its vents, a crane and radiators shedding heat
+    *industrial(S) {
+      const { g, w, h, rnd, night } = S;
+      truss(S, -10, h * 0.2, w * 0.72, h * 0.2, 10);
+      truss(S, w * 0.14, -10, w * 0.14, h * 0.8, 10);
+      truss(S, w * 0.45, h * 0.2, w * 0.45, h * 0.38, 8);
+      for (let i = 0; i < 3; i++) { const y = h * (0.28 + i * 0.075), x0 = w * (0.18 + rnd() * 0.06); cylH(S, x0, x0 + w * (0.14 + rnd() * 0.12), y, h * 0.026); }
+      sphere(S, w * 0.14, h * 0.5, h * 0.06); sphere(S, w * 0.14, h * 0.66, h * 0.045);
+      yield;
+      // the smelter: a dark block with hot vents
+      const bx = w * 0.27, by = h * 0.08, bw = w * 0.2, bh = h * 0.1;
+      g.fillStyle = night ? '#0b0c0f' : '#3a3d43'; g.fillRect(bx, by, bw, bh);
+      g.fillStyle = night ? '#16181c' : '#7c8087'; g.fillRect(bx + bw * 0.7, by, bw * 0.3, bh);
+      g.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 4; i++) { const vx = bx + bw * (0.12 + i * 0.16); g.fillStyle = 'rgba(255,120,40,0.85)'; g.fillRect(vx, by + bh * 0.6, bw * 0.08, bh * 0.25); glow(g, vx + bw * 0.04, by + bh * 0.7, bh * 0.7, '#ff7a2a', 0.5); }
+      g.globalCompositeOperation = 'source-over';
+      // radiators
+      for (let i = 0; i < 2; i++) {
+        const rx0 = w * (0.52 + i * 0.09), ry0 = h * 0.02;
+        g.fillStyle = night ? '#121316' : '#2a2c31'; g.fillRect(rx0, ry0, w * 0.06, h * 0.15);
+        g.fillStyle = 'rgba(255,110,60,0.25)'; for (let y = ry0 + 2; y < ry0 + h * 0.15; y += 3) g.fillRect(rx0, y, w * 0.06, 1);
+      }
+      // a crane reaching out with a load
+      g.strokeStyle = night ? '#1c1e22' : '#b0a070'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(w * 0.45, h * 0.2); g.lineTo(w * 0.6, h * 0.06); g.stroke();
+      g.lineWidth = 0.8; g.beginPath(); g.moveTo(w * 0.6, h * 0.06); g.lineTo(w * 0.6, h * 0.16); g.stroke();
+      g.fillStyle = night ? '#1a1c20' : '#8a6a4a'; g.fillRect(w * 0.6 - 6, h * 0.16, 12, 7);
+      S.beacons.push([w * 0.14, -2], [w * 0.6, h * 0.06], [w * 0.72, h * 0.2]);
+      S.berths = [[w * 0.32, h * 0.42, 9, 0.1], [w * 0.86, h * 0.3, 12, 2.9]];
+    },
+    // a captured asteroid in a cradle of girders, drill rigs on its face, a conveyor carrying ore to the pier
+    *mining(S) {
+      const { g, w, h, rnd, night } = S, cx = w * 0.28, cy = h * 0.3, r = h * 0.16;
+      for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + 0.5; truss(S, cx + Math.cos(a) * r * 1.5, cy + Math.sin(a) * r * 1.2, cx + Math.cos(a) * r * 0.7, cy + Math.sin(a) * r * 0.6, 6); }
+      g.strokeStyle = night ? '#1c1e22' : '#7a7e85'; g.lineWidth = 3; g.beginPath(); g.ellipse(cx, cy, r * 1.5, r * 1.2, 0, 0, TAU); g.stroke();
+      if (tex.rocks) g.drawImage(tex.rocks[2], 7 * ROCK_S, 0, ROCK_S, ROCK_S, cx - r * 1.25, cy - r * 1.25, r * 2.5, r * 2.5);
+      else { sphere(S, cx, cy, r); }
+      if (night) { g.fillStyle = 'rgba(0,0,0,0.6)'; circle(g, cx, cy, r * 1.05); }
+      yield;
+      for (let i = 0; i < 4; i++) {
+        const a = -0.9 + i * 0.5 + rnd() * 0.2, x = cx + Math.cos(a) * r * 0.8, y = cy + Math.sin(a) * r * 0.7;
+        g.fillStyle = night ? '#1a1c20' : '#b0a070'; g.fillRect(x - 5, y - 4, 10, 8); S.beacons.push([x, y - 5, 'flood']);
+      }
+      truss(S, cx + r, cy + r * 0.3, w * 0.62, h * 0.47, 7);
+      for (let i = 0; i < 6; i++) { const x = w * (0.08 + i * 0.05), y = h * 0.62; g.fillStyle = ['#8a6a4a', '#55687c', '#7c7a52'][i % 3]; g.fillRect(x, y - (i % 2) * 7, 14, 6); }
+      S.berths = [[w * 0.52, h * 0.22, 9, 2.6], [w * 0.88, h * 0.3, 11, 3.0]];
+    },
+    // a frontier dock: mismatched modules bolted together, inflatable domes, dishes, scaffolding and too many lights
+    *frontier(S) {
+      const { g, w, h, rnd, night } = S, cx = w * 0.27, cy = h * 0.3, mods = [];
+      for (let i = 0; i < 13; i++) mods.push([cx + (rnd() - 0.5) * w * 0.46, cy + (rnd() - 0.5) * h * 0.46, rnd()]);
+      g.strokeStyle = night ? '#16181c' : '#5a5e66'; g.lineWidth = 3;
+      for (const [x, y] of mods) { g.beginPath(); g.moveTo(cx, cy); g.lineTo(x, y); g.stroke(); }
+      for (const [x, y, kind] of mods) {
+        const s = 8 + rnd() * 16;
+        if (kind < 0.3) { cylH(S, x - s * 1.4, x + s * 1.4, y, s * 0.45); }
+        else if (kind < 0.55) { cylV(S, x, y - s, y + s, s * 0.45); winDots(S, x - s * 0.45, y - s, s * 0.9, s * 2, 0.12); }
+        else if (kind < 0.75) { sphere(S, x, y, s * 0.6); }
+        else if (kind < 0.88) { g.fillStyle = night ? '#121316' : '#6a6458'; g.fillRect(x - s * 0.7, y - s * 0.5, s * 1.4, s); winDots(S, x - s * 0.7, y - s * 0.5, s * 1.4, s, 0.1); g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x - s * 0.7, y + s * 0.2, s * 0.6, s * 0.3); }
+        else {
+          // a dish on a mast
+          g.strokeStyle = night ? '#1c1e22' : '#8a8e95'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + s * 0.3, y - s); g.stroke();
+          const dg = g.createLinearGradient(x, y - s * 1.5, x + s, y - s * 0.6); dg.addColorStop(0, night ? '#1c1e22' : '#e8eaec'); dg.addColorStop(1, '#2a2c31');
+          g.fillStyle = dg; g.beginPath(); g.ellipse(x + s * 0.3, y - s, s * 0.7, s * 0.3, -0.6, 0, TAU); g.fill();
+        }
+        if (rnd() < 0.5) S.beacons.push([x, y - 6, rnd() < 0.5 ? 'red' : undefined]);
+      }
+      sphere(S, cx, cy, h * 0.05);
+      yield;
+      for (let i = 0; i < 3; i++) { const y = h * (0.06 + i * 0.05); g.strokeStyle = night ? 'rgba(60,62,66,0.6)' : 'rgba(150,140,110,0.6)'; g.lineWidth = 0.7; g.beginPath(); g.moveTo(cx - w * 0.2, y); g.lineTo(cx + w * 0.2, y + 4); g.stroke(); }
+      solarWing(S, cx - w * 0.12, cy + h * 0.3, w * 0.2, h * 0.04, 0.25);
+      S.berths = [[w * 0.55, h * 0.2, 8, 2.4], [w * 0.86, h * 0.33, 10, 3.0]];
+    }
+  };
+
   function* buildOrbital(st, w, h, m, k) {
     const rnd = seededRnd(st.id.length * 4447 + st.id.charCodeAt(0) * 17), cv = mkCanvas(Math.ceil(w * k), Math.ceil(h * k)), g = cv.getContext('2d'); g.scale(k, k);
     const acc = STATION_ACCENT[st.id] || C.ice, night = m.time === 'night', low = m.time === 'dusk' || m.time === 'dawn', beacons = [];
     const sunC = mixHex(SY[st.sys].glow[2], '#ffffff', 0.3), sx = w * 0.88, sy = h * 0.1;
+    const layout = STATION_LAYOUT[st.id] || ['ring', 'wheel', 'spire', 'industrial', 'frontier'][Math.floor(hash3(st.id.length, st.id.charCodeAt(0), 5) * 5)];
+    const flip = hash3(st.id.charCodeAt(0), st.id.length, 23) < 0.5, fx = x => flip ? w - x : x;
+    if (flip) { g.translate(w, 0); g.scale(-1, 1); }
     g.fillStyle = '#020306'; g.fillRect(0, 0, w, h);
     if (tex.nebula) g.drawImage(tex.nebula, 0, 0, SKY_S * 0.6, SKY_S * 0.6);
     for (let i = 0; i < 220; i++) { const z = Math.pow(rnd(), 3); g.globalAlpha = 0.25 + 0.7 * z; g.fillStyle = rnd() < 0.3 ? '#cfd8ff' : '#fff4e6'; g.fillRect(rnd() * w, rnd() * h, z > 0.7 ? 1.4 : 0.9, z > 0.7 ? 1.4 : 0.9); }
@@ -3476,56 +3679,8 @@ h1 {
       g.globalCompositeOperation = 'source-over';
     }
     yield;
-    const metal = (lo, hi) => night ? ['#0e1013', '#1c1f24'] : [lo, hi];
-    // the habitat ring sweeping across the upper view, its spokes running up out of frame
-    const RX = w * 1.05, RY = h * 0.62, rcx = w * 0.6, rcy = -h * 0.28, band = h * 0.09;
-    const [m0, m1] = metal('#3a3d43', '#c8cbd0');
-    for (const a of [0.42, 0.62, 0.82].map(f => f * Math.PI)) {
-      const ex = rcx + Math.cos(a) * RX, ey = rcy + Math.sin(a) * RY;
-      g.strokeStyle = night ? '#16181c' : '#5a5e66'; g.lineWidth = 5; g.beginPath(); g.moveTo(ex, ey); g.lineTo(rcx + Math.cos(a) * RX * 0.3, rcy + Math.sin(a) * RY * 0.3); g.stroke();
-    }
-    const rg = g.createLinearGradient(0, rcy + RY - band, 0, rcy + RY + band);
-    rg.addColorStop(0, m1); rg.addColorStop(0.5, mixHex(m0, m1, 0.45)); rg.addColorStop(1, m0);
-    g.strokeStyle = rg; g.lineWidth = band; g.beginPath(); g.ellipse(rcx, rcy, RX, RY, 0, 0.05 * Math.PI, 0.95 * Math.PI); g.stroke();
-    g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 1;
-    for (let i = 0; i <= 40; i++) {
-      const a = (0.05 + 0.9 * i / 40) * Math.PI, c = Math.cos(a), s = Math.sin(a);
-      g.beginPath(); g.moveTo(rcx + c * (RX - band / 2), rcy + s * (RY - band / 2)); g.lineTo(rcx + c * (RX + band / 2), rcy + s * (RY + band / 2)); g.stroke();
-    }
-    for (let i = 0; i < 260; i++) {
-      const a = (0.06 + 0.88 * rnd()) * Math.PI, row = (rnd() - 0.5) * band * 0.6;
-      if (rnd() > (night ? 0.75 : 0.3)) continue;
-      g.fillStyle = rnd() < 0.75 ? rgba('#ffd9a0', night ? 0.95 : 0.6) : rgba('#cfe4ff', night ? 0.9 : 0.55);
-      g.fillRect(rcx + Math.cos(a) * (RX + row), rcy + Math.sin(a) * (RY + row), 1.6, 1.2);
-    }
-    yield;
-    // the spine on the left: stacked modules with windows and an antenna, solar wings off to the side
-    const spx = w * 0.17;
-    for (let side of [-1]) {
-      for (let i = 0; i < 3; i++) {
-        const yy = h * (0.12 + i * 0.13), pw = w * 0.4, ph = h * 0.06, x0 = spx + side * 14;
-        g.save(); g.translate(x0, yy); g.transform(1, 0.18, 0, 1, 0, 0);
-        const sp = g.createLinearGradient(-pw, 0, 0, 0); sp.addColorStop(0, night ? '#06080c' : '#0b1220'); sp.addColorStop(0.7, night ? '#0c1018' : mixHex('#1a2a40', sunC, 0.25)); sp.addColorStop(1, '#090f1a');
-        g.fillStyle = sp; g.fillRect(-pw, -ph / 2, pw, ph);
-        g.strokeStyle = 'rgba(160,180,200,0.18)'; g.lineWidth = 0.6;
-        for (let j = 1; j < 10; j++) { g.beginPath(); g.moveTo(-pw * j / 10, -ph / 2); g.lineTo(-pw * j / 10, ph / 2); g.stroke(); }
-        g.beginPath(); g.moveTo(-pw, 0); g.lineTo(0, 0); g.stroke();
-        g.restore();
-      }
-    }
-    let y = h * 0.02;
-    while (y < h * 1.02) {
-      const mw = 16 + rnd() * 26, mh = 14 + rnd() * 30;
-      const cg = g.createLinearGradient(spx - mw / 2, 0, spx + mw / 2, 0);
-      cg.addColorStop(0, night ? '#0b0c0f' : '#1a1c20'); cg.addColorStop(0.6, night ? '#191b20' : '#80848b'); cg.addColorStop(1, night ? '#24262b' : mixHex('#d4d6da', sunC, 0.2));
-      g.fillStyle = cg; g.fillRect(spx - mw / 2, y, mw, mh);
-      g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillRect(spx - mw / 2, y + mh - 1, mw, 1);
-      for (let r = y + 3; r < y + mh - 3; r += 4) for (let x = spx - mw / 2 + 2; x < spx + mw / 2 - 2; x += 3) if (rnd() < (night ? 0.4 : 0.12)) { g.fillStyle = rgba('#ffd9a0', night ? 0.9 : 0.55); g.fillRect(x, r, 1.4, 1.2); }
-      y += mh;
-      g.fillStyle = night ? '#121418' : '#4a4d53'; g.fillRect(spx - 4, y, 8, 5); y += 5;
-    }
-    beacons.push([spx, h * 0.02]);
-    yield;
+    const S = { g, w, h, rnd, night, sunC, beacons, acc, berths: [] };
+    yield* LAYOUTS[layout](S);
     // the docking pier from the right, with floodlight masts and two other ships at berth further along the ring
     const bx = w * 0.62, by = h * 0.5;
     const tg = g.createLinearGradient(0, by - 6, 0, by + 6); tg.addColorStop(0, night ? '#22252a' : '#b0b4ba'); tg.addColorStop(1, '#16181c');
@@ -3535,16 +3690,15 @@ h1 {
     g.fillStyle = night ? '#1c1e22' : '#7c8087'; g.fillRect(bx + 18, by - 9, 10, 18);
     for (const fx of [bx + 48, bx + 92]) { g.fillStyle = '#2a2c31'; g.fillRect(fx - 1, by - 22, 2, 18); beacons.push([fx, by - 23, 'flood']); }
     const others = ['argosy', 'leviathan', 'mule'].filter(id => SH[id]);
-    const berths = [[w * 0.4, h * 0.3, 9, 2.6], [w * 0.86, h * 0.27, 12, 2.9]];
-    berths.forEach(([x, yy, s, a], i) => { const d = SH[others[i % others.length]]; if (d) drawShip(g, x, yy, a, d.shape, s, night ? '#3a3c42' : '#8a8d93', { model: d, light: night ? -2 : -0.9, accent: '#6a6e76', canopy: '#2a3040', pt: 0.4 }); beacons.push([x, yy - s, 'red']); });
-    return { cv, k, beacons, berth: [bx, by], night, low, sun: [sx, sy] };
+    S.berths.forEach(([x, yy, s, a], i) => { const d = SH[others[i % others.length]]; if (d) drawShip(g, x, yy, a, d.shape, s, night ? '#3a3c42' : '#8a8d93', { model: d, light: night ? -2 : -0.9, accent: '#6a6e76', canopy: '#2a3040', pt: 0.4 }); beacons.push([x, yy - s, 'red']); });
+    return { cv, k, flip, beacons: beacons.map(([x, y, kind]) => [fx(x), y, kind]), berth: [fx(bx), by], night, low, sun: [fx(sx), sy] };
   }
 
   // ---- drawing the port view every frame: the painted picture, then lights, traffic, the ship and the weather
   let portPic = null;
   function drawPortView(st, t, pt) {
     const vp = $('dockViewport').getBoundingClientRect(), vh = vp.height || 260, top = vp.top - rect.top, g = ctx;
-    const m = portMood(st), key = [st.id, Math.round(W), Math.round(vh), m.key, st.site ? !!(SURF[st.body].giant && tex[SURF[st.body].giant]) : !!(st.body && tex[st.body]), !!tex.nebula].join('|');
+    const m = portMood(st), key = [st.id, Math.round(W), Math.round(vh), m.key, st.site ? !!(SURF[st.body].giant && tex[SURF[st.body].giant]) : !!(st.body && tex[st.body]), !!tex.nebula, !!tex.rocks].join('|');
     if (!portPic || portPic.key !== key) {
       const k = Math.min(DPR, 2);
       portPic = { key, st, m, it: st.site ? buildCity(st, W, vh, m, k) : buildOrbital(st, W, vh, m, k), pic: portPic && portPic.st === st ? portPic.pic : null };
@@ -3603,7 +3757,8 @@ h1 {
       if (P.night) glow(g, bx, by, 60, '#fff0d8', 0.22);
       g.globalCompositeOperation = 'source-over';
       const sd = ship(), ss = Math.min(24, 13 + sd.size * 0.3), lk = lookOpts(sd, save.look);
-      drawShip(g, bx, by, Math.PI * 0.97, sd.shape, ss, lk.base, { ...lk, pt, lights: true, light: P.night ? Math.PI * 0.5 : -0.4, model: sd });
+      const ba = P.flip ? Math.PI * 0.03 : Math.PI * 0.97, bl = P.night ? Math.PI * 0.5 : P.flip ? Math.PI + 0.4 : -0.4;
+      drawShip(g, bx, by, ba, sd.shape, ss, lk.base, { ...lk, pt, lights: true, light: bl, model: sd });
       // shuttles coming and going along the ring
       for (let i = 0; i < 3; i++) {
         const u = ((drift * (0.03 + i * 0.012) + hash3(i, 3, 3)) % 1), x = -20 + u * (W + 40), y = vh * (0.36 + i * 0.07) + Math.sin(u * 6 + i) * 6, a = i % 2 ? Math.PI : 0;
@@ -3651,7 +3806,7 @@ h1 {
     if (m.wx === 'aurora') {
       for (let i = 0; i < 120; i++) {
         const x = W * i / 120, a = (0.5 + 0.5 * Math.sin(t * 0.7 + i * 0.35)) * (0.5 + 0.5 * Math.sin(i * 0.13 + t * 0.2));
-        const base = vh * 0.52 + (x - W * 0.4) * (x - W * 0.4) / (W * 3.2) - 2, hgt = vh * (0.12 + 0.1 * Math.sin(i * 0.5 + t * 0.3));
+        const pcx = P.flip ? W * 0.6 : W * 0.4, base = vh * 0.52 + (x - pcx) * (x - pcx) / (W * 3.2) - 2, hgt = vh * (0.12 + 0.1 * Math.sin(i * 0.5 + t * 0.3));
         const ag = g.createLinearGradient(0, base, 0, base - hgt); ag.addColorStop(0, rgba('#5aff9a', 0.16 * a)); ag.addColorStop(0.6, rgba('#7a5aff', 0.08 * a)); ag.addColorStop(1, 'rgba(120,90,255,0)');
         g.fillStyle = ag; g.fillRect(x - W / 120, base - hgt, W / 40, hgt);
       }
