@@ -48,6 +48,10 @@ Then open http://127.0.0.1:5175. Locally the game saves to the browser's localSt
   - Weapons fire short white-hot bolts. Explosions are a flash, a brief fireball, and a lit cloud of debris and embers.
   - The sky (`buildSky()`) is one tileable picture: a winding galactic band with dust lanes and thousands of faint stars coloured by temperature. Steady foreground stars sit over it, and the star adds a camera bloom (`drawBloom()`) when it is near the view.
   - The HUD uses a muted, near-black palette with thin rules and no glows.
+  - Landed ports (`drawSurface()`) show a lit landscape.
+    - The land is a picture built once per port and screen size, a few rows per frame (`buildLand()`): three ranges lit by the sun from the right, with rock texture, fading into the haze with distance. Ocean worlds show open water with the sun's glitter, and lava worlds show glowing cracks.
+    - The sky is brighter round the sun, and lit clouds (`buildClouds()`) drift across it. Airless moons get a black, starry sky.
+    - The port's buildings, pad, tower and parked ship are lit from the sun and cast soft shadows.
   - If frames run slow, planet resolution steps down on its own.
 - **Deep systems:** Halcyon, Ashfall, Thalassa, Gloam, Nadir and Verge (`deep` 1 to 3 in `SYSTEMS`).
   - Each lies beyond a rift at the edge of the system in its `from` field. Rifts are gates with `rift: true` and no toll.
