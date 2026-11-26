@@ -1,6 +1,6 @@
 # Driftward
 
-An open-space trading and combat game for phones (iOS and Android) and desktop browsers. You fly a ship across four star systems joined by jump gates. You trade goods between 20 stations and landing ports, cross each system by hyperdrive, take pirate bounty and patrol missions, buy bigger ships, and refit and paint them. Progress is saved to the player's Claude account.
+An open-space trading, mining, exploration and combat game for phones (iOS and Android) and desktop browsers. You fly a ship across four star systems joined by jump gates, and find six more beyond hidden rifts. You trade between stations, mine rare ores, scan signals, take contracts for four guilds, climb their ranks, buy bigger ships, and refit and paint them. Progress is saved to the player's Claude account.
 
 - **Play it:** https://claude.ai/artifact/Qtub37NR7gg9mzJk5HvoAH (private until shared from the artifact's Share menu)
 - **Source:** `driftward.html`, a single self-contained page with no build step. Fonts come from Google Fonts; everything else is inline.
@@ -28,7 +28,7 @@ Then open http://127.0.0.1:5175. Locally the game saves to the browser's localSt
   - **Hollow:** a lawless violet dwarf with pirates everywhere, top prices and black-market warships.
   - Fly into a gate's ring and tap the gate button. You come out at the paired gate in the next system.
   - A course set for a station in another system leads to the next gate on the way, then carries on after you arrive.
-  - The map has a Star chart view of all four systems and can show any system's map.
+  - The map has a Star chart view of every known system and can show any system's map.
   - Only the system you are in is simulated. `setSystem()` swaps the `BODIES`, `STATIONS`, star, belt and edge globals, and `enterSystem()` frees the last system's surface maps and queues the new ones.
 - **World:** each system has a star, two to five giant planets (600 to 3,000 world units across, against ships of 12 to 56), an asteroid belt with a mining camp, orbital stations and surface ports. Fly over a port's pad and tap Land; the docked screen then shows the planet's surface. Positions come from the wall clock, so they are the same on every device. Saves made before the first system grew carry a missing `ws`, and `normalize()` stretches their bounty markers out to the new scale.
 - **Graphics:**
@@ -39,11 +39,31 @@ Then open http://127.0.0.1:5175. Locally the game saves to the browser's localSt
   - Ships are built from parts that match their role (cargo pods, turrets, wing guns, armour, radiators) and roll into turns.
   - Stations are tilted wheels, gates are lit rings, and rocks are pre-rendered tumbling sprites.
   - If frames run slow, planet resolution steps down on its own.
-- **Economy:** 8 goods. Each station makes some goods and demands others; trading moves prices, which recover over about five minutes. News events from across the cluster cause temporary shortages and surpluses.
-- **Ships:** 14 ships, each sold at the yards of particular systems, with trade-in. Some have a perk:
-  - mining: rocks break faster and drop more ore;
-  - stealth: fewer pirates find you;
-  - swift: a faster cruise.
+- **Deep systems:** Halcyon, Ashfall, Thalassa, Gloam, Nadir and Verge (`deep` 1 to 3 in `SYSTEMS`).
+  - Each lies beyond a rift at the edge of the system in its `from` field. Rifts are gates with `rift: true` and no toll.
+  - A rift shows once its system is found (`save.found`): scan the nav beacon signal in the system it opens from.
+  - Crossing an uncharted rift needs a survey drive (`scan`) of at least the system's depth.
+  - Scanning every signal in a deep system charts it (`save.charted`). Its outpost station (`outpost: true`) then opens, and any ship can cross the rift.
+  - `gateKnown()`, `stationOpen()` and `sysKnown()` decide what shows. `setSystem()` filters `STATIONS` and `SYS_GATES` by them (`raw` skips this before the save loads).
+- **Signals:** `SIGNALS` holds 3 per charted system and 4 per deep system, with fixed positions. Only a ship with a survey drive sees them, on the radar, the map and in flight.
+  - Slow down within `SCAN_R` and the scanner sweeps the signal in `SCAN_TIME` seconds.
+  - Each scan adds survey data (`save.data`), sold automatically at the next station you dock at. It is lost if you are towed.
+  - Derelict signals also drop salvage.
+- **Mining:** belt asteroids come in four classes (`cls`), with each system's mix in `ores`.
+  - Common rocks give ore and water.
+  - Dense rocks give platinum and need a grade 1 mining rig. Core rocks give star crystals and need grade 2. Void rocks, found only in depth 2 and 3 systems, give void matter and need grade 3.
+  - A rig is the ship's `rig` field. Shots without a high enough rig only spark off the rock.
+  - Platinum, star crystals and void matter are `rare` goods: no station sells them, and some stations pay a premium for them.
+- **Guilds:** the Traders' Guild, Militia, Miners' Union and Survey Corps each give a rank from 0 to 10 (`GUILD_XP` thresholds).
+  - Experience comes from profitable sales, pirate kills, mined rocks, scanned signals, charted systems and contracts.
+  - Big ships need ranks to buy (`req`). Saves made before guilds existed are seeded from their stats in `normalize()`.
+- **Economy:** 8 trade goods and 3 rare ores. Each station makes some goods and demands others; trading moves prices, which recover over about five minutes. News events from across the cluster cause temporary shortages and surpluses.
+- **Ships:** 23 ships, each sold at the yards of particular systems, with trade-in. The biggest are sold only at the deep outposts. Hull traits:
+  - perk mining: rocks break faster and drop more;
+  - perk stealth: fewer pirates find you;
+  - perk swift: a faster cruise;
+  - `rig`: the mining rig grade (Prospector and Ox 1, Dredger 2, Colossus 3);
+  - `scan`: the survey drive grade (Pathfinder 1, Horizon 2, Odyssey 3).
 - **Refits:**
   - There are four refits. Each level costs more than the one before.
   - Each level past the first also uses goods from the hold: Electronics, Fuel cells or Alloys.
@@ -53,11 +73,14 @@ Then open http://127.0.0.1:5175. Locally the game saves to the browser's localSt
   - Any station repaints your ship: hull colour, trim, markings, engine glow and canopy.
   - You can name your ship.
   - Shipyards sell fittings: one gun type (pulse, scatter, lance, storm) and one module (tractor beam, scanner, shield capacitor, afterburner, repair nanites). Each is bought once and swapped for free.
-- **Missions:**
-  - Bounties: a named ace and their wing at a marked position in the giver's system.
-  - Patrols: destroy N pirates.
-  - Both come in four difficulty tiers and pay more in the outer systems.
-  - When a mission is done, the rest of the wing breaks off. Pirates show up far less often for two minutes (`CALM_S`).
+- **Missions:** each board posts four contracts, one per guild. You can hold up to five (`MAX_ACTIVE`).
+  - Militia: a bounty (a named ace and their wing at a marked position) or a patrol (destroy N pirates).
+  - Traders' Guild: deliver N units of a good to a station, up to two jumps away.
+  - Miners' Union: bring N units of ore or a rare ore back to the station that posted it.
+  - Survey Corps: scan a marked survey point. It needs a survey hull or the long-range scanner module.
+  - Deliveries and mining orders are handed over on the Missions tab at the right station.
+  - There are five difficulty tiers. The fifth, Legend, is posted at Blackdock and the deep outposts. Pay rises in the outer and deep systems.
+  - When a combat mission is done, the rest of the wing breaks off. Pirates show up far less often for two minutes (`CALM_S`).
 
 ## Saving
 
@@ -66,3 +89,5 @@ The artifact declares the `db` and `user` capabilities. Each player's save is on
 - `save.at` is the last station docked at. Its system is the system you load into.
 - Bounty missions carry a `sys`; older saves default to their giver's system.
 - `look`, `gear` and `owned` hold the paint job, fitted gun and module, and fittings bought.
+- `guild` holds experience per guild. `found`, `charted` and `scanned` record exploration, and `data` holds unsold survey data. `seen` marks that the player has seen the notice about these features.
+- A save docked at a deep outpost whose system is no longer charted falls back to Port Meridian.

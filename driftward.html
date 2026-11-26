@@ -32,6 +32,9 @@
   --g-meds: #ff8f9e;
   --g-tech: #6fe6d6;
   --g-lux: #d59bff;
+  --g-plat: #cfd8ef;
+  --g-crys: #ff9ad8;
+  --g-voidm: #b06aff;
   --glass: rgba(12, 20, 54, .6);
   --glass-line: rgba(196, 236, 255, .14);
   --display: "Oxanium", "Trebuchet MS", system-ui, sans-serif;
@@ -326,6 +329,17 @@ h1 {
 .tier.t1 { color: var(--ice); background: rgba(196, 236, 255, .12); }
 .tier.t2 { color: var(--brass); background: rgba(243, 184, 77, .14); }
 .tier.t3 { color: var(--coral); background: rgba(255, 123, 110, .16); }
+.tier.t4 { color: #ffd65a; background: rgba(255, 214, 90, .16); box-shadow: inset 0 0 0 1px rgba(255, 214, 90, .4); }
+.m-ic.deliver { color: var(--brass); background: rgba(243, 184, 77, .14); }
+.m-ic.mine { color: var(--g-ore); background: rgba(194, 169, 138, .16); }
+.m-ic.survey { color: var(--ice); background: rgba(196, 236, 255, .12); }
+.guilds { display: grid; gap: 12px; }
+.guild { display: grid; gap: 5px; }
+.guild-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.guild-top b { font: 700 .95rem/1.2 var(--display); }
+.guild-top span { font-size: .8rem; color: var(--brass); white-space: nowrap; }
+.guild small { color: var(--dim); font-size: .78rem; }
+.traits { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: .84rem; color: var(--mend); }
 .m-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .m-reward { font: 700 1.25rem/1 var(--display); color: var(--brass); font-variant-numeric: tabular-nums; }
 .m-actions { display: flex; align-items: center; gap: 12px; }
@@ -417,6 +431,9 @@ h1 {
     <symbol id="g-alloys" viewBox="0 0 24 24"><path d="M2.5 17.5l3.5-6.5h12l3.5 6.5z"/><path d="M6.5 11l2.5-4.5h6l2.5 4.5"/></symbol>
     <symbol id="g-meds" viewBox="0 0 24 24"><path d="M9 3.5h6v5.5h5.5v6H15v5.5H9V15H3.5V9H9z"/></symbol>
     <symbol id="g-tech" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/></symbol>
+    <symbol id="g-plat" viewBox="0 0 24 24"><path d="M2.5 19l2-5h7l2 5zM10.5 19l2-5h7l2 5z"/><path d="M6.5 14l2-5h7l2 5"/></symbol>
+    <symbol id="g-crys" viewBox="0 0 24 24"><path d="M12 2.5l3 6-3 13-3-13z"/><path d="M6.5 9l2.5 4.5-1.5 7L4.5 14zM17.5 9L15 13.5l1.5 7 3-6.5z"/></symbol>
+    <symbol id="g-voidm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 6.5a5.5 5.5 0 1 0 5.5 5.5A3 3 0 1 0 12 15"/></symbol>
     <symbol id="g-lux" viewBox="0 0 24 24"><path d="M6.5 3.5h11L21.5 9 12 20.5 2.5 9z"/><path d="M2.5 9h19M9 3.5L12 9l3-5.5M12 20.5L9 9M12 20.5L15 9"/></symbol>
   </svg>
 
@@ -510,7 +527,7 @@ h1 {
     </div>
     <canvas id="mapC" aria-label="Map of the system. Tap a station to see what it trades."></canvas>
     <div class="map-info gutter" id="mapInfo">
-      <div class="legend" id="mapLegend"><span><i style="background:transparent;border:2px solid var(--ice)"></i>Jump gate</span><span><i style="background:var(--brass);border-radius:2px;transform:rotate(45deg)"></i>Station</span><span><i style="background:transparent;border:2px solid var(--brass)"></i>Landing port</span><span><i style="background:var(--ice)"></i>You</span><span><i style="background:rgba(255,123,110,.55)"></i>Pirate space</span><span><i style="background:var(--g-ore)"></i>Asteroid belt</span><span><i style="background:var(--violet)"></i>Bounty</span></div>
+      <div class="legend" id="mapLegend"><span><i style="background:transparent;border:2px solid var(--ice)"></i>Jump gate</span><span><i style="background:var(--brass);border-radius:2px;transform:rotate(45deg)"></i>Station</span><span><i style="background:transparent;border:2px solid var(--brass)"></i>Landing port</span><span><i style="background:var(--ice)"></i>You</span><span><i style="background:rgba(255,123,110,.55)"></i>Pirate space</span><span><i style="background:var(--g-ore)"></i>Asteroid belt</span><span><i style="background:var(--violet)"></i>Bounty</span><span><i style="background:var(--ice)"></i>Survey point</span><span><i style="background:transparent;border:2px solid var(--violet)"></i>Rift</span><span><i style="background:transparent;border:2px solid var(--ice);border-radius:1px;transform:rotate(45deg)"></i>Signal</span></div>
       <h3 id="miName">Tap a station</h3>
       <p id="miLine1">Prices you have seen show up here.</p>
       <p id="miLine2"></p>
@@ -587,28 +604,54 @@ h1 {
     { id: 'water', name: 'Water ice', base: 18 }, { id: 'ore', name: 'Ore', base: 30 },
     { id: 'food', name: 'Food', base: 42 }, { id: 'fuel', name: 'Fuel cells', base: 58 },
     { id: 'alloys', name: 'Alloys', base: 75 }, { id: 'meds', name: 'Medical', base: 115 },
-    { id: 'tech', name: 'Electronics', base: 145 }, { id: 'lux', name: 'Luxuries', base: 170 }
+    { id: 'tech', name: 'Electronics', base: 145 }, { id: 'lux', name: 'Luxuries', base: 170 },
+    // rare ores: only ships with a mining rig can cut them, and no station sells them
+    { id: 'plat', name: 'Platinum', base: 160, rare: true }, { id: 'crys', name: 'Star crystals', base: 300, rare: true },
+    { id: 'voidm', name: 'Void matter', base: 620, rare: true }
   ];
   const G = Object.fromEntries(GOODS.map(g => [g.id, g]));
+  const TRADE_GOODS = GOODS.filter(g => !g.rare);
   // The star and planets lie below the flight plane (DEPTH): they slide past at 80% speed, and a body drawn
   // with radius r covers r / DEPTH world units. Ships are 12-50 units long, so planets dwarf them.
   const DEPTH = 0.8;
   // Four star systems joined by jump gates. Every body, station and gate belongs to one system (sys). Only the
   // system you are in is flown and drawn: BODIES, STATIONS, the star size, belt and edge below describe it.
   // danger: [distance where pirate space starts, distance over which it reaches full strength, floor everywhere]
+  // ores: the share of belt asteroids that are dense (platinum), core (star crystals) and void (void matter).
+  // deep: an uncharted system beyond a rift from `from`. Only a survey drive of that grade crosses it until it is charted.
+  // rift: the rift's angle in `from` and in the deep system.
   const SYSTEMS = [
     { id: 'tamsin', name: 'Tamsin', star: 'star', starR: 2400, edge: 82000, belt: [40000, 44000], beltA: 2.6, danger: [24000, 40000, 0], toll: 150, pay: 1,
-      glow: ['#ff8a40', '#ffbe6a', '#fff0c8'], rim: [255, 214, 150], corona: [255, 196, 140], at: [0.22, 0.46],
+      glow: ['#ff8a40', '#ffbe6a', '#fff0c8'], rim: [255, 214, 150], corona: [255, 196, 140], at: [0.24, 0.46], ores: [0.08, 0.02, 0],
       about: 'A yellow star and the busiest trade lanes in the cluster. Safe near the sun; pirates beyond the belt.' },
     { id: 'calyx', name: 'Calyx', star: 'calyx_star', starR: 1500, edge: 56000, belt: [25000, 29000], beltA: 0.7, danger: [13000, 30000, 0], toll: 250, pay: 1.3,
-      glow: ['#ff4a2a', '#ff7a4a', '#ffc6a8'], rim: [255, 150, 110], corona: [255, 140, 110], at: [0.6, 0.18],
+      glow: ['#ff4a2a', '#ff7a4a', '#ffc6a8'], rim: [255, 150, 110], corona: [255, 140, 110], at: [0.6, 0.2], ores: [0.16, 0.05, 0],
       about: 'A red dwarf ringed by mines and smelters. Ore, alloys and fuel are cheap; food and comfort are not.' },
     { id: 'vesper', name: 'Vesper', star: 'vesper_star', starR: 3000, edge: 72000, belt: [36000, 39000], beltA: 4.0, danger: [32000, 32000, 0], toll: 300, pay: 1.45,
-      glow: ['#4a7aff', '#8ab4ff', '#e6f0ff'], rim: [170, 205, 255], corona: [175, 210, 255], at: [0.48, 0.8],
+      glow: ['#4a7aff', '#8ab4ff', '#e6f0ff'], rim: [170, 205, 255], corona: [175, 210, 255], at: [0.48, 0.78], ores: [0.08, 0.03, 0],
       about: 'A hot blue star with rich, well-policed inner worlds and the finest shipwrights. Pirates past the belt.' },
     { id: 'hollow', name: 'Hollow', star: 'hollow_star', starR: 1300, edge: 52000, belt: [22000, 26000], beltA: 5.4, danger: [4000, 24000, 0.3], toll: 500, pay: 2,
-      glow: ['#a04aff', '#c88aff', '#f2e6ff'], rim: [215, 170, 255], corona: [220, 170, 255], at: [0.8, 0.52],
-      about: 'A dim violet dwarf at the edge of charted space. Lawless: pirates everywhere, top prices, black-market ships.' }
+      glow: ['#a04aff', '#c88aff', '#f2e6ff'], rim: [215, 170, 255], corona: [220, 170, 255], at: [0.78, 0.52], ores: [0.1, 0.05, 0],
+      about: 'A dim violet dwarf at the edge of charted space. Lawless: pirates everywhere, top prices, black-market ships.' },
+    // deep systems
+    { id: 'halcyon', name: 'Halcyon', deep: 1, from: 'tamsin', rift: [2.6, 0.4], star: 'halcyon_star', starR: 1800, edge: 50000, belt: [24000, 27500], beltA: 1.9, danger: [14000, 26000, 0.1], toll: 0, pay: 1.6,
+      glow: ['#3ad08a', '#8af0c0', '#eafff4'], rim: [170, 255, 210], corona: [160, 250, 200], at: [0.08, 0.2], ores: [0.16, 0.08, 0],
+      about: 'A green star past Tamsin’s edge. Quiet worlds and a belt thick with platinum.' },
+    { id: 'ashfall', name: 'Ashfall', deep: 1, from: 'calyx', rift: [1.8, 4.9], star: 'ashfall_star', starR: 1400, edge: 48000, belt: [21000, 25000], beltA: 3.2, danger: [10000, 24000, 0.15], toll: 0, pay: 1.7,
+      glow: ['#ff6a1a', '#ffa050', '#fff0d0'], rim: [255, 180, 120], corona: [255, 160, 100], at: [0.36, 0.06], ores: [0.2, 0.13, 0],
+      about: 'A smouldering orange star beyond Calyx, wrapped in a belt rich in star crystals.' },
+    { id: 'thalassa', name: 'Thalassa', deep: 2, from: 'vesper', rift: [3.0, 0.2], star: 'thalassa_star', starR: 2600, edge: 60000, belt: [30000, 34000], beltA: 5.0, danger: [8000, 30000, 0.2], toll: 0, pay: 2.1,
+      glow: ['#1a5aff', '#5a9aff', '#d8e8ff'], rim: [150, 190, 255], corona: [140, 180, 255], at: [0.2, 0.93], ores: [0.15, 0.1, 0.04],
+      about: 'A deep blue giant past Vesper. Ocean worlds, and void matter drifting in the belt.' },
+    { id: 'gloam', name: 'Gloam', deep: 2, from: 'hollow', rift: [4.0, 2.2], star: 'gloam_star', starR: 1100, edge: 46000, belt: [19000, 23000], beltA: 0.8, danger: [2000, 18000, 0.35], toll: 0, pay: 2.3,
+      glow: ['#c81a2a', '#ff5060', '#ffd8d8'], rim: [255, 140, 150], corona: [255, 120, 130], at: [0.94, 0.3], ores: [0.15, 0.1, 0.06],
+      about: 'A guttering red ember beyond Hollow, where the pirate fleets nest.' },
+    { id: 'nadir', name: 'Nadir', deep: 3, from: 'thalassa', rift: [2.0, 5.6], star: 'nadir_star', starR: 2000, edge: 58000, belt: [28000, 32000], beltA: 2.4, danger: [4000, 22000, 0.35], toll: 0, pay: 2.8,
+      glow: ['#5a2aff', '#9a7aff', '#f0e8ff'], rim: [190, 170, 255], corona: [180, 160, 255], at: [0.06, 0.66], ores: [0.15, 0.12, 0.08],
+      about: 'The deepest star anyone has charted. Rich beyond reckoning, and hunted by the worst pirates alive.' },
+    { id: 'verge', name: 'Verge', deep: 3, from: 'gloam', rift: [5.6, 3.0], star: 'verge_star', starR: 900, edge: 52000, belt: [22000, 27000], beltA: 4.4, danger: [3000, 20000, 0.4], toll: 0, pay: 3,
+      glow: ['#a8c0ff', '#e8f0ff', '#ffffff'], rim: [230, 240, 255], corona: [230, 240, 255], at: [0.84, 0.06], ores: [0.15, 0.12, 0.1],
+      about: 'A white dwarf at the very edge of the map. Its belt glitters with void matter.' }
   ];
   const SY = Object.fromEntries(SYSTEMS.map(s => [s.id, s]));
   const ALL_BODIES = [
@@ -624,7 +667,19 @@ h1 {
     { id: 'lumen', sys: 'vesper', name: 'Lumen', orbit: 26000, r: 1300, color: '#6ad0e0', speed: 0.0007, phase: 2.8 },
     { id: 'aster', sys: 'vesper', name: 'Aster', orbit: 48000, r: 800, color: '#bcd4ff', speed: 0.0003, phase: 4.6 },
     { id: 'shard', sys: 'hollow', name: 'Shard', orbit: 12000, r: 800, color: '#9a90b8', speed: 0.0012, phase: 2.0 },
-    { id: 'maw', sys: 'hollow', name: 'Maw', orbit: 36000, r: 2600, color: '#b26aa0', speed: 0.0003, phase: 0.3, rings: ['#f2dcff', '#a888c0', '#4a3a5e'] }
+    { id: 'maw', sys: 'hollow', name: 'Maw', orbit: 36000, r: 2600, color: '#b26aa0', speed: 0.0003, phase: 0.3, rings: ['#f2dcff', '#a888c0', '#4a3a5e'] },
+    { id: 'mere', sys: 'halcyon', name: 'Mere', orbit: 15000, r: 1000, color: '#5ad0b0', speed: 0.0011, phase: 1.0 },
+    { id: 'tor', sys: 'halcyon', name: 'Tor', orbit: 36000, r: 2000, color: '#a8d890', speed: 0.00035, phase: 4.2, rings: ['#f0fff0', '#a0c8a0', '#3a5a3a'] },
+    { id: 'pyre', sys: 'ashfall', name: 'Pyre', orbit: 9000, r: 800, color: '#ff8a3a', speed: 0.0014, phase: 2.4 },
+    { id: 'husk', sys: 'ashfall', name: 'Husk', orbit: 31000, r: 1100, color: '#c8a070', speed: 0.0005, phase: 5.6 },
+    { id: 'abyss', sys: 'thalassa', name: 'Abyss', orbit: 18000, r: 1500, color: '#3a6aff', speed: 0.0009, phase: 0.8 },
+    { id: 'pearl', sys: 'thalassa', name: 'Pearl', orbit: 44000, r: 900, color: '#e0f0ff', speed: 0.0003, phase: 3.9 },
+    { id: 'wisp', sys: 'gloam', name: 'Wisp', orbit: 12000, r: 700, color: '#c8a0a8', speed: 0.0013, phase: 1.7 },
+    { id: 'umbra', sys: 'gloam', name: 'Umbra', orbit: 31000, r: 2300, color: '#8a3a4a', speed: 0.00035, phase: 5.0, rings: ['#ffd8d8', '#a86a72', '#4a2228'] },
+    { id: 'rime', sys: 'nadir', name: 'Rime', orbit: 14000, r: 900, color: '#b0a0ff', speed: 0.0012, phase: 0.2 },
+    { id: 'cradle', sys: 'nadir', name: 'Cradle', orbit: 21500, r: 1100, color: '#7ad0a0', speed: 0.0008, phase: 3.3 },
+    { id: 'ghost', sys: 'verge', name: 'Ghost', orbit: 14000, r: 750, color: '#e8f0ff', speed: 0.0012, phase: 4.4 },
+    { id: 'oracle', sys: 'verge', name: 'Oracle', orbit: 36000, r: 2400, color: '#d0d8f0', speed: 0.0003, phase: 1.5 }
   ];
   const BODY = Object.fromEntries(ALL_BODIES.map(b => [b.id, b]));
   const DOCK_R = 240, JUMP_MIN = 6000, JUMP_CHARGE = 2.2;
@@ -632,17 +687,17 @@ h1 {
   // grade: the highest refit level a shipyard can fit
   const ALL_STATIONS = [
     { id: 'foundry', name: 'Ember Foundry', body: 'ember', phase: 0.3, repair: true, yard: null,
-      prof: { alloys: 'P', fuel: 'P', ore: 'C', water: 'C', food: 'C' }, about: 'Smelters on a scorched world. Buys raw ore and water, ships alloys and fuel cells.' },
+      prof: { alloys: 'P', fuel: 'P', ore: 'C', water: 'C', food: 'C', plat: 'C' }, about: 'Smelters on a scorched world. Buys raw ore and water, ships alloys and fuel cells.' },
     { id: 'ring', name: 'Verdance Ring', body: 'verdance', phase: 1.9, repair: true, yard: ['wren', 'mule', 'kestrel', 'courier'], grade: 2,
       prof: { food: 'P', lux: 'P', tech: 'C', meds: 'C', alloys: 'C' }, about: 'A farming ring over a garden world. Grows food and luxuries.' },
-    { id: 'meridian', name: 'Port Meridian', body: 'meridian', phase: 4.4, repair: true, yard: ['wren', 'mule', 'kestrel', 'courier', 'bulwark'], grade: 3,
+    { id: 'meridian', name: 'Port Meridian', body: 'meridian', phase: 4.4, repair: true, yard: ['wren', 'mule', 'kestrel', 'courier', 'pathfinder', 'bulwark'], grade: 3,
       prof: { tech: 'P', meds: 'P', food: 'C', lux: 'C', fuel: 'C' }, about: 'The system capital. Makes electronics and medicine, pays well for comfort.' },
     { id: 'shoal', name: 'Shoal Station', fixed: beltSpot('tamsin', 42000), repair: true, yard: null,
       prof: { ore: 'P', water: 'P', food: 'C', meds: 'C', fuel: 'C' }, about: 'A mining camp anchored in the asteroid belt. Rocks out, supplies in.' },
     { id: 'skimmer', name: 'Gallow Skimmer', body: 'gallow', phase: 0.9, repair: true, yard: ['mule', 'bulwark', 'leviathan'], grade: 3,
       prof: { fuel: 'P', water: 'P', alloys: 'C', tech: 'C', food: 'C' }, about: 'Gas skimmers around a ringed giant. Builds the big freighters.' },
     { id: 'outpost', name: 'Reach Outpost', body: 'reach', phase: 3.1, repair: true, yard: ['kestrel', 'corsair'], grade: 4, cMult: 1.65,
-      prof: { lux: 'P', meds: 'C', tech: 'C', alloys: 'C', food: 'C' }, about: 'Frontier ice moon in pirate space. Rare crystals out, pays top rates for everything else.' },
+      prof: { lux: 'P', meds: 'C', tech: 'C', alloys: 'C', food: 'C', crys: 'C' }, about: 'Frontier ice moon in pirate space. Rare crystals out, pays top rates for everything else.' },
     // surface ports: site is where the port sits on the planet's face, as a fraction of its radius
     { id: 'cinder', name: 'Cinderfall', body: 'ember', site: [-0.32, 0.3], repair: true, yard: null,
       prof: { ore: 'P', alloys: 'P', water: 'C', food: 'C', meds: 'C' }, about: 'A mining town on Ember’s basalt plains, between the lava lakes. Cheap ore and alloys; water and food fetch a premium.' },
@@ -654,27 +709,40 @@ h1 {
       prof: { water: 'P', lux: 'P', food: 'C', fuel: 'C', meds: 'C', tech: 'C' }, about: 'An ice-mining camp under the frozen crust of Cold Reach. Ice and crystals out; it pays frontier rates for supplies.' },
     // Calyx
     { id: 'kiln', sys: 'calyx', name: 'Kiln Works', body: 'brand', phase: 2.2, repair: true, yard: null,
-      prof: { alloys: 'P', fuel: 'P', ore: 'C', water: 'C', food: 'C', meds: 'C' }, about: 'Foundry rigs hung over a molten world. Ore in, alloys and fuel out; always short of water and food.' },
+      prof: { alloys: 'P', fuel: 'P', ore: 'C', water: 'C', food: 'C', meds: 'C', plat: 'C' }, about: 'Foundry rigs hung over a molten world. Ore in, alloys and fuel out; always short of water and food.' },
     { id: 'dustport', sys: 'calyx', name: 'Dustport', body: 'cairn', site: [0.24, 0.3], repair: true, yard: ['mule', 'prospector', 'ox'], grade: 4,
       prof: { ore: 'P', water: 'P', food: 'C', meds: 'C', lux: 'C', tech: 'C' }, about: 'A red-dust boomtown on Cairn. Ore and ground ice out; it pays well for anything that makes life bearable.' },
     { id: 'rubble', sys: 'calyx', name: 'Rubble Yard', fixed: beltSpot('calyx', 27000), repair: true, yard: ['prospector'], grade: 3,
       prof: { ore: 'P', alloys: 'P', food: 'C', fuel: 'C', tech: 'C' }, about: 'A miners’ co-op in the richest belt in the cluster. Prospector cutters are built here.' },
-    { id: 'deep', sys: 'calyx', name: 'Thole Deep', body: 'thole', phase: 0.5, repair: true, yard: ['ox', 'bulwark', 'leviathan'], grade: 5,
+    { id: 'deep', sys: 'calyx', name: 'Thole Deep', body: 'thole', phase: 0.5, repair: true, yard: ['ox', 'bulwark', 'leviathan', 'dredger'], grade: 5,
       prof: { fuel: 'P', water: 'P', tech: 'C', lux: 'C', meds: 'C' }, about: 'Gas skimmers and the heaviest dry docks in the cluster. Big freighters and grade 5 refits.' },
     // Vesper
-    { id: 'vhigh', sys: 'vesper', name: 'Vesper High', body: 'vale', phase: 1.0, repair: true, yard: ['courier', 'heron', 'lancer'], grade: 5,
+    { id: 'vhigh', sys: 'vesper', name: 'Vesper High', body: 'vale', phase: 1.0, repair: true, yard: ['courier', 'pathfinder', 'heron', 'lancer'], grade: 5,
       prof: { food: 'P', lux: 'P', ore: 'C', alloys: 'C', fuel: 'C', water: 'C' }, about: 'An orbital garden city over Vale. Fine food and luxuries out; raw materials in, at good prices.' },
-    { id: 'spire', sys: 'vesper', name: 'Spire', body: 'lumen', site: [-0.26, 0.22], repair: true, yard: ['heron', 'lancer', 'regent'], grade: 6,
-      prof: { tech: 'P', meds: 'P', ore: 'C', water: 'C', alloys: 'C' }, about: 'Lumen’s tower city above a violet sea. The best electronics and medicine, and the finest shipwrights.' },
+    { id: 'spire', sys: 'vesper', name: 'Spire', body: 'lumen', site: [-0.26, 0.22], repair: true, yard: ['heron', 'lancer', 'horizon', 'regent'], grade: 6,
+      prof: { tech: 'P', meds: 'P', ore: 'C', water: 'C', alloys: 'C', crys: 'C' }, about: 'Lumen’s tower city above a violet sea. The best electronics and medicine, and the finest shipwrights.' },
     { id: 'hold', sys: 'vesper', name: 'Aster Hold', body: 'aster', phase: 3.4, repair: true, yard: null, cMult: 1.55,
       prof: { water: 'P', ore: 'P', lux: 'C', meds: 'C', food: 'C', tech: 'C' }, about: 'An ice-moon mining hold out in Vesper’s pirate space. Ice and ore out; everything else in.' },
     // Hollow
     { id: 'blackdock', sys: 'hollow', name: 'Blackdock', body: 'maw', phase: 2.0, repair: true, yard: ['corsair', 'wraith', 'bastion'], grade: 8, cMult: 1.8,
-      prof: { lux: 'P', tech: 'C', meds: 'C', food: 'C', fuel: 'C' }, about: 'A pirate-run dock in Maw’s rings. No questions asked: black-market warships and refits nobody else will fit.' },
+      prof: { lux: 'P', tech: 'C', meds: 'C', food: 'C', fuel: 'C', voidm: 'C' }, about: 'A pirate-run dock in Maw’s rings. No questions asked: black-market warships and refits nobody else will fit.' },
     { id: 'scrap', sys: 'hollow', name: 'Scrap Cove', fixed: beltSpot('hollow', 24000), repair: true, yard: null, cMult: 1.7,
       prof: { ore: 'P', alloys: 'P', water: 'P', food: 'C', meds: 'C', fuel: 'C' }, about: 'Salvagers living in hollowed-out rocks. Scrap alloys out; everything else in, at frontier prices.' },
     { id: 'refuge', sys: 'hollow', name: 'Last Refuge', body: 'shard', site: [0.2, -0.3], repair: true, yard: null, cMult: 1.75,
-      prof: { water: 'P', lux: 'P', tech: 'C', food: 'C', meds: 'C', alloys: 'C' }, about: 'A buried settlement under Shard’s dark ice. Crystals out; it pays dearly for supplies.' }
+      prof: { water: 'P', lux: 'P', tech: 'C', food: 'C', meds: 'C', alloys: 'C' }, about: 'A buried settlement under Shard’s dark ice. Crystals out; it pays dearly for supplies.' },
+    // outposts of the deep systems (outpost: closed until you chart the system)
+    { id: 'mereport', sys: 'halcyon', name: 'Mere Station', body: 'mere', phase: 1.4, repair: true, yard: ['pathfinder', 'horizon', 'dredger'], grade: 5, cMult: 1.6, outpost: true,
+      prof: { food: 'P', water: 'P', plat: 'C', tech: 'C', meds: 'C', alloys: 'C' }, about: 'A survey camp grown into a port above Mere’s green seas. Pays well for platinum and machinery.' },
+    { id: 'cinderhold', sys: 'ashfall', name: 'Cinderhold', body: 'pyre', phase: 0.7, repair: true, yard: ['ox', 'dredger', 'argosy'], grade: 6, cMult: 1.65, outpost: true,
+      prof: { ore: 'P', alloys: 'P', crys: 'C', food: 'C', water: 'C', lux: 'C' }, about: 'A refinery hung over Pyre’s lava seas. Star crystals in; cheap alloys out.' },
+    { id: 'pearlgate', sys: 'thalassa', name: 'Pearl Haven', body: 'abyss', phase: 2.6, repair: true, yard: ['horizon', 'argosy', 'dreadnought'], grade: 7, cMult: 1.75, outpost: true,
+      prof: { food: 'P', meds: 'P', voidm: 'C', crys: 'C', tech: 'C', fuel: 'C' }, about: 'A floating city over Abyss, the deepest ocean known. Buys void matter and crystals.' },
+    { id: 'gloamhaven', sys: 'gloam', name: 'Red Anchorage', body: 'umbra', phase: 4.0, repair: true, yard: ['wraith', 'colossus', 'dreadnought'], grade: 8, cMult: 1.9, outpost: true,
+      prof: { fuel: 'P', lux: 'P', voidm: 'C', plat: 'C', meds: 'C', food: 'C' }, about: 'A fortified anchorage in Umbra’s rings, built by the fleets that broke Gloam’s pirates.' },
+    { id: 'lastlight', sys: 'nadir', name: 'Lastlight', body: 'cradle', phase: 3.0, repair: true, yard: ['odyssey', 'titan', 'sovereign'], grade: 8, cMult: 2, outpost: true,
+      prof: { food: 'P', water: 'P', voidm: 'C', crys: 'C', tech: 'C', lux: 'C', alloys: 'C' }, about: 'The furthest lit window in known space. Its yards build the greatest ships ever flown.' },
+    { id: 'vergepost', sys: 'verge', name: 'Verge Post', body: 'ghost', phase: 5.1, repair: true, yard: ['colossus', 'odyssey', 'titan'], grade: 8, cMult: 2, outpost: true,
+      prof: { water: 'P', ore: 'P', voidm: 'C', plat: 'C', food: 'C', meds: 'C' }, about: 'A mining post on a frozen moon of the white dwarf. Void matter is worth a fortune here.' }
   ];
   for (const s of ALL_STATIONS) s.sys = s.sys || 'tamsin';
   const ST = Object.fromEntries(ALL_STATIONS.map(s => [s.id, s]));
@@ -685,31 +753,60 @@ h1 {
     GATES.push({ id: `gate-${a}-${b}`, sys: a, to: b, pos: [Math.cos(aa) * ad, Math.sin(aa) * ad], name: SY[b].name + ' Gate' },
                { id: `gate-${b}-${a}`, sys: b, to: a, pos: [Math.cos(ba) * bd, Math.sin(ba) * bd], name: SY[a].name + ' Gate' });
   }
+  // rifts: unstable passages to the deep systems, at the edge of the system they open from
+  for (const D of SYSTEMS) {
+    if (!D.deep) continue;
+    const S = SY[D.from], [aa, ba] = D.rift, ad = S.edge * 0.86, bd = D.edge * 0.8;
+    GATES.push({ id: `rift-${S.id}-${D.id}`, sys: S.id, to: D.id, pos: [Math.cos(aa) * ad, Math.sin(aa) * ad], name: D.name + ' Rift', rift: true },
+               { id: `rift-${D.id}-${S.id}`, sys: D.id, to: S.id, pos: [Math.cos(ba) * bd, Math.sin(ba) * bd], name: S.name + ' Rift', rift: true });
+  }
   const GT = Object.fromEntries(GATES.map(g => [g.id, g]));
+  // Signals: derelicts, anomalies and nav beacons that only a survey drive picks up. Scanning one sells as survey data;
+  // a beacon points to a deep system's rift; scanning all of a deep system's signals charts it.
+  const SIG_KIND = { beacon: 'Nav beacon', derelict: 'Derelict hulk', anomaly: 'Gravity anomaly', relic: 'Ancient relic' };
+  const SIG_VALUE = { beacon: 900, derelict: 700, anomaly: 1100, relic: 1600 };
+  const SIGNALS = [];
+  for (const S of SYSTEMS) {
+    const leads = SYSTEMS.filter(D => D.from === S.id).map(D => D.id), n = S.deep ? 4 : 3;
+    for (let i = 0; i < n; i++) {
+      const a = S.beltA + 1.1 + i * TAU / n + 0.4 * Math.sin(i * 7.3 + S.edge), d = S.edge * (0.42 + 0.36 * ((Math.sin(i * 12.9 + S.starR) + 1) / 2));
+      SIGNALS.push({ id: `${S.id}-${i}`, sys: S.id, pos: [Math.round(Math.cos(a) * d), Math.round(Math.sin(a) * d)], depth: S.deep || 0,
+                     kind: i < leads.length ? 'beacon' : ['derelict', 'anomaly', 'relic'][(i + S.id.length) % (S.deep ? 3 : 2)], leads: leads[i] || null });
+    }
+  }
+  const SIG = Object.fromEntries(SIGNALS.map(s => [s.id, s]));
+  const sigName = sg => SIG_KIND[sg.kind];
+  // what this captain knows: a rift shows once its deep system is found; an outpost opens once its system is charted
+  const gateKnown = g => !g.rift || !SY[g.to].deep || save.found.includes(g.to);
+  const stationOpen = s => !s.outpost || save.charted.includes(s.sys);
+  const sysKnown = S => !S.deep || save.found.includes(S.id);
   // the next gate to take from one system towards another (fewest jumps)
   function routeGate(from, to) {
     if (from === to) return null;
     const prev = { [from]: null }, q = [from];
-    while (q.length) { const s = q.shift(); for (const g of GATES) if (g.sys === s && !(g.to in prev)) { prev[g.to] = g; q.push(g.to); } }
+    while (q.length) { const s = q.shift(); for (const g of GATES) if (g.sys === s && !(g.to in prev) && gateKnown(g)) { prev[g.to] = g; q.push(g.to); } }
     if (!(to in prev)) return null;
     let g = prev[to]; while (g.sys !== from) g = prev[g.sys];
     return g;
   }
-  const hops = (from, to) => { let n = 0, s = from; while (s !== to && n < 9) { s = routeGate(s, to).to; n++; } return n; };
-  // the system being flown: these change when you pass through a gate
-  let SYS = SY.tamsin, BODIES = [], STATIONS = [], SYS_GATES = [], STAR_R = 2400, STAR_W = 3000, BELT_IN = 40000, BELT_OUT = 44000, EDGE = 82000;
-  function setSystem(id) {
+  const hops = (from, to) => { let n = 0, s = from; while (s !== to && n < 9) { const g = routeGate(s, to); if (!g) return 9; s = g.to; n++; } return n; };
+  // the system being flown: these change when you pass through a gate. raw: before the save is loaded, list everything.
+  let SYS = SY.tamsin, BODIES = [], STATIONS = [], SYS_GATES = [], SYS_SIGNALS = [], STAR_R = 2400, STAR_W = 3000, BELT_IN = 40000, BELT_OUT = 44000, EDGE = 82000;
+  function setSystem(id, raw) {
     SYS = SY[id];
-    BODIES = ALL_BODIES.filter(b => b.sys === id); STATIONS = ALL_STATIONS.filter(s => s.sys === id); SYS_GATES = GATES.filter(g => g.sys === id);
+    BODIES = ALL_BODIES.filter(b => b.sys === id); STATIONS = ALL_STATIONS.filter(s => s.sys === id && (raw || stationOpen(s)));
+    SYS_GATES = GATES.filter(g => g.sys === id && (raw || gateKnown(g))); SYS_SIGNALS = SIGNALS.filter(s => s.sys === id);
     STAR_R = SYS.starR; STAR_W = STAR_R / DEPTH; [BELT_IN, BELT_OUT] = SYS.belt; EDGE = SYS.edge;
   }
-  setSystem('tamsin');
+  setSystem('tamsin', true);
 
   // Each ship is drawn from parts, in units of its size (nose at +x). Parts with y > 0 are mirrored to the other side.
   // hull: outline · wings, fins: outlines · pods: cargo containers [x, y, length, width, colour] · engines: [x, y, radius]
   // guns: [x, y, length] · turrets: [x, y, radius] · bridge: [x, y, length, width] · radiators: [x, y, length, width]
   // slots: how many refit levels the hull can carry. perk: mining (rocks break faster and give more), stealth
-  // (pirates find you less often), swift (cruise reaches ×5).
+  // (pirates find you less often), swift (cruise reaches ×5). rig: mining rig grade, the hardest asteroids it cuts
+  // (1 dense, 2 core, 3 void). scan: survey drive grade, the deepest uncharted rift it crosses; any grade reads signals.
+  // req: guild ranks needed to buy it. drills [x, y, length, width] and dish [x, y, radius] are drawn parts.
   const SHIPS = [
     { id: 'wren', name: 'Wren', role: 'Starter shuttle', price: 0, cargo: 10, hull: 6, speed: 250, thrust: 430, turn: 4.2, guns: 1, shield: 1, size: 12, color: 'ice', slots: 4,
       shape: [[1.25, 0], [0.8, 0.38], [-0.2, 0.48], [-0.85, 0.36], [-0.95, 0], [-0.85, -0.36], [-0.2, -0.48], [0.8, -0.38]],
@@ -722,7 +819,7 @@ h1 {
       shape: [[1.45, 0], [0.4, 0.22], [-0.7, 0.26], [-0.95, 0], [-0.7, -0.26], [0.4, -0.22]],
       parts: { wings: [[0.25, 0.2], [-0.5, 1.02], [-0.78, 1.02], [-0.6, 0.24]], fins: [[-0.45, 0.24], [-0.98, 0.52], [-0.98, 0.3]],
                guns: [[-0.62, 0.98, 0.7]], engines: [[-0.95, 0, 0.22]], bridge: [0.6, 0, 0.42, 0.16] } },
-    { id: 'prospector', name: 'Prospector', role: 'Mining cutter', price: 8500, cargo: 24, hull: 11, speed: 250, thrust: 400, turn: 4.0, guns: 1, shield: 2, size: 15, color: '#c9a04a', slots: 9, perk: 'mining',
+    { id: 'prospector', name: 'Prospector', role: 'Mining cutter', price: 8500, rig: 1, cargo: 24, hull: 11, speed: 250, thrust: 400, turn: 4.0, guns: 1, shield: 2, size: 15, color: '#c9a04a', slots: 9, perk: 'mining',
       shape: [[1.1, 0], [0.92, 0.34], [0.4, 0.4], [-0.6, 0.36], [-0.95, 0.2], [-0.95, -0.2], [-0.6, -0.36], [0.4, -0.4], [0.92, -0.34]],
       parts: { guns: [[0.75, 0.48, 0.5]], fins: [[0.6, 0.38], [1.0, 0.56], [0.95, 0.4]], radiators: [[-0.3, 0.52, 0.5, 0.18]], engines: [[-0.95, 0.15, 0.14]],
                pods: [[-0.15, 0, 0.6, 0.28, 4]], bridge: [0.62, 0, 0.3, 0.3], stripe: 0.2 } },
@@ -730,47 +827,105 @@ h1 {
       shape: [[1.35, 0], [0.9, 0.2], [-0.9, 0.24], [-1.05, 0], [-0.9, -0.24], [0.9, -0.2]],
       parts: { pods: [[-0.15, 0.34, 0.85, 0.2, 2]], wings: [[-0.35, 0.3], [-0.78, 0.78], [-0.98, 0.78], [-0.86, 0.3]],
                engines: [[-1.02, 0.13, 0.13]], guns: [[1.0, 0.1, 0.2]], bridge: [0.85, 0, 0.42, 0.17] } },
-    { id: 'bulwark', name: 'Bulwark', role: 'Armored freighter', price: 26000, cargo: 80, hull: 18, speed: 210, thrust: 300, turn: 2.6, guns: 2, shield: 4, size: 30, color: 'dim', slots: 12,
+    { id: 'pathfinder', name: 'Pathfinder', role: 'Survey scout', price: 18000, scan: 1, cargo: 20, hull: 10, speed: 340, thrust: 540, turn: 4.6, guns: 1, shield: 3, size: 16, color: '#5aa8c8', slots: 10,
+      shape: [[1.4, 0], [0.7, 0.2], [0.1, 0.3], [-0.7, 0.3], [-0.95, 0.12], [-0.95, -0.12], [-0.7, -0.3], [0.1, -0.3], [0.7, -0.2]],
+      parts: { wings: [[0.1, 0.28], [-0.4, 0.78], [-0.62, 0.78], [-0.55, 0.28]], radiators: [[-0.35, 0.42, 0.35, 0.14]], engines: [[-0.95, 0.12, 0.12]],
+               guns: [[0.95, 0.12, 0.25]], dish: [-0.1, 0, 0.2], bridge: [0.85, 0, 0.4, 0.16], stripe: 0.4 } },
+    { id: 'bulwark', name: 'Bulwark', role: 'Armored freighter', price: 26000, req: { trade: 2 }, cargo: 80, hull: 18, speed: 210, thrust: 300, turn: 2.6, guns: 2, shield: 4, size: 30, color: 'dim', slots: 12,
       shape: [[1.05, -0.45], [1.15, 0], [1.05, 0.45], [0.3, 0.62], [-1.0, 0.62], [-1.1, 0.3], [-1.1, -0.3], [-1.0, -0.62], [0.3, -0.62]],
       parts: { armor: [[0.45, 0.36, 0.5, 0.22], [-0.25, 0.36, 0.7, 0.22], [-0.25, 0, 0.7, 0.18]], turrets: [[0.55, 0, 0.16], [-0.62, 0, 0.15]],
                engines: [[-1.1, 0.44, 0.13], [-1.1, 0.16, 0.13]], bridge: [0.92, 0, 0.2, 0.34] } },
-    { id: 'heron', name: 'Heron', role: 'Express clipper', price: 34000, cargo: 40, hull: 11, speed: 390, thrust: 600, turn: 4.6, guns: 1, shield: 4, size: 18, color: '#e4ddd0', slots: 12, perk: 'swift',
+    { id: 'heron', name: 'Heron', role: 'Express clipper', price: 34000, req: { trade: 3 }, cargo: 40, hull: 11, speed: 390, thrust: 600, turn: 4.6, guns: 1, shield: 4, size: 18, color: '#e4ddd0', slots: 12, perk: 'swift',
       shape: [[1.5, 0], [0.9, 0.16], [0.1, 0.26], [-0.8, 0.22], [-1.0, 0.1], [-1.0, -0.1], [-0.8, -0.22], [0.1, -0.26], [0.9, -0.16]],
       parts: { wings: [[0.0, 0.24], [-0.55, 0.72], [-0.76, 0.68], [-0.56, 0.22]], fins: [[-0.62, 0.18], [-1.06, 0.42], [-0.96, 0.16]],
                pods: [[-0.18, 0, 0.5, 0.18, 3]], engines: [[-1.0, 0.09, 0.11]], guns: [[0.9, 0.1, 0.2]], bridge: [0.78, 0, 0.6, 0.16], stripe: 0.3 } },
-    { id: 'ox', name: 'Ox', role: 'Ore freighter', price: 38000, cargo: 120, hull: 20, speed: 195, thrust: 280, turn: 2.3, guns: 1, shield: 3, size: 34, color: '#8a6a48', slots: 14, perk: 'mining',
+    { id: 'ox', name: 'Ox', role: 'Ore freighter', price: 38000, rig: 1, req: { mining: 2 }, cargo: 120, hull: 20, speed: 195, thrust: 280, turn: 2.3, guns: 1, shield: 3, size: 34, color: '#8a6a48', slots: 14, perk: 'mining',
       shape: [[1.1, 0], [1.0, 0.3], [0.7, 0.4], [-1.05, 0.4], [-1.15, 0.2], [-1.15, -0.2], [-1.05, -0.4], [0.7, -0.4], [1.0, -0.3]],
       parts: { pods: [[0.32, 0.56, 0.5, 0.3, 0], [-0.22, 0.56, 0.5, 0.3, 4], [-0.76, 0.56, 0.5, 0.3, 1]], armor: [[0.35, 0, 0.55, 0.22]],
                engines: [[-1.15, 0.28, 0.12], [-1.15, 0, 0.12]], guns: [[1.0, 0.2, 0.22]], bridge: [0.86, 0, 0.22, 0.36], stripe: -0.55 } },
-    { id: 'corsair', name: 'Corsair', role: 'Gunship', price: 42000, cargo: 28, hull: 22, speed: 330, thrust: 560, turn: 4.6, guns: 4, shield: 5, size: 20, color: 'orchid', slots: 14,
+    { id: 'corsair', name: 'Corsair', role: 'Gunship', price: 42000, req: { combat: 2 }, cargo: 28, hull: 22, speed: 330, thrust: 560, turn: 4.6, guns: 4, shield: 5, size: 20, color: 'orchid', slots: 14,
       shape: [[1.4, 0], [0.5, 0.28], [-0.3, 0.34], [-0.85, 0.22], [-1.0, 0], [-0.85, -0.22], [-0.3, -0.34], [0.5, -0.28]],
       parts: { wings: [[0.3, 0.3], [-0.12, 1.05], [-0.5, 1.1], [-0.65, 0.32]], fins: [[-0.55, 0.28], [-1.02, 0.62], [-1.02, 0.34]],
                guns: [[0.1, 0.8, 0.65], [0.3, 0.48, 0.6]], turrets: [[-0.2, 0, 0.17]], engines: [[-1.0, 0.13, 0.14]], bridge: [0.78, 0, 0.36, 0.15] } },
-    { id: 'lancer', name: 'Lancer', role: 'Heavy fighter', price: 56000, cargo: 16, hull: 20, speed: 380, thrust: 700, turn: 5.4, guns: 3, shield: 6, size: 16, color: '#3a7ac8', slots: 16,
+    { id: 'lancer', name: 'Lancer', role: 'Heavy fighter', price: 56000, req: { combat: 3 }, cargo: 16, hull: 20, speed: 380, thrust: 700, turn: 5.4, guns: 3, shield: 6, size: 16, color: '#3a7ac8', slots: 16,
       shape: [[1.5, 0], [0.6, 0.18], [-0.2, 0.3], [-0.9, 0.3], [-1.0, 0], [-0.9, -0.3], [-0.2, -0.3], [0.6, -0.18]],
       parts: { wings: [[0.2, 0.25], [-0.25, 0.95], [-0.55, 0.98], [-0.6, 0.3]], fins: [[-0.5, 0.3], [-1.0, 0.62], [-0.95, 0.3]],
                guns: [[-0.2, 0.92, 0.75], [0.4, 0.22, 0.6]], engines: [[-1.0, 0.16, 0.14]], bridge: [0.72, 0, 0.42, 0.15] } },
-    { id: 'wraith', name: 'Wraith', role: 'Stealth raider', price: 88000, cargo: 22, hull: 20, speed: 410, thrust: 740, turn: 5.6, guns: 4, shield: 6, size: 18, color: '#2a2e44', slots: 18, perk: 'stealth',
+    { id: 'wraith', name: 'Wraith', role: 'Stealth raider', price: 88000, req: { combat: 5 }, cargo: 22, hull: 20, speed: 410, thrust: 740, turn: 5.6, guns: 4, shield: 6, size: 18, color: '#2a2e44', slots: 18, perk: 'stealth',
       shape: [[1.4, 0], [0.2, 0.24], [-0.3, 0.62], [-0.55, 0.62], [-0.6, 0.28], [-1.0, 0.2], [-0.85, 0], [-1.0, -0.2], [-0.6, -0.28], [-0.55, -0.62], [-0.3, -0.62], [0.2, -0.24]],
       parts: { fins: [[-0.4, 0.25], [-0.95, 0.8], [-0.8, 0.3]], guns: [[-0.2, 0.6, 0.7], [0.3, 0.2, 0.55]], engines: [[-0.95, 0.12, 0.1]], bridge: [0.65, 0, 0.38, 0.12], stripe: 0.1 } },
-    { id: 'leviathan', name: 'Leviathan', role: 'Deep hauler', price: 98000, cargo: 180, hull: 30, speed: 225, thrust: 320, turn: 2.4, guns: 3, shield: 6, size: 48, color: 'violet', slots: 16,
+    { id: 'leviathan', name: 'Leviathan', role: 'Deep hauler', price: 98000, req: { trade: 4 }, cargo: 180, hull: 30, speed: 225, thrust: 320, turn: 2.4, guns: 3, shield: 6, size: 48, color: 'violet', slots: 16,
       shape: [[1.22, 0], [1.05, 0.17], [-1.1, 0.13], [-1.2, 0], [-1.1, -0.13], [1.05, -0.17]],
       parts: { pods: [[0.55, 0.27, 0.36, 0.24, 0], [0.15, 0.27, 0.36, 0.24, 1], [-0.25, 0.27, 0.36, 0.24, 3], [-0.65, 0.27, 0.36, 0.24, 4]],
                radiators: [[-0.98, 0.42, 0.16, 0.32]], engines: [[-1.18, 0.09, 0.09], [-1.12, 0.26, 0.09]], turrets: [[0.82, 0, 0.08], [-0.05, 0, 0.07]],
                bridge: [0.98, 0, 0.18, 0.2] } },
-    { id: 'regent', name: 'Regent', role: 'Command cruiser', price: 145000, cargo: 110, hull: 32, speed: 280, thrust: 440, turn: 3.1, guns: 4, shield: 7, size: 40, color: '#d4b060', slots: 22,
+    { id: 'dredger', name: 'Dredger', role: 'Deep-core miner', price: 125000, rig: 2, req: { mining: 4 }, cargo: 140, hull: 26, speed: 205, thrust: 300, turn: 2.4, guns: 2, shield: 5, size: 44, color: '#b8862e', slots: 18, perk: 'mining',
+      shape: [[1.0, -0.3], [1.1, 0], [1.0, 0.3], [0.6, 0.45], [-1.0, 0.45], [-1.12, 0.2], [-1.12, -0.2], [-1.0, -0.45], [0.6, -0.45]],
+      parts: { drills: [[1.0, 0.22, 0.38, 0.18]], pods: [[0.1, 0.58, 0.5, 0.26, 0], [-0.5, 0.58, 0.5, 0.26, 4]], armor: [[0.35, 0, 0.45, 0.2]],
+               radiators: [[-0.85, 0.6, 0.25, 0.14]], engines: [[-1.12, 0.3, 0.12], [-1.12, 0, 0.13]], bridge: [0.72, 0, 0.22, 0.3], stripe: -0.2 } },
+    { id: 'horizon', name: 'Horizon', role: 'Deep surveyor', price: 135000, scan: 2, req: { survey: 3 }, cargo: 50, hull: 22, speed: 370, thrust: 600, turn: 4.2, guns: 2, shield: 6, size: 30, color: '#cfd8e8', slots: 18,
+      shape: [[1.45, 0], [1.0, 0.16], [0.3, 0.24], [-0.85, 0.24], [-1.05, 0.12], [-1.05, -0.12], [-0.85, -0.24], [0.3, -0.24], [1.0, -0.16]],
+      parts: { wings: [[0.2, 0.22], [-0.35, 0.7], [-0.65, 0.72], [-0.7, 0.24]], radiators: [[0.45, 0.32, 0.4, 0.1]], engines: [[-1.05, 0.13, 0.1]],
+               guns: [[0.95, 0.12, 0.25]], dish: [-0.2, 0, 0.19], bridge: [1.0, 0, 0.36, 0.15], stripe: 0.15 } },
+    { id: 'argosy', name: 'Argosy', role: 'Super freighter', price: 420000, req: { trade: 6 }, cargo: 320, hull: 40, speed: 215, thrust: 300, turn: 2.0, guns: 3, shield: 7, size: 64, color: '#7a5a8a', slots: 22,
+      shape: [[1.2, 0], [1.08, 0.16], [-1.1, 0.14], [-1.2, 0], [-1.1, -0.14], [1.08, -0.16]],
+      parts: { pods: [[0.7, 0.29, 0.34, 0.24, 0], [0.32, 0.29, 0.34, 0.24, 1], [-0.06, 0.29, 0.34, 0.24, 2], [-0.44, 0.29, 0.34, 0.24, 3], [-0.82, 0.29, 0.3, 0.24, 4]],
+               armor: [[0.98, 0.17, 0.14, 0.08]], radiators: [[-1.02, 0.5, 0.12, 0.26]], engines: [[-1.18, 0.08, 0.07], [-1.12, 0.3, 0.07]],
+               turrets: [[0.95, 0, 0.06], [-0.3, 0, 0.055]], bridge: [1.04, 0, 0.14, 0.18], stripe: 0.5 } },
+    { id: 'odyssey', name: 'Odyssey', role: 'Expedition ship', price: 680000, scan: 3, req: { survey: 6 }, cargo: 110, hull: 40, speed: 375, thrust: 620, turn: 3.6, guns: 4, shield: 8, size: 48, color: '#e8e0c8', slots: 24,
+      shape: [[1.4, 0], [1.05, 0.14], [0.5, 0.22], [0.1, 0.38], [-0.6, 0.38], [-1.0, 0.2], [-1.0, -0.2], [-0.6, -0.38], [0.1, -0.38], [0.5, -0.22], [1.05, -0.14]],
+      parts: { wings: [[-0.1, 0.36], [-0.5, 0.85], [-0.78, 0.85], [-0.7, 0.36]], turrets: [[-0.38, 0.22, 0.07]], radiators: [[0.62, 0.27, 0.3, 0.09]],
+               pods: [[-0.5, 0, 0.36, 0.2, 3]], engines: [[-1.0, 0.12, 0.09]], guns: [[1.0, 0.1, 0.2]], dish: [0.12, 0, 0.17], bridge: [1.05, 0, 0.3, 0.14], stripe: 0.3 } },
+    { id: 'colossus', name: 'Colossus', role: 'Void miner', price: 760000, rig: 3, req: { mining: 7 }, cargo: 260, hull: 50, speed: 195, thrust: 290, turn: 2.0, guns: 3, shield: 7, size: 66, color: '#5a5070', slots: 24, perk: 'mining',
+      shape: [[1.05, -0.35], [1.15, -0.12], [1.15, 0.12], [1.05, 0.35], [0.5, 0.5], [-0.95, 0.5], [-1.1, 0.28], [-1.1, -0.28], [-0.95, -0.5], [0.5, -0.5]],
+      parts: { drills: [[1.08, 0.26, 0.3, 0.14], [1.12, 0, 0.38, 0.16]], pods: [[0.15, 0.62, 0.45, 0.22, 4], [-0.35, 0.62, 0.45, 0.22, 0], [-0.8, 0.62, 0.4, 0.22, 1]],
+               armor: [[0.55, 0.22, 0.4, 0.14], [-0.3, 0, 0.8, 0.18]], turrets: [[0.2, 0.3, 0.07]], engines: [[-1.1, 0.36, 0.1], [-1.1, 0.12, 0.1]], bridge: [0.75, 0, 0.2, 0.28], stripe: -0.05 } },
+    { id: 'dreadnought', name: 'Dreadnought', role: 'Dreadnought', price: 950000, req: { combat: 8 }, cargo: 120, hull: 80, speed: 235, thrust: 360, turn: 2.0, guns: 8, shield: 8, size: 70, color: '#4a5268', slots: 26,
+      shape: [[1.3, 0], [1.0, 0.16], [0.4, 0.32], [-0.2, 0.44], [-0.95, 0.44], [-1.1, 0.26], [-1.1, -0.26], [-0.95, -0.44], [-0.2, -0.44], [0.4, -0.32], [1.0, -0.16]],
+      parts: { armor: [[0.55, 0.22, 0.4, 0.08], [-0.1, 0.33, 0.6, 0.09], [-0.65, 0.33, 0.4, 0.09]], turrets: [[0.85, 0, 0.06], [0.5, 0.13, 0.06], [0.1, 0, 0.07], [-0.25, 0.2, 0.065], [-0.6, 0, 0.07]],
+               radiators: [[-0.8, 0.56, 0.22, 0.12]], engines: [[-1.1, 0.12, 0.08], [-1.1, 0.34, 0.07]], guns: [[1.2, 0.05, 0.12]], bridge: [-0.45, 0, 0.24, 0.2], stripe: 0.25 } },
+    { id: 'titan', name: 'Titan', role: 'Titan hauler', price: 1800000, req: { trade: 9 }, cargo: 600, hull: 70, speed: 210, thrust: 280, turn: 1.8, guns: 4, shield: 8, size: 84, color: '#5a6a5a', slots: 26,
+      shape: [[1.15, -0.2], [1.2, 0], [1.15, 0.2], [0.9, 0.3], [-1.05, 0.3], [-1.15, 0.15], [-1.15, -0.15], [-1.05, -0.3], [0.9, -0.3]],
+      parts: { pods: [[0.6, 0.42, 0.36, 0.22, 0], [0.2, 0.42, 0.36, 0.22, 1], [-0.2, 0.42, 0.36, 0.22, 2], [-0.6, 0.42, 0.36, 0.22, 3],
+                      [0.4, 0.66, 0.36, 0.22, 4], [0.0, 0.66, 0.36, 0.22, 0], [-0.4, 0.66, 0.36, 0.22, 1]],
+               turrets: [[0.95, 0, 0.06], [0.0, 0, 0.06], [-0.9, 0, 0.06]], radiators: [[-0.95, 0.62, 0.14, 0.2]], engines: [[-1.15, 0.08, 0.07], [-1.15, 0.22, 0.07]],
+               bridge: [1.05, 0, 0.12, 0.2], stripe: 0.8 } },
+    { id: 'sovereign', name: 'Sovereign', role: 'Flagship', price: 4000000, rig: 1, scan: 2, req: { combat: 9, trade: 7, mining: 5, survey: 5 }, cargo: 260, hull: 110, speed: 300, thrust: 460, turn: 2.6, guns: 8, shield: 9, size: 78, color: '#c8a040', slots: 26,
+      shape: [[1.4, 0], [1.1, 0.12], [0.6, 0.22], [0.2, 0.34], [-0.8, 0.34], [-1.05, 0.2], [-1.05, -0.2], [-0.8, -0.34], [0.2, -0.34], [0.6, -0.22], [1.1, -0.12]],
+      parts: { wings: [[0.0, 0.32], [-0.45, 0.75], [-0.85, 0.78], [-0.85, 0.32]], armor: [[0.4, 0.18, 0.4, 0.08]], turrets: [[0.85, 0, 0.05], [0.45, 0.12, 0.05], [0.0, 0, 0.06], [-0.4, 0.2, 0.055]],
+               radiators: [[-0.6, 0.52, 0.25, 0.1]], engines: [[-1.05, 0.1, 0.07], [-1.02, 0.26, 0.06]], guns: [[1.25, 0.05, 0.12], [-0.3, 0.72, 0.4]], dish: [-0.6, 0, 0.12],
+               bridge: [0.95, 0, 0.28, 0.14], stripe: 0.05 } },
+    { id: 'regent', name: 'Regent', role: 'Command cruiser', price: 145000, req: { combat: 4, trade: 4 }, cargo: 110, hull: 32, speed: 280, thrust: 440, turn: 3.1, guns: 4, shield: 7, size: 40, color: '#d4b060', slots: 22,
       shape: [[1.3, 0], [1.1, 0.18], [0.5, 0.3], [-0.9, 0.3], [-1.1, 0.18], [-1.1, -0.18], [-0.9, -0.3], [0.5, -0.3], [1.1, -0.18]],
       parts: { wings: [[0.0, 0.28], [-0.5, 0.64], [-0.86, 0.64], [-0.8, 0.28]], armor: [[0.25, 0.2, 0.5, 0.12]], radiators: [[-0.62, 0.5, 0.3, 0.12]],
                turrets: [[0.65, 0, 0.1], [-0.1, 0.17, 0.08], [-0.55, 0, 0.09]], engines: [[-1.1, 0.1, 0.09], [-1.08, 0.26, 0.07]], guns: [[1.1, 0.08, 0.15]],
                bridge: [1.0, 0, 0.3, 0.2], stripe: -0.3 } },
-    { id: 'bastion', name: 'Bastion', role: 'Battleship', price: 240000, cargo: 90, hull: 50, speed: 220, thrust: 330, turn: 2.1, guns: 6, shield: 8, size: 56, color: '#6a7088', slots: 26,
+    { id: 'bastion', name: 'Bastion', role: 'Battleship', price: 240000, req: { combat: 6 }, cargo: 90, hull: 50, speed: 220, thrust: 330, turn: 2.1, guns: 6, shield: 8, size: 56, color: '#6a7088', slots: 26,
       shape: [[1.25, 0], [1.1, 0.14], [0.6, 0.24], [0.2, 0.36], [-0.9, 0.36], [-1.1, 0.2], [-1.1, -0.2], [-0.9, -0.36], [0.2, -0.36], [0.6, -0.24], [1.1, -0.14]],
       parts: { armor: [[0.35, 0.27, 0.4, 0.1], [-0.35, 0.28, 0.6, 0.1]], radiators: [[-0.7, 0.5, 0.24, 0.14]],
                turrets: [[0.7, 0, 0.07], [0.3, 0.17, 0.07], [-0.1, 0, 0.08], [-0.45, 0.19, 0.07]], engines: [[-1.1, 0.1, 0.08], [-1.1, 0.28, 0.07]],
                guns: [[1.15, 0.06, 0.12]], bridge: [-0.62, 0, 0.2, 0.22], stripe: 0.05 } }
   ];
   const SH = Object.fromEntries(SHIPS.map(s => [s.id, s]));
-  const PERK_TEXT = { mining: 'Mining rig: rocks break twice as fast and drop more ore', stealth: 'Stealth hull: pirates find you less often', swift: 'Clipper drive: cruise reaches ×5' };
+  const PERK_TEXT = { mining: 'Mining hull: rocks break twice as fast and drop more ore', stealth: 'Stealth hull: pirates find you less often', swift: 'Clipper drive: cruise reaches ×5' };
+  const ROCK_NAME = ['common', 'dense', 'core', 'void'], ROCK_ORE = ['ore', 'plat', 'crys', 'voidm'], ORE_TINT = [null, '#9fc0e8', '#ff9ad8', '#b06aff'];
+  // what a hull can do, in words, for the yard
+  function shipTraits(d) {
+    const out = [];
+    if (d.perk) out.push(PERK_TEXT[d.perk]);
+    if (d.rig) out.push(`Mining rig grade ${d.rig}: cuts ${ROCK_NAME.slice(1, d.rig + 1).join(', ')} asteroids`);
+    if (d.scan) out.push(`Survey drive grade ${d.scan}: reads signals and crosses uncharted rifts up to depth ${d.scan}`);
+    return out;
+  }
+  // Guilds: four ranks, 0 to 10, earned by doing each kind of work. Bigger ships need ranks to buy.
+  const GUILDS = {
+    trade: { name: 'Traders’ Guild', how: 'Profitable sales and delivery contracts' },
+    combat: { name: 'Militia', how: 'Pirates destroyed, bounties and patrols' },
+    mining: { name: 'Miners’ Union', how: 'Asteroids mined and mining orders' },
+    survey: { name: 'Survey Corps', how: 'Signals scanned, systems charted and survey contracts' }
+  };
+  const GUILD_XP = [0, 80, 250, 600, 1200, 2200, 3800, 6200, 9800, 15000, 22000];
+  const GUILD_TITLE = ['Unranked', 'Initiate', 'Apprentice', 'Journeyman', 'Adept', 'Veteran', 'Expert', 'Master', 'Grandmaster', 'Paragon', 'Legend'];
   const PIRATE_SHAPE = [[1.25, 0], [0.3, 0.22], [-0.1, 0.6], [-0.4, 0.3], [-0.95, 0.45], [-0.7, 0], [-0.95, -0.45], [-0.4, -0.3], [-0.1, -0.6], [0.3, -0.22]];
   const PIRATE_MODELS = {
     raider: { parts: { guns: [[0.15, 0.4, 0.55]], engines: [[-0.75, 0.18, 0.12]], bridge: [0.6, 0, 0.32, 0.13], fins: [[-0.35, 0.3], [-0.8, 0.75], [-0.6, 0.3]] } },
@@ -827,21 +982,28 @@ h1 {
   const RANKS = [[0, 'Hauler for hire'], [5000, 'Licensed trader'], [20000, 'Merchant'], [60000, 'Broker'], [150000, 'Magnate'], [400000, 'Tycoon of the cluster']];
 
   // ring: where a tier's bounty marks are placed, as a fraction of the system's size
+  // qty and bonus: delivery contracts · survey: survey contract pay · mine: [ore, amount] orders · xp: guild reward
   const TIERS = [
-    { name: 'Easy', bounty: 700, patrol: 450, kills: 3, ring: [0.33, 0.43] },
-    { name: 'Standard', bounty: 1600, patrol: 1100, kills: 5, ring: [0.44, 0.59] },
-    { name: 'Hard', bounty: 3800, patrol: 2600, kills: 8, ring: [0.6, 0.76] },
-    { name: 'Elite', bounty: 8500, patrol: 5600, kills: 12, ring: [0.77, 0.96] }
+    { name: 'Easy', bounty: 700, patrol: 450, kills: 3, ring: [0.33, 0.43], qty: 6, bonus: 300, survey: 600, mine: [['ore', 14]], xp: 20 },
+    { name: 'Standard', bounty: 1600, patrol: 1100, kills: 5, ring: [0.44, 0.59], qty: 12, bonus: 700, survey: 1300, mine: [['plat', 5], ['ore', 26]], xp: 45 },
+    { name: 'Hard', bounty: 3800, patrol: 2600, kills: 8, ring: [0.6, 0.76], qty: 20, bonus: 1600, survey: 2800, mine: [['plat', 10], ['crys', 4]], xp: 100 },
+    { name: 'Elite', bounty: 8500, patrol: 5600, kills: 12, ring: [0.77, 0.96], qty: 32, bonus: 3600, survey: 6000, mine: [['crys', 9], ['voidm', 3]], xp: 200 },
+    { name: 'Legend', bounty: 18000, patrol: 12000, kills: 16, ring: [0.78, 0.97], qty: 48, bonus: 8000, survey: 12000, mine: [['voidm', 8], ['crys', 16]], xp: 400 }
   ];
   const ACES = ['Vex Marrow', 'Ilsa Crane', 'Red Okafor', 'Doc Halloran', 'Juno Sable', 'Teague Rook', 'Mara Venn', 'Old Pike', 'Sister Ash', 'Cato Brandt', 'Nyx Calder', 'Rhett Lowe'];
   const TIER_RANGE = { foundry: [0, 1], ring: [0, 1], meridian: [0, 2], shoal: [1, 2], skimmer: [1, 3], outpost: [2, 3], cinder: [0, 1], haven: [0, 1], tidewater: [0, 2], frost: [2, 3],
-    kiln: [1, 2], dustport: [1, 2], rubble: [1, 2], deep: [1, 3], vhigh: [1, 2], spire: [1, 3], hold: [2, 3], blackdock: [2, 3], scrap: [2, 3], refuge: [2, 3] };
-  const BOARD_MS = 15 * 60000, MAX_ACTIVE = 3;
+    kiln: [1, 2], dustport: [1, 2], rubble: [1, 2], deep: [1, 3], vhigh: [1, 2], spire: [1, 3], hold: [2, 3], blackdock: [2, 4], scrap: [2, 3], refuge: [2, 3],
+    mereport: [2, 3], cinderhold: [2, 3], pearlgate: [3, 4], gloamhaven: [3, 4], lastlight: [3, 4], vergepost: [3, 4] };
+  const BOARD_MS = 15 * 60000, MAX_ACTIVE = 5, BOARD_N = 4;
+  const MISSION_GUILD = { bounty: 'combat', patrol: 'combat', deliver: 'trade', mine: 'mining', survey: 'survey' };
   function cleanMission(m) {
     if (!m || typeof m !== 'object' || typeof m.id !== 'string' || !TIERS[m.tier] || !ST[m.giver] || typeof m.reward !== 'number' || !isFinite(m.reward)) return null;
     const base = { id: m.id.slice(0, 40), tier: m.tier, giver: m.giver, reward: Math.max(0, Math.round(m.reward)) };
     if (m.kind === 'bounty' && isFinite(m.x) && isFinite(m.y) && typeof m.ace === 'string') return { ...base, kind: 'bounty', ace: m.ace.slice(0, 40), x: +m.x, y: +m.y, sys: SY[m.sys] ? m.sys : ST[m.giver].sys };
     if (m.kind === 'patrol' && isFinite(m.need) && isFinite(m.got)) return { ...base, kind: 'patrol', need: clamp(Math.floor(m.need), 1, 30), got: clamp(Math.floor(m.got), 0, 30) };
+    if (m.kind === 'deliver' && TRADE_GOODS.includes(G[m.good]) && ST[m.to] && isFinite(m.qty)) return { ...base, kind: 'deliver', good: m.good, to: m.to, qty: clamp(Math.floor(m.qty), 1, 200) };
+    if (m.kind === 'mine' && G[m.good] && isFinite(m.qty)) return { ...base, kind: 'mine', good: m.good, qty: clamp(Math.floor(m.qty), 1, 200) };
+    if (m.kind === 'survey' && isFinite(m.x) && isFinite(m.y) && SY[m.sys] && typeof m.code === 'string') return { ...base, kind: 'survey', x: +m.x, y: +m.y, sys: m.sys, code: m.code.slice(0, 8) };
     return null;
   }
 
@@ -856,6 +1018,7 @@ h1 {
       look: { paint: 'stock', trim: 'brass', pattern: 'band', flame: 'brass', canopy: 'blue', name: '' }, gear: { gun: 'pulse', mod: 'none' }, owned: ['pulse', 'none'],
       cargo: {}, cost: {}, at: 'meridian', known: {}, market: {}, events: [], nextEventAt: 0, board: {}, missions: [],
       stats: { trades: 0, profit: 0, bounties: 0, kills: 0, mined: 0, dist: 0, ships: 1, tows: 0, missions: 0, visited: ['meridian'] },
+      guild: { trade: 0, combat: 0, mining: 0, survey: 0 }, found: [], charted: [], scanned: [], data: 0, seen: 3,
       migrated: false, ws: 2, updatedAt: 0 };
   }
   function normalize(s) {
@@ -872,7 +1035,12 @@ h1 {
     if (Array.isArray(s.owned)) for (const id of s.owned) if ((GUNS[id] || MODS[id]) && !f.owned.includes(id)) f.owned.push(id);
     if (s.gear && GUNS[s.gear.gun] && f.owned.includes(s.gear.gun)) f.gear.gun = s.gear.gun;
     if (s.gear && MODS[s.gear.mod] && f.owned.includes(s.gear.mod)) f.gear.mod = s.gear.mod;
-    f.at = ST[s.at] ? s.at : 'meridian';
+    // exploration: deep systems found and charted, signals scanned, survey data not yet sold
+    if (Array.isArray(s.found)) f.found = [...new Set(s.found.filter(id => SY[id] && SY[id].deep))];
+    if (Array.isArray(s.charted)) f.charted = [...new Set(s.charted.filter(id => f.found.includes(id)))];
+    if (Array.isArray(s.scanned)) f.scanned = [...new Set(s.scanned.filter(id => SIG[id]))];
+    f.data = Math.floor(num(s.data, 0));
+    f.at = ST[s.at] && (!ST[s.at].outpost || f.charted.includes(ST[s.at].sys)) ? s.at : 'meridian';
     for (const g of GOODS) {
       const q = Math.floor(num(s.cargo && s.cargo[g.id], 0));
       if (q > 0) { f.cargo[g.id] = q; f.cost[g.id] = num(s.cost && s.cost[g.id], 0); }
@@ -901,6 +1069,10 @@ h1 {
     const ss = s.stats || {};
     for (const k of ['trades', 'profit', 'bounties', 'kills', 'mined', 'dist', 'ships', 'tows', 'missions']) if (typeof ss[k] === 'number' && isFinite(ss[k])) f.stats[k] = ss[k];
     if (Array.isArray(ss.visited)) f.stats.visited = ss.visited.filter(id => ST[id]);
+    // guild ranks; saves from before guilds start with credit for what they had already done
+    if (s.guild && typeof s.guild === 'object') for (const k in GUILDS) f.guild[k] = num(s.guild[k], 0);
+    else { f.guild.trade = Math.max(0, f.stats.profit) / 150; f.guild.combat = f.stats.kills * 3 + f.stats.missions * 25; f.guild.mining = f.stats.mined * 1.5; }
+    f.seen = s.updatedAt ? num(s.seen, 0) : 3;
     f.migrated = !!s.migrated;
     // saves from before the system grew (no ws) keep bounty markers at the old scale: stretch them out
     const wsK = s.ws === 2 ? 1 : 9, grow = m => (m && m.kind === 'bounty' ? { ...m, x: m.x * wsK, y: m.y * wsK } : m);
@@ -908,7 +1080,7 @@ h1 {
     if (s.board && typeof s.board === 'object') {
       for (const st of ALL_STATIONS) {
         const b = s.board[st.id];
-        if (b && typeof b.t === 'number' && Array.isArray(b.list)) f.board[st.id] = { t: b.t, list: b.list.map(cleanMission).filter(Boolean).map(grow).slice(0, 3) };
+        if (b && typeof b.t === 'number' && Array.isArray(b.list)) f.board[st.id] = { t: b.t, list: b.list.map(cleanMission).filter(Boolean).map(grow).slice(0, BOARD_N) };
       }
     }
     f.updatedAt = num(s.updatedAt, 0);
@@ -919,7 +1091,7 @@ h1 {
     const s = SH[sv.ship], u = sv.upg, mod = sv.gear ? sv.gear.mod : 'none';
     return { ...s, cargo: Math.floor(s.cargo * (1 + 0.12 * u.racks)), hull: Math.round(s.hull * (1 + 0.15 * u.plating)),
              speed: s.speed * (1 + 0.07 * u.engines), thrust: s.thrust * (1 + 0.07 * u.engines), dmg: 1 + 0.3 * u.weapons,
-             shield: s.shield + (mod === 'capacitor' ? 2 : 0), mod, gun: GUNS[sv.gear ? sv.gear.gun : 'pulse'] || GUNS.pulse,
+             shield: s.shield + (mod === 'capacitor' ? 2 : 0), mod, gun: GUNS[sv.gear ? sv.gear.gun : 'pulse'] || GUNS.pulse, rig: s.rig || 0, scan: s.scan || 0,
              cruiseMax: 4 + (s.perk === 'swift' ? 1 : 0) + (mod === 'afterburner' ? 1.5 : 0) };
   }
   let save = (() => { try { return normalize(JSON.parse(local.get(SAVE_KEY))); } catch { return freshSave(); } })();
@@ -927,6 +1099,21 @@ h1 {
   const holdUsed = () => Object.values(save.cargo).reduce((a, b) => a + b, 0);
   const slotsUsed = () => UPG.reduce((a, u) => a + save.upg[u.id], 0);
   const shipName = () => save.look.name || 'your ' + SH[save.ship].name;
+  const guildLvl = (id, sv = save) => { const x = sv.guild[id]; let l = 0; while (l < 10 && x >= GUILD_XP[l + 1]) l++; return l; };
+  const reqMet = d => Object.entries(d.req || {}).every(([g, l]) => guildLvl(g) >= l);
+  const reqText = d => Object.entries(d.req || {}).map(([g, l]) => `${GUILDS[g].name} rank ${l}`).join(', ');
+  // guild experience; a promotion shows as a toast, and on the station screen when docked
+  function addXP(id, n) {
+    if (!(n > 0)) return;
+    const before = guildLvl(id);
+    save.guild[id] += n;
+    const after = guildLvl(id);
+    if (after > before) {
+      const msg = `${GUILDS[id].name}: promoted to rank ${after}, ${GUILD_TITLE[after]}.`;
+      toast(msg, 'good', 4600);
+      if (mode === 'docked') flash = { text: msg };
+    }
+  }
 
   // Scrap from the earlier version of Driftward turns into starting credits once.
   let legacyScrap = (() => { try { const o = JSON.parse(local.get('driftward-save-v1')); return (o && o.stats && +o.stats.scrapTotal) || 0; } catch { return 0; } })();
@@ -979,6 +1166,10 @@ h1 {
       showNotice(`Welcome back, captain. The scrap you salvaged in the old Driftward was sold for ${fmt(bonus)} credits.`);
     } else if (save.stats.trades === 0) {
       showNotice('Buy goods where they are made and sell them where they are in demand. Open the map to see each station. Pirates hunt the outer system.');
+    }
+    if (save.seen < 3) {
+      save.seen = 3;
+      if ($('notice').hidden) showNotice('New in Driftward: four guilds now rank your trading, fighting, mining and surveying, and the biggest ships need those ranks. Glowing dense, core and void asteroids need a mining rig. Survey ships read hidden signals, and their nav beacons lead to six uncharted systems. Mission boards also post deliveries, mining orders and survey scans. Your ranks start from what you have already done; see Services.');
     }
     if (!save.nextEventAt) save.nextEventAt = Date.now();
     tickEvents(false);
@@ -1059,8 +1250,8 @@ h1 {
   const GLUT_WHY = ['A record shipment', 'A cancelled contract', 'A warehouse overstock', 'A new extraction rig', 'A surplus convoy'];
   function makeEvent() {
     if (activeEvents().length >= 3) return null;
-    const st = pick(Math.random() < 0.6 ? STATIONS : ALL_STATIONS), kind = Math.random() < 0.55 ? 'short' : 'glut', at = st.sys === 'tamsin' ? st.name : `${st.name} in ${SY[st.sys].name}`;
-    const pool = GOODS.filter(g => kind === 'short' ? st.prof[g.id] !== 'P' : st.prof[g.id] !== 'C');
+    const st = pick(Math.random() < 0.6 && STATIONS.length ? STATIONS : ALL_STATIONS.filter(stationOpen)), kind = Math.random() < 0.55 ? 'short' : 'glut', at = st.sys === 'tamsin' ? st.name : `${st.name} in ${SY[st.sys].name}`;
+    const pool = TRADE_GOODS.filter(g => kind === 'short' ? st.prof[g.id] !== 'P' : st.prof[g.id] !== 'C');
     const g = pick(pool);
     if (activeEvents().some(e => e.st === st.id && e.good === g.id)) return null;
     const text = kind === 'short'
@@ -1083,43 +1274,83 @@ h1 {
   }
 
   // ======================================================= missions
-  // A course (navTarget) is a station id, a gate id, or "m:<mission id>" for a bounty's marked position.
-  // A course into another system leads to the next gate on the way there.
+  // A course (navTarget) is a station id, a gate id, "m:<mission id>" for a bounty's or survey's marked position,
+  // or "s:<signal id>". A course into another system leads to the next gate on the way there.
+  // Five kinds of work: bounty and patrol (Militia), deliver (Traders' Guild), mine (Miners' Union), survey (Survey Corps).
   const activeMission = id => save.missions.find(m => m.id === id) || null;
+  const marked = m => m.kind === 'bounty' || m.kind === 'survey';
+  const markName = m => m.kind === 'bounty' ? m.ace : `Survey point ${m.code}`;
+  const markColor = m => m.kind === 'bounty' ? C.violet : C.ice;
   function navMission() { return navTarget && navTarget.startsWith('m:') ? activeMission(navTarget.slice(2)) : null; }
   function navGoal(t) {
     if (!navTarget) return null;
     let sys, name;
     if (ST[navTarget]) { const s = ST[navTarget]; if (s.sys === SYS.id) return { kind: 'station', st: s, pos: stationPos(s, t), name: s.name }; sys = s.sys; name = s.name; }
     else if (GT[navTarget]) { const g = GT[navTarget]; if (g.sys === SYS.id) return { kind: 'gate', gate: g, pos: g.pos, name: g.name }; sys = g.sys; name = g.name; }
-    else { const m = navMission(); if (!m) return null; if (m.sys === SYS.id) return { kind: 'mission', pos: [m.x, m.y], name: m.ace }; sys = m.sys; name = m.ace; }
+    else if (navTarget.startsWith('s:')) { const sg = SIG[navTarget.slice(2)]; if (!sg) return null; if (sg.sys === SYS.id) return { kind: 'signal', sig: sg, pos: sg.pos, name: sigName(sg) }; sys = sg.sys; name = sigName(sg); }
+    else { const m = navMission(); if (!m || !marked(m)) return null; if (m.sys === SYS.id) return { kind: 'mission', pos: [m.x, m.y], name: markName(m) }; sys = m.sys; name = markName(m); }
     const g = routeGate(SYS.id, sys);
     return g ? { kind: 'gate', gate: g, pos: g.pos, name: g.name, via: name } : null;
   }
-  function navIsStation() { const g = navGoal(nowS()); return !!g && g.kind !== 'mission'; }
+  function navIsStation() { const g = navGoal(nowS()); return !!g && (g.kind === 'station' || g.kind === 'gate'); }
   function navPos(t) { const g = navGoal(t); return g ? g.pos : [0, 0]; }
   function navName() { const g = navGoal(nowS()); return g ? (g.via ? `${g.via} via ${g.name}` : g.name) : ''; }
-  const missionTitle = m => m.kind === 'bounty' ? `Bounty on ${m.ace}` : `Patrol sweep · ${m.need} pirates`;
-  const missionText = m => m.kind === 'bounty'
-    ? `${m.ace} runs a raiding wing from the marked position${m.sys !== 'tamsin' ? ' in ' + SY[m.sys].name : ''}. Fly there, destroy ${m.ace}'s ship and the bounty is yours.`
-    : `Destroy ${m.need} pirates in any system. They gather in the outer systems, the asteroid belts and all over Hollow.`;
+  const inSys = sys => sys !== 'tamsin' ? ' in ' + SY[sys].name : '';
+  function missionTitle(m) {
+    if (m.kind === 'bounty') return `Bounty on ${m.ace}`;
+    if (m.kind === 'patrol') return `Patrol sweep · ${m.need} pirates`;
+    if (m.kind === 'deliver') return `Deliver ${m.qty} ${G[m.good].name}`;
+    if (m.kind === 'mine') return `Mining order · ${m.qty} ${G[m.good].name}`;
+    return `Survey scan · ${m.code}`;
+  }
+  const MINE_HOW = { ore: 'Shoot asteroids in any belt, or buy ore at a mining camp.', plat: 'Platinum comes from dense, steel-blue asteroids. Only a ship with a mining rig can crack them.',
+    crys: 'Star crystals grow in pink-glowing core asteroids, which need a grade 2 mining rig.', voidm: 'Void matter lies in the violet asteroids of the deeper uncharted systems. Only a grade 3 rig cuts it.' };
+  function missionText(m) {
+    if (m.kind === 'bounty') return `${m.ace} runs a raiding wing from the marked position${inSys(m.sys)}. Fly there, destroy ${m.ace}'s ship and the bounty is yours.`;
+    if (m.kind === 'patrol') return `Destroy ${m.need} pirates in any system. They gather in the outer systems, the asteroid belts and all over Hollow.`;
+    if (m.kind === 'deliver') return `Bring ${m.qty} ${G[m.good].name} to ${ST[m.to].name}${inSys(ST[m.to].sys)}. Buy them wherever they are cheap, then hand them over on the Missions tab there.`;
+    if (m.kind === 'mine') return `${ST[m.giver].name} wants ${m.qty} ${G[m.good].name}. ${MINE_HOW[m.good]} Bring them back here and hand them over on the Missions tab.`;
+    return `Fly to the marked point${inSys(m.sys)} and slow down while your scanner sweeps it. Needs a survey hull or a long-range scanner module.`;
+  }
 
+  const missionId = i => Date.now().toString(36) + i + Math.floor(Math.random() * 1e6).toString(36);
+  const round10 = v => Math.round(v / 10) * 10;
+  // a marked position in a tier's ring, away from stations
+  function markSpot(T, S, t) {
+    const here = ALL_STATIONS.filter(x => x.sys === S.id);
+    let x = 0, y = 0;
+    for (let k = 0; k < 10; k++) {
+      const a = rand(0, TAU), d = rand(T.ring[0], T.ring[1]) * S.edge;
+      x = Math.round(Math.cos(a) * d); y = Math.round(Math.sin(a) * d);
+      if (!here.length || nearestStation(t, x, y, here).d > 4000) break;
+    }
+    return [x, y];
+  }
+  // each board posts one of every kind of work but patrols and bounties share a slot
   function missionBoard(st) {
     const b = save.board[st.id];
     if (b && Date.now() - b.t < BOARD_MS) return b.list;
-    const [lo, hi] = TIER_RANGE[st.id], list = [], t = nowS(), S = SY[st.sys], here = ALL_STATIONS.filter(x => x.sys === st.sys);
-    for (let i = 0; i < 3; i++) {
-      const tier = lo + Math.floor(Math.random() * (hi - lo + 1)), T = TIERS[tier];
-      const id = Date.now().toString(36) + i + Math.floor(Math.random() * 1e6).toString(36);
-      if (i === 1) { list.push({ id, kind: 'patrol', tier, giver: st.id, need: T.kills, got: 0, reward: Math.round(T.patrol * S.pay * rand(0.9, 1.2) / 10) * 10 }); continue; }
-      let x = 0, y = 0;
-      for (let k = 0; k < 10; k++) {
-        const a = rand(0, TAU), d = rand(T.ring[0], T.ring[1]) * S.edge;
-        x = Math.round(Math.cos(a) * d); y = Math.round(Math.sin(a) * d);
-        if (nearestStation(t, x, y, here).d > 4000) break;
-      }
-      list.push({ id, kind: 'bounty', tier, giver: st.id, sys: st.sys, ace: pick(ACES), x, y, reward: Math.round(T.bounty * S.pay * rand(0.9, 1.25) / 10) * 10 });
+    const [lo, hi] = TIER_RANGE[st.id] || [0, 1], list = [], t = nowS(), S = SY[st.sys];
+    const tierOf = () => lo + Math.floor(Math.random() * (hi - lo + 1));
+    let tier = tierOf(), T = TIERS[tier];
+    if (Math.random() < 0.4) list.push({ id: missionId(0), kind: 'patrol', tier, giver: st.id, need: T.kills, got: 0, reward: round10(T.patrol * S.pay * rand(0.9, 1.2)) });
+    else { const [x, y] = markSpot(T, S, t); list.push({ id: missionId(0), kind: 'bounty', tier, giver: st.id, sys: st.sys, ace: pick(ACES), x, y, reward: round10(T.bounty * S.pay * rand(0.9, 1.25)) }); }
+    // delivery: harder ones go further, up to two jumps
+    tier = tierOf(); T = TIERS[tier];
+    const reach = Math.min(2, Math.max(0, tier - 1)), open = ALL_STATIONS.filter(x => x.id !== st.id && stationOpen(x));
+    let pool = open.filter(x => hops(st.sys, x.sys) <= reach);
+    if (!pool.length) pool = open.filter(x => hops(st.sys, x.sys) <= reach + 1);
+    if (pool.length) {
+      const to = pick(pool), want = TRADE_GOODS.filter(g => to.prof[g.id] === 'C'), good = pick(want.length ? want : TRADE_GOODS), h = hops(st.sys, to.sys);
+      list.push({ id: missionId(1), kind: 'deliver', tier, giver: st.id, good: good.id, to: to.id, qty: T.qty,
+                  reward: round10((T.qty * good.base * 1.5 + T.bonus * (1 + 0.6 * h)) * S.pay * rand(0.95, 1.15)) });
     }
+    tier = tierOf(); T = TIERS[tier];
+    const [good, qty] = pick(T.mine);
+    list.push({ id: missionId(2), kind: 'mine', tier, giver: st.id, good, qty, reward: round10((qty * G[good].base * 1.7 + T.bonus) * S.pay * rand(0.95, 1.15)) });
+    tier = tierOf(); T = TIERS[tier];
+    const [sx, sy] = markSpot(T, S, t), code = String.fromCharCode(65 + Math.floor(Math.random() * 26), 65 + Math.floor(Math.random() * 26)) + '-' + (10 + Math.floor(Math.random() * 90));
+    list.push({ id: missionId(3), kind: 'survey', tier, giver: st.id, sys: st.sys, x: sx, y: sy, code, reward: round10(T.survey * S.pay * rand(0.9, 1.2)) });
     save.board[st.id] = { t: Date.now(), list };
     persist();
     return list;
@@ -1128,8 +1359,12 @@ h1 {
     if (!ready || save.missions.length >= MAX_ACTIVE) return;
     save.board[st.id].list = save.board[st.id].list.filter(x => x.id !== m.id);
     save.missions.push(m);
-    if (m.kind === 'bounty') navTarget = 'm:' + m.id;
-    flash = { text: m.kind === 'bounty' ? `Contract accepted. Course set for ${m.ace}'s position; tap Autopilot after launch.` : 'Contract accepted. Every pirate you destroy now counts.' };
+    if (marked(m)) navTarget = 'm:' + m.id;
+    else if (m.kind === 'deliver') navTarget = m.to;
+    flash = { text: m.kind === 'bounty' ? `Contract accepted. Course set for ${m.ace}'s position; tap Autopilot after launch.`
+      : m.kind === 'survey' ? `Contract accepted. Course set for survey point ${m.code}.`
+      : m.kind === 'deliver' ? `Contract accepted. Course set for ${ST[m.to].name}. Load ${m.qty} ${G[m.good].name} before you go.`
+      : m.kind === 'mine' ? `Contract accepted. Bring ${m.qty} ${G[m.good].name} back here.` : 'Contract accepted. Every pirate you destroy now counts.' };
     sfx.buy(); persist(); renderStation();
   }
   let abandonArmed = null;
@@ -1149,12 +1384,26 @@ h1 {
     save.missions = save.missions.filter(x => x.id !== m.id);
     save.credits += m.reward; save.stats.missions++;
     if (navTarget === 'm:' + m.id) { navTarget = null; if (F) F.auto = false; }
+    addXP(MISSION_GUILD[m.kind], TIERS[m.tier].xp);
+    sfx.buy(); buzz([30, 40, 60]);
+    if (!F) return;
+    toast(`Mission complete: ${missionTitle(m)}. +${fmt(m.reward)} credits`, 'good', 4200);
+    if (m.kind !== 'bounty' && m.kind !== 'patrol') return;
     calmUntil = nowS() + CALM_S;
     let fled = 0;
     for (const p of pirates) if (p.hp > 0 && (p.mission === m.id || m.kind === 'patrol')) { p.flee = true; fled++; }
-    toast(`Mission complete: ${missionTitle(m)}. +${fmt(m.reward)} credits`, 'good', 4200);
-    if (F) setTimeout(() => toast((fled ? (m.kind === 'bounty' ? 'The rest of the wing breaks off. ' : 'The pirates nearby break off. ') : '') + 'Pirate traffic thins out for a couple of minutes.', '', 3400), 900);
-    sfx.buy(); buzz([30, 40, 60]);
+    setTimeout(() => toast((fled ? (m.kind === 'bounty' ? 'The rest of the wing breaks off. ' : 'The pirates nearby break off. ') : '') + 'Pirate traffic thins out for a couple of minutes.', '', 3400), 900);
+  }
+  // deliveries and mining orders are handed over at a station, from the hold
+  const canHandOver = (m, st) => ((m.kind === 'deliver' && m.to === st.id) || (m.kind === 'mine' && m.giver === st.id)) && (save.cargo[m.good] || 0) >= m.qty;
+  function handOver(m) {
+    const st = ST[save.at];
+    if (!ready || mode !== 'docked' || !canHandOver(m, st)) return;
+    save.cargo[m.good] -= m.qty;
+    if (!save.cargo[m.good]) { delete save.cargo[m.good]; delete save.cost[m.good]; }
+    completeMission(m);
+    flash = { text: `Handed over ${m.qty} ${G[m.good].name}. Contract complete: +${fmt(m.reward)} credits.` };
+    persist(); renderStation();
   }
   function missionKill(p) {
     let changed = false;
@@ -1173,7 +1422,7 @@ h1 {
     const mk = (x, y, ace) => {
       const hp = ace ? 16 + 12 * T : 3 + 7 * dz;
       pirates.push({ x, y, vx: 0, vy: 0, a: rand(0, TAU), hp, maxHp: hp, speed: 260 + 90 * dz + (ace ? 20 : 0), thrust: 440, side: Math.random() < 0.5 ? 1 : -1,
-                     fireT: rand(0.6, 1.4), fireInt: ace ? 0.75 - 0.08 * T : 1.3 - 0.55 * dz, bounty: ace ? 150 : Math.round(80 + 320 * dz),
+                     fireT: rand(0.6, 1.4), fireInt: ace ? Math.max(0.35, 0.75 - 0.08 * T) : 1.3 - 0.55 * dz, bounty: ace ? 150 : Math.round(80 + 320 * dz),
                      flash: 0, r: ace ? 19 : 13, mission: m.id, ace: ace ? m.ace : null });
     };
     mk(m.x, m.y, true);
@@ -1190,9 +1439,67 @@ h1 {
     }
   }
 
+  // Scanning: slow down near a survey point or (in a survey hull) an unscanned signal, and the scanner sweeps it.
+  const SCAN_R = 480, SCAN_TIME = 4;
+  let scanT = 0, scanOn = null;
+  function updateScans(dt) {
+    const s = ship();
+    let tgt = null;
+    if (!F.dead && !F.jump) {
+      for (const m of save.missions) {
+        if (m.kind !== 'survey' || m.sys !== SYS.id || Math.hypot(m.x - F.x, m.y - F.y) > SCAN_R) continue;
+        if (s.scan || s.mod === 'scanner') tgt = { id: 'm:' + m.id, x: m.x, y: m.y, m };
+        else if (throttle('noscan', 6000)) toast('Your ship has no scanner. Fit a long-range scanner module or fly a survey hull.', 'bad', 3200);
+        break;
+      }
+      if (!tgt && s.scan) for (const sg of SYS_SIGNALS) if (!save.scanned.includes(sg.id) && Math.hypot(sg.pos[0] - F.x, sg.pos[1] - F.y) < SCAN_R) { tgt = { id: 's:' + sg.id, x: sg.pos[0], y: sg.pos[1], sg }; break; }
+    }
+    if (!tgt || !scanOn || scanOn.id !== tgt.id) scanT = 0;
+    if (tgt && (!scanOn || scanOn.id !== tgt.id)) toast(tgt.m ? `Scanning survey point ${tgt.m.code}…` : `Scanning: ${sigName(tgt.sg)}…`, '', 1800);
+    scanOn = tgt;
+    if (!tgt) return;
+    if (Math.hypot(F.vx, F.vy) > 160) { if (throttle('scanslow', 5000)) toast('Slow down to let the scanner lock on.', '', 1800); return; }
+    scanT += dt * (1 + 0.3 * Math.max(0, s.scan - 1));
+    if (scanT < SCAN_TIME) return;
+    scanT = 0; scanOn = null;
+    unlockAudio(); tone(880, 0.3, 'sine', 0.06, 1320);
+    if (tgt.m) completeMission(tgt.m); else finishSignal(tgt.sg);
+    persist();
+  }
+  function finishSignal(sg) {
+    save.scanned.push(sg.id);
+    const val = round10(SIG_VALUE[sg.kind] * (1 + sg.depth) * SY[sg.sys].pay);
+    save.data += val; addXP('survey', 30 * (1 + sg.depth));
+    let msg = `${sigName(sg)} surveyed: ${fmt(val)} cr of survey data. Any station buys it, but it is lost if you are towed.`;
+    if (sg.kind === 'derelict') {
+      const n = 2 + sg.depth;
+      for (let i = 0; i < n; i++) cans.push({ x: sg.pos[0] + rand(-60, 60), y: sg.pos[1] + rand(-60, 60), vx: rand(-40, 40), vy: rand(-40, 40),
+        good: i === 0 && sg.depth ? ROCK_ORE[Math.min(3, sg.depth + 1)] : pick(TRADE_GOODS.slice(3)).id, qty: Math.ceil(rand(1, 4)), life: 90 });
+      msg += ' Salvage drifts out of the wreck.';
+    }
+    if (sg.leads && !save.found.includes(sg.leads)) {
+      save.found.push(sg.leads); setSystem(SYS.id);
+      const D = SY[sg.leads];
+      msg = `Nav beacon decoded! It points to an uncharted star, ${D.name}, through a rift at the edge of ${SYS.name}. Crossing it needs a grade ${D.deep} survey drive. +${fmt(val)} cr of survey data.`;
+    }
+    toast(msg, 'good', 6000);
+    if (SYS.deep && !save.charted.includes(SYS.id) && SYS_SIGNALS.every(x => save.scanned.includes(x.id))) setTimeout(chartSystem, 1800);
+    else if (SYS.deep) setTimeout(() => { const left = SYS_SIGNALS.filter(x => !save.scanned.includes(x.id)).length; if (SYS.deep && left) toast(`${left} signal${left > 1 ? 's' : ''} left to chart ${SYS.name}.`, '', 2600); }, 1600);
+  }
+  // every signal in a deep system scanned: it is charted, its outpost opens and any ship may cross its rift
+  function chartSystem() {
+    if (!SYS.deep || save.charted.includes(SYS.id)) return;
+    save.charted.push(SYS.id);
+    const bonus = 5000 * SYS.deep * SYS.deep, post = ALL_STATIONS.find(s => s.sys === SYS.id && s.outpost);
+    save.data += bonus; addXP('survey', 400 * SYS.deep);
+    setSystem(SYS.id);
+    toast(`${SYS.name} charted! +${fmt(bonus)} cr of charts. ${post ? post.name + ' opens its docks, and any' : 'Any'} ship can now cross the rift.`, 'good', 7000);
+    sfx.buy(); buzz([40, 60, 80]); persist();
+  }
+
   function renderMissions(panel, st) {
     const [hx, hy] = stationPos(st, nowS());
-    panel.appendChild(el('p', 'about', 'Pirate contracts. Bounties send you after a named ace and their wing; patrols pay for any pirates you destroy.'));
+    panel.appendChild(el('p', 'about', 'Work for every guild: bounties and patrols for the Militia, deliveries for the Traders’ Guild, mining orders for the Miners’ Union and survey scans for the Survey Corps. Contracts raise your rank with the guild.'));
     if (save.missions.length) {
       panel.appendChild(el('h3', 'subhead', `Your contracts · ${save.missions.length} of ${MAX_ACTIVE}`));
       for (const m of save.missions) panel.appendChild(missionCard(st, m, true, hx, hy));
@@ -1201,14 +1508,21 @@ h1 {
     const list = missionBoard(st);
     if (!list.length) panel.appendChild(el('p', 'muted', 'No contracts left here. New ones are posted every 15 minutes.'));
     for (const m of list) panel.appendChild(missionCard(st, m, false, hx, hy));
-    panel.appendChild(el('p', 'muted', 'Boards refresh every 15 minutes. Outer stations post harder, better-paid work.'));
+    panel.appendChild(el('p', 'muted', 'Boards refresh every 15 minutes. Outer stations and the deep systems post harder, better-paid work.'));
+  }
+  const M_ICON = { bounty: 'i-target', patrol: 'i-shield', deliver: 'i-crate', mine: 'g-ore', survey: 'i-news' };
+  function missionSub(st, m, active, hx, hy) {
+    if (m.kind === 'bounty') return `${m.sys === st.sys ? gm(Math.hypot(m.x - hx, m.y - hy)) + ' from here' : 'In ' + SY[m.sys].name} · ${m.tier + 1} ${m.tier ? 'escorts' : 'escort'}`;
+    if (m.kind === 'patrol') return active ? `Posted by ${ST[m.giver].name}` : 'Any pirates, anywhere';
+    if (m.kind === 'deliver') { const to = ST[m.to]; return `To ${to.name}${to.sys !== st.sys ? ' (' + SY[to.sys].name + ')' : ''} · ${save.cargo[m.good] || 0} of ${m.qty} in hold`; }
+    if (m.kind === 'mine') return `For ${ST[m.giver].name} · ${save.cargo[m.good] || 0} of ${m.qty} in hold`;
+    return `${m.sys === st.sys ? gm(Math.hypot(m.x - hx, m.y - hy)) + ' from here' : 'In ' + SY[m.sys].name} · ${GUILDS.survey.name}`;
   }
   function missionCard(st, m, active, hx, hy) {
     const c = el('div', 'mission card-s'), head = el('div', 'm-head'), ic = el('span', 'm-ic ' + m.kind);
-    ic.innerHTML = icon(m.kind === 'bounty' ? 'i-target' : 'i-shield');
+    ic.innerHTML = icon(M_ICON[m.kind]);
     const tt = el('div');
-    tt.append(el('div', 'm-title', missionTitle(m)),
-      el('div', 'm-sub', m.kind === 'bounty' ? `${m.sys === st.sys ? gm(Math.hypot(m.x - hx, m.y - hy)) + ' from here' : 'In ' + SY[m.sys].name} · ${m.tier + 1} ${m.tier ? 'escorts' : 'escort'}` : (active ? `Posted by ${ST[m.giver].name}` : 'Any pirates, anywhere')));
+    tt.append(el('div', 'm-title', missionTitle(m)), el('div', 'm-sub', missionSub(st, m, active, hx, hy)));
     head.append(ic, tt, el('span', 'tier t' + m.tier, TIERS[m.tier].name));
     c.append(head, el('p', '', missionText(m)));
     if (m.kind === 'patrol' && active) {
@@ -1218,10 +1532,13 @@ h1 {
     const foot = el('div', 'm-foot'), acts = el('div', 'm-actions');
     foot.appendChild(el('span', 'm-reward', fmt(m.reward) + ' cr'));
     if (active) {
-      if (m.kind === 'bounty') {
-        const on = navTarget === 'm:' + m.id, cb = el('button', 'ghost sm', on ? 'Course set' : 'Set course');
+      if (canHandOver(m, st)) {
+        const hb = el('button', 'pbtn', 'Hand over'); hb.type = 'button'; hb.id = 'mh-' + m.id; hb.disabled = !ready;
+        hb.addEventListener('click', () => handOver(m)); acts.appendChild(hb);
+      } else if (marked(m) || (m.kind === 'deliver' && m.to !== st.id)) {
+        const dest = marked(m) ? 'm:' + m.id : m.to, on = navTarget === dest, cb = el('button', 'ghost sm', on ? 'Course set' : 'Set course');
         cb.type = 'button'; cb.id = 'mc-' + m.id; cb.disabled = on;
-        cb.addEventListener('click', () => { navTarget = 'm:' + m.id; flash = { text: `Course set for ${m.ace}'s position.` }; renderStation(); });
+        cb.addEventListener('click', () => { navTarget = dest; flash = { text: `Course set for ${marked(m) ? markName(m) : ST[m.to].name}.` }; renderStation(); });
         acts.appendChild(cb);
       }
       const ab = el('button', 'link danger', abandonArmed === m.id ? 'Tap again to drop' : 'Drop'); ab.type = 'button'; ab.id = 'md-' + m.id;
@@ -1295,10 +1612,10 @@ h1 {
     return [bx + Math.cos(a) * d, by + Math.sin(a) * d];
   }
   function nearestStation(t, x, y, list = STATIONS) {
-    let best = null;
+    let best = { st: null, x: 1e9, y: 1e9, d: Infinity };   // a deep system has no station until it is charted
     for (const s of list) {
       const [sx, sy] = stationPos(s, t), d = Math.hypot(sx - x, sy - y);
-      if (!best || d < best.d) best = { st: s, x: sx, y: sy, d };
+      if (d < best.d) best = { st: s, x: sx, y: sy, d };
     }
     return best;
   }
@@ -1322,8 +1639,9 @@ h1 {
       // most rocks crowd the stretch of belt around the mining camp
       const a = out.length < n * 0.64 ? SYS.beltA + (rnd() - 0.5) * 0.5 : rnd() * TAU, d = BELT_IN + rnd() * (BELT_OUT - BELT_IN), x = Math.cos(a) * d, y = Math.sin(a) * d;
       if (Math.hypot(x - sx, y - sy) < 900) continue;
-      const r = 18 + rnd() * 38;
-      out.push({ x, y, r, hp: r / 9, maxHp: r / 9, rot: rnd() * TAU, spin: (rnd() - 0.5) * 0.6, deadUntil: 0,
+      const r = 18 + rnd() * 38, u = rnd(), [pd, pc, pv] = SYS.ores;
+      const cls = u < pv ? 3 : u < pv + pc ? 2 : u < pv + pc + pd ? 1 : 0, hp = r / 9 * (1 + cls);
+      out.push({ x, y, r, hp, maxHp: hp, cls, rot: rnd() * TAU, spin: (rnd() - 0.5) * 0.6, deadUntil: 0,
                  verts: Array.from({ length: 9 }, () => 0.72 + rnd() * 0.36) });
     }
     return out;
@@ -1338,7 +1656,7 @@ h1 {
   const CALM_S = 120;   // after a mission is done, pirates show up far less often for this long
   const THROTTLE = [0, 0.25, 0.5, 0.75, 1, 1], THROTTLE_NAME = ['Stop', '¼', '½', '¾', 'Full', 'Cruise'];
   let throttleStep = 0, cruiseBlocked = false;
-  const shieldTime = s => 1.6 + 0.5 * s.shield, shieldRecharge = s => 13 - s.shield;
+  const shieldTime = s => 1.6 + 0.5 * s.shield, shieldRecharge = s => Math.max(4, 13 - s.shield);
 
   function launch() {
     if (!ready || mode !== 'docked') return;
@@ -1352,7 +1670,7 @@ h1 {
           barrier: 0, shieldCd: 0, auto: false, fireT: 0, cruise: 1, inv: 1.5, thrusting: 0, dead: false };
     cam.x = F.x; cam.y = F.y;
     pirates = []; shots = []; bolts = []; cans = []; sparks = []; rings = [];
-    spawnT = 3; towT = -1; hudCache = {}; nanoT = 0;
+    spawnT = 3; towT = -1; hudCache = {}; nanoT = 0; scanOn = null; scanT = 0;
     mode = 'flying'; paused = false;
     $('station').hidden = true; $('hud').hidden = false; $('flightCtrls').hidden = false;
     setThrottle(0, true);
@@ -1373,6 +1691,11 @@ h1 {
     $('menu').hidden = true; $('tow').hidden = true;
     $('station').hidden = false; $('station').scrollTop = 0;
     flash = null; tab = 'market'; lookDraft = null;
+    const notes = [];
+    if (save.data > 0) { const d = Math.round(save.data); save.credits += d; save.data = 0; notes.push(`The cartographers here bought your survey data for ${fmt(d)} credits.`); }
+    const ho = save.missions.filter(m => canHandOver(m, st));
+    if (ho.length) notes.push(`You can hand over ${ho.length > 1 ? ho.length + ' contracts' : 'a contract'} here on the Missions tab.`);
+    if (notes.length) { flash = { text: notes.join(' ') }; persist(); }
     renderStation();
     sfx.dock();
   }
@@ -1394,11 +1717,12 @@ h1 {
     mode = 'tow';
     const fee = Math.min(save.credits, Math.max(100, Math.floor(save.credits * 0.08)));
     const lost = holdUsed();
-    save.credits -= fee; save.cargo = {}; save.cost = {}; save.hull = ship().hull; save.stats.tows++;
+    const lostData = Math.round(save.data);
+    save.credits -= fee; save.cargo = {}; save.cost = {}; save.hull = ship().hull; save.stats.tows++; save.data = 0;
     persist();
     $('hud').hidden = true; $('flightCtrls').hidden = true; $('dockBtn').hidden = true; $('coach').hidden = true;
     $('towText').textContent = `A salvage tug hauled ${save.look.name || 'your ' + SH[save.ship].name} back to ${ST[save.at].name} and patched the hull. ` +
-      (lost ? `Your ${fmt(lost)} units of cargo were lost. ` : '') + `Tow fee: ${fmt(fee)} credits.`;
+      (lost ? `Your ${fmt(lost)} units of cargo were lost. ` : '') + (lostData ? `Unsold survey data worth ${fmt(lostData)} credits was lost too. ` : '') + `Tow fee: ${fmt(fee)} credits.`;
     $('tow').hidden = false;
     $('towOk').focus({ preventScroll: true });
   }
@@ -1416,9 +1740,9 @@ h1 {
     for (let tries = 0; tries < 6; tries++) {
       const a = rand(0, TAU), d = rand(950, 1200), x = F.x + Math.cos(a) * d, y = F.y + Math.sin(a) * d;
       if (dangerAt(x, y, nowS()) <= 0) continue;
-      const hp = 3 + 7 * dz;
-      pirates.push({ x, y, vx: 0, vy: 0, a: a + Math.PI, hp, maxHp: hp, speed: 250 + 110 * dz, thrust: 420, side: Math.random() < 0.5 ? 1 : -1,
-                     fireT: rand(0.8, 1.6), fireInt: 1.3 - 0.55 * dz, bounty: Math.round(80 + 320 * dz), flash: 0, r: 13 });
+      const deep = SYS.deep || 0, hp = (3 + 7 * dz) * (1 + 0.3 * deep);
+      pirates.push({ x, y, vx: 0, vy: 0, a: a + Math.PI, hp, maxHp: hp, speed: 250 + 110 * dz + 15 * deep, thrust: 420, side: Math.random() < 0.5 ? 1 : -1,
+                     fireT: rand(0.8, 1.6), fireInt: (1.3 - 0.55 * dz) / (1 + 0.15 * deep), bounty: Math.round((80 + 320 * dz) * SYS.pay), flash: 0, r: 13 });
       toast('Pirate contact', 'bad'); sfx.warn();
       return;
     }
@@ -1438,7 +1762,8 @@ h1 {
   }
 
   const GUN_OFFS = { 1: [[0, 0]], 2: [[-5, 0], [5, 0]], 3: [[0, 0], [-6, -0.08], [6, 0.08]], 4: [[-4, 0], [4, 0], [-8, -0.1], [8, 0.1]],
-    5: [[0, 0], [-5, 0], [5, 0], [-9, -0.1], [9, 0.1]], 6: [[-3, 0], [3, 0], [-8, -0.06], [8, 0.06], [-12, -0.12], [12, 0.12]] };
+    5: [[0, 0], [-5, 0], [5, 0], [-9, -0.1], [9, 0.1]], 6: [[-3, 0], [3, 0], [-8, -0.06], [8, 0.06], [-12, -0.12], [12, 0.12]],
+    8: [[-3, 0], [3, 0], [-9, -0.04], [9, 0.04], [-15, -0.09], [15, 0.09], [-21, -0.14], [21, 0.14]] };
   function fire(target) {
     const s = ship(), gun = s.gun;
     let aim = F.a;
@@ -1497,7 +1822,12 @@ h1 {
   const GATE_T = 1.4, OUT_T = 0.9;
   function useGate(g) {
     if (!F || F.dead || F.jump || mode !== 'flying') return;
-    const toll = SY[g.to].toll;
+    const D = SY[g.to];
+    if (D.deep && !save.charted.includes(D.id) && ship().scan < D.deep) {
+      toast(ship().scan ? `This rift is too deep for your survey drive. Crossing it needs grade ${D.deep}.` : `Only a survey hull can cross an uncharted rift (drive grade ${D.deep}). Once the system is charted, any ship can.`, 'bad', 3800);
+      return;
+    }
+    const toll = g.rift ? 0 : D.toll;
     if (save.credits < toll) { toast(`The gate toll to ${SY[g.to].name} is ${fmt(toll)} credits.`, 'bad', 2600); return; }
     save.credits -= toll;
     F.jump = { phase: 'gate', t: 0, v: Math.max(200, Math.hypot(F.vx, F.vy)), gate: g }; F.auto = false;
@@ -1514,8 +1844,10 @@ h1 {
     F.jump = { phase: 'out', t: 0, v: 0 };
     if (navTarget === back.id || navTarget === g.id) navTarget = null;
     hudCache = {}; setThrottle(2, true); tone(520, 0.5, 'sine', 0.07, 260);
-    const first = !save.stats.visited.some(id => ST[id].sys === g.to);
-    toast(first ? `Welcome to ${SYS.name}. ${SYS.about}` : `Arrived in ${SYS.name}.`, 'good', first ? 6000 : 2600);
+    const first = SYS.deep ? !save.charted.includes(SYS.id) : !save.stats.visited.some(id => ST[id].sys === g.to);
+    const left = SYS_SIGNALS.filter(x => !save.scanned.includes(x.id)).length;
+    toast(SYS.deep && first ? `Uncharted space: ${SYS.name}. ${SYS.about} Scan its ${left} remaining signal${left === 1 ? '' : 's'} to chart it. There is nowhere to dock until you do.`
+      : first ? `Welcome to ${SYS.name}. ${SYS.about}` : `Arrived in ${SYS.name}.`, 'good', first ? 7000 : 2600);
   }
   function flyJump(t, s, dt) {
     const J = F.jump;
@@ -1627,7 +1959,7 @@ h1 {
     if (d0 > EDGE) {
       const ux = F.x / d0, uy = F.y / d0, out = F.vx * ux + F.vy * uy;
       if (out > 0) { F.vx -= ux * out * 1.5; F.vy -= uy * out * 1.5; }
-      if (throttle('edge', 4000)) toast('Edge of the system. Nothing out here but dark.', '', 2200);
+      if (throttle('edge', 4000)) toast(ship().scan ? 'Edge of the system. Your survey drive is listening for signals.' : 'Edge of the system. Survey hulls pick up signals that other ships miss.', '', 2400);
     }
 
 
@@ -1659,6 +1991,7 @@ h1 {
     }
 
     updateMissions();
+    updateScans(dt);
 
     // pirates
     spawnT -= dt;
@@ -1706,8 +2039,14 @@ h1 {
       for (const r of nearRocks) {
         if (r.deadUntil > nowMs) continue;
         if (Math.hypot(r.x - b.x, r.y - b.y) < r.r) {
-          b.life = 0; r.hp -= b.dmg * (s.perk === 'mining' ? 2 : 1);
-          sparks.push({ x: b.x, y: b.y, vx: rand(-60, 60), vy: rand(-60, 60), life: 0, max: 0.25, r: 2, color: C.dim });
+          b.life = 0;
+          if (r.cls > s.rig) {
+            sparks.push({ x: b.x, y: b.y, vx: rand(-90, 90), vy: rand(-90, 90), life: 0, max: 0.3, r: 2.5, color: ORE_TINT[r.cls] });
+            if (throttle('hardrock', 5000)) toast(`Too hard: ${ROCK_NAME[r.cls]} asteroids need a grade ${r.cls} mining rig.`, 'bad', 2400);
+            break;
+          }
+          r.hp -= b.dmg * (s.perk === 'mining' ? 2 : 1) * (1 + 0.5 * Math.max(0, s.rig - r.cls));
+          sparks.push({ x: b.x, y: b.y, vx: rand(-60, 60), vy: rand(-60, 60), life: 0, max: 0.25, r: 2, color: r.cls ? ORE_TINT[r.cls] : C.dim });
           if (r.hp <= 0) breakRock(r);
           break;
         }
@@ -1738,22 +2077,27 @@ h1 {
   function killPirate(p) {
     boom(p.x, p.y, 22, C.coral); sfx.boom(20); buzz(20);
     save.credits += p.bounty; save.stats.bounties += p.bounty; save.stats.kills++;
+    addXP('combat', p.ace ? 15 : 3);
     missionKill(p);
     toast(`Pirate destroyed. +${fmt(p.bounty)} credit bounty`, 'good');
     if (Math.random() < 0.5) {
-      const g = pick(GOODS.slice(2));
+      const g = pick(TRADE_GOODS.slice(2));
       cans.push({ x: p.x, y: p.y, vx: rand(-40, 40), vy: rand(-40, 40), good: g.id, qty: Math.ceil(rand(0, 3)), life: 45 });
     }
   }
   function breakRock(r) {
     r.deadUntil = Date.now() + 150000; r.hp = r.maxHp;
     boom(r.x, r.y, r.r * 0.6, C.dim); sfx.boom(r.r);
-    const n = 1 + Math.floor(r.r / 22), rich = SH[save.ship].perk === 'mining' ? 1 : 0;
+    // rare ores come a unit or two at a time; a mining hull and a rig above the rock's grade add one each
+    const sd = SH[save.ship], rich = (sd.perk === 'mining' ? 1 : 0) + (r.cls ? Math.max(0, (sd.rig || 0) - r.cls) : 0);
+    const n = r.cls ? 1 + Math.floor(r.r / 34) : 1 + Math.floor(r.r / 22);
     for (let i = 0; i < n; i++) {
+      const good = r.cls ? ROCK_ORE[r.cls] : Math.random() < 0.7 ? 'ore' : 'water';
       cans.push({ x: r.x + rand(-r.r, r.r) * 0.4, y: r.y + rand(-r.r, r.r) * 0.4, vx: rand(-60, 60), vy: rand(-60, 60),
-                  good: Math.random() < 0.7 ? 'ore' : 'water', qty: Math.ceil(rand(0.01, 2)) + rich, life: 45 });
+                  good, qty: (r.cls ? 1 : Math.ceil(rand(0.01, 2))) + rich, life: 45 });
     }
     save.stats.mined++;
+    addXP('mining', [1, 4, 9, 18][r.cls]);
   }
 
   function stepFx(dt) {
@@ -1769,7 +2113,8 @@ h1 {
   let W = 0, H = 0, DPR = 1, rect = { left: 0, top: 0 }, stars = [], vignette = null;
   const GOOD_COLOR = Object.fromEntries(GOODS.map(g => [g.id, css.getPropertyValue('--g-' + g.id).trim()]));
   const STATION_ACCENT = { foundry: C.coral, ring: C.mend, meridian: C.ice, shoal: C.brass, skimmer: '#e2c48c', outpost: C.violet, cinder: '#ff9a6b', haven: C.mend, tidewater: C.ice, frost: '#cfe6ff',
-    kiln: '#ff7a5a', dustport: '#e0a070', rubble: C.brass, deep: '#7fc8b0', vhigh: C.mend, spire: '#a98aff', hold: '#bcd4ff', blackdock: C.violet, scrap: '#c9a87e', refuge: '#c070ff' };
+    kiln: '#ff7a5a', dustport: '#e0a070', rubble: C.brass, deep: '#7fc8b0', vhigh: C.mend, spire: '#a98aff', hold: '#bcd4ff', blackdock: C.violet, scrap: '#c9a87e', refuge: '#c070ff',
+    mereport: '#5ad0b0', cinderhold: '#ff8a3a', pearlgate: '#6aa0ff', gloamhaven: '#ff5060', lastlight: '#b0a0ff', vergepost: '#e8f0ff' };
 
   // ---- colour helpers
   const hexRgb = hex => { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
@@ -2007,7 +2352,34 @@ h1 {
     shard:  { kind: 'ice', tilt: 1.0, dir: 0.2, spin: 0, detail: 1, bump: 0.016, amb: 0.05, wrap: 0, atmo: '#a080ff', atmoK: 0.25, margin: 1.05,
               pal: { ice1: '#3a3450', ice2: '#8a84a8', linea: '#c070ff' }, seed: 17.9 },
     maw:    { kind: 'gas', tilt: Math.acos(0.27), dir: 0.35, spin: 0.004, detail: 0.5, detailStretch: true, bump: 0, amb: 0.02, wrap: 0.1, atmo: '#f0c0e8', atmoK: 0.45, margin: 1.05,
-              pal: { band1: '#e8c8f0', band2: '#9a4a8a', band3: '#4a1a4a', storm: '#ff6a8a', haze: '#ffe0f8' }, seed: 19.5 }
+              pal: { band1: '#e8c8f0', band2: '#9a4a8a', band3: '#4a1a4a', storm: '#ff6a8a', haze: '#ffe0f8' }, seed: 19.5 },
+    // the deep systems
+    halcyon_star:  { kind: 'star', tilt: 1.15, dir: 0.4, spin: 0.003, margin: 1, pal: { sunHot: '#f4fff0', sunMid: '#a8f0c8', sunCool: '#2a9a6a' }, seed: 21 },
+    ashfall_star:  { kind: 'star', tilt: 1.25, dir: -0.6, spin: 0.004, margin: 1, pal: { sunHot: '#fff0d0', sunMid: '#ffa050', sunCool: '#d0501a' }, seed: 23 },
+    thalassa_star: { kind: 'star', tilt: 1.2, dir: 0.2, spin: 0.002, margin: 1, pal: { sunHot: '#f0f6ff', sunMid: '#80b0ff', sunCool: '#2a50d0' }, seed: 25 },
+    gloam_star:    { kind: 'star', tilt: 1.1, dir: 0.7, spin: 0.005, margin: 1, pal: { sunHot: '#ffe0d8', sunMid: '#ff6070', sunCool: '#a01a2a' }, seed: 27 },
+    nadir_star:    { kind: 'star', tilt: 1.3, dir: -0.2, spin: 0.003, margin: 1, pal: { sunHot: '#f8f0ff', sunMid: '#a888ff', sunCool: '#4a2ad0' }, seed: 29 },
+    verge_star:    { kind: 'star', tilt: 1.0, dir: 0.5, spin: 0.006, margin: 1, pal: { sunHot: '#ffffff', sunMid: '#eef4ff', sunCool: '#b0c4ff' }, seed: 31 },
+    mere:   { kind: 'ocean', tilt: 1.1, dir: 0.3, spin: 0, detail: 0.6, bump: 0.02, amb: 0.025, wrap: 0.12, atmo: '#80f0c8', atmoK: 1, emit: '#ffe0a0', emitDay: 0, cloudSpin: 0.002, margin: 1.09,
+              pal: { deep: '#06302a', sea: '#0e6a5a', shallow: '#2ab09a', sand: '#d8e0b0', forest: '#2a7a4a', rock: '#5a6a5a' }, seed: 33 },
+    tor:    { kind: 'gas', tilt: Math.acos(0.3), dir: -0.3, spin: 0.004, detail: 0.5, detailStretch: true, bump: 0, amb: 0.02, wrap: 0.1, atmo: '#c8f0c0', atmoK: 0.45, margin: 1.05,
+              pal: { band1: '#e8f8d8', band2: '#8ab878', band3: '#3a6a42', storm: '#f0f0a0', haze: '#f0fff0' }, seed: 35 },
+    pyre:   { kind: 'lava', tilt: 1.0, dir: 0.5, spin: 0, detail: 1, bump: 0.012, amb: 0.03, wrap: 0, atmo: '#ff9a4a', atmoK: 0.3, emit: '#ff8a2a', emitDay: 0.5, margin: 1.06,
+              pal: { basalt: '#20140e', ash: '#4a3a2a', rust: '#7a3a1a', lavaDim: '#e0601a', crust: '#1a0e08' }, seed: 37 },
+    husk:   { kind: 'garden', tilt: 1.05, dir: -0.4, spin: 0, detail: 1, bump: 0.022, amb: 0.03, wrap: 0.1, atmo: '#f0c890', atmoK: 0.5, cloudSpin: 0.0012, noSpec: true, margin: 1.07,
+              pal: { deep: '#3a2a1a', sea: '#5a4228', shallow: '#8a6a40', forest: '#6a5a30', grass: '#a08a50', desert: '#d0b078', sand: '#e0c898', rock: '#5a4a3a', snow: '#f0e8d8' }, seed: 39 },
+    abyss:  { kind: 'ocean', tilt: 1.2, dir: -0.1, spin: 0, detail: 0.6, bump: 0.02, amb: 0.025, wrap: 0.12, atmo: '#6aa0ff', atmoK: 1, emit: '#a0d8ff', emitDay: 0, cloudSpin: 0.0018, margin: 1.09,
+              pal: { deep: '#020a2a', sea: '#0a2a7a', shallow: '#2a5ad0', sand: '#c8d0e8', forest: '#1a4a6a', rock: '#3a4a6a' }, seed: 41 },
+    pearl:  { kind: 'ice', tilt: 0.95, dir: 0.4, spin: 0, detail: 1, bump: 0.014, amb: 0.04, wrap: 0, atmo: '#d0e8ff', atmoK: 0.3, margin: 1.05, pal: { ice1: '#c8d8f0', ice2: '#ffffff', linea: '#8aa0d0' }, seed: 43 },
+    wisp:   { kind: 'ice', tilt: 1.0, dir: -0.5, spin: 0, detail: 1, bump: 0.016, amb: 0.05, wrap: 0, atmo: '#ff8a9a', atmoK: 0.25, margin: 1.05, pal: { ice1: '#6a4a52', ice2: '#d8b8c0', linea: '#ff6a7a' }, seed: 45 },
+    umbra:  { kind: 'gas', tilt: Math.acos(0.25), dir: 0.5, spin: 0.004, detail: 0.5, detailStretch: true, bump: 0, amb: 0.02, wrap: 0.1, atmo: '#ffb0a8', atmoK: 0.45, margin: 1.05,
+              pal: { band1: '#e0b0b0', band2: '#8a3a4a', band3: '#3a141c', storm: '#ff8a5a', haze: '#ffd8d0' }, seed: 47 },
+    rime:   { kind: 'ice', tilt: 0.9, dir: 0.2, spin: 0, detail: 1, bump: 0.014, amb: 0.04, wrap: 0, atmo: '#b0a0ff', atmoK: 0.35, margin: 1.05, pal: { ice1: '#7a6ad0', ice2: '#e8e0ff', linea: '#4a2aa0' }, seed: 49 },
+    cradle: { kind: 'garden', tilt: 1.0, dir: 0.6, spin: 0, detail: 0.8, bump: 0.02, amb: 0.025, wrap: 0.12, atmo: '#90d0ff', atmoK: 0.9, cloudSpin: 0.002, margin: 1.09,
+              pal: { forest: '#1a5a4a', grass: '#4a9a7a', desert: '#a8a080', shallow: '#3aa0c0' }, seed: 51 },
+    ghost:  { kind: 'ice', tilt: 1.1, dir: -0.3, spin: 0, detail: 1, bump: 0.014, amb: 0.05, wrap: 0, atmo: '#e0e8ff', atmoK: 0.3, margin: 1.05, pal: { ice1: '#a0b0d0', ice2: '#ffffff', linea: '#6a80c0' }, seed: 53 },
+    oracle: { kind: 'gas', tilt: Math.acos(0.3), dir: -0.5, spin: 0.003, detail: 0.5, detailStretch: true, bump: 0, amb: 0.02, wrap: 0.1, atmo: '#e0e8ff', atmoK: 0.45, margin: 1.05,
+              pal: { band1: '#f0f4ff', band2: '#a8b4d8', band3: '#5a6488', storm: '#c8d8ff', haze: '#ffffff' }, seed: 55 }
   };
   const B3 = {};
   for (const id in BODY3D) {
@@ -2451,6 +2823,12 @@ h1 {
       g.strokeStyle = 'rgba(160,200,255,0.35)'; g.lineWidth = s * 0.012;
       for (let k = 1; k < 6; k++) { const yy = (ry - rw / 2 + rw * k / 6) * s; g.beginPath(); g.moveTo((rx - rl / 2) * s, yy); g.lineTo((rx + rl / 2) * s, yy); g.stroke(); }
     }
+    // mining drills: ribbed cones at the bow
+    for (const [dx, dy, dl, dw] of mirrored(P.drills)) {
+      g.beginPath(); g.moveTo(dx * s, (dy - dw / 2) * s); g.lineTo((dx + dl) * s, dy * s); g.lineTo(dx * s, (dy + dw / 2) * s); g.closePath();
+      g.fillStyle = lit('#b8a888'); g.fill(); g.strokeStyle = 'rgba(5,8,24,0.55)'; g.lineWidth = s * 0.02; g.stroke();
+      for (let k = 1; k < 4; k++) { const fx = dx + dl * k / 4, hw = dw / 2 * (1 - k / 4); g.beginPath(); g.moveTo(fx * s, (dy - hw) * s); g.lineTo(fx * s, (dy + hw) * s); g.stroke(); }
+    }
     // the hull itself
     g.lineWidth = s * 0.1; g.strokeStyle = dark; poly(hull); g.stroke();
     g.fillStyle = lit(base); poly(hull); g.fill();
@@ -2496,6 +2874,17 @@ h1 {
       g.fillStyle = tg; g.beginPath(); g.arc(tx * s, ty * s, tr * s, 0, TAU); g.fill();
       g.strokeStyle = 'rgba(5,8,24,0.6)'; g.lineWidth = s * 0.02; g.stroke();
     }
+    // survey dish: a lit bowl with a feed mast and a blinking tip
+    if (P.dish) {
+      const [dx, dy, dr] = P.dish, dg = g.createRadialGradient((dx + lxs * dr * 0.5) * s, (dy + lys * dr * 0.5) * s, 0, dx * s, dy * s, dr * s);
+      dg.addColorStop(0, '#f4f6ff'); dg.addColorStop(0.7, '#8a96c4'); dg.addColorStop(1, '#3a4372');
+      g.fillStyle = dg; g.beginPath(); g.arc(dx * s, dy * s, dr * s, 0, TAU); g.fill();
+      g.strokeStyle = 'rgba(5,8,24,0.6)'; g.lineWidth = s * 0.02; g.stroke();
+      g.strokeStyle = 'rgba(5,8,24,0.35)'; g.beginPath(); g.arc(dx * s, dy * s, dr * 0.6 * s, 0, TAU); g.stroke();
+      g.strokeStyle = '#2a3050'; g.lineWidth = s * 0.03; g.beginPath(); g.moveTo(dx * s, dy * s); g.lineTo((dx + dr * 0.8) * s, dy * s); g.stroke();
+      const on = reduceMotion || (pt * 0.9) % 1 < 0.5;
+      g.globalCompositeOperation = 'lighter'; glow(g, (dx + dr * 0.8) * s, dy * s, s * Math.max(0.12, 4 / s), C.ice, on ? 0.9 : 0.35); g.globalCompositeOperation = 'source-over';
+    }
     // bridge / canopy
     const [bx, by, bl, bw] = P.bridge || [0.38, 0, 0.6, 0.26], cy = by - bank * 0.06;
     const cg = g.createLinearGradient((bx + lxs * 0.3) * s, (cy + lys * 0.15) * s, (bx - lxs * 0.3) * s, (cy - lys * 0.15) * s);
@@ -2528,7 +2917,24 @@ h1 {
   }
 
   // ---- jump gates: a ring of lit plates around a swirling surface in the colour of the star beyond
+  function drawRift(g, gate, pt) {
+    const [x, y] = gate.pos, R = 170, col = SY[gate.to].glow[1], spin = reduceMotion ? 0 : pt;
+    g.save(); g.translate(x, y); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+    glow(g, 0, 0, R * 2.8, C.violet, 0.22); glow(g, 0, 0, R * 1.4, col, 0.3);
+    for (let i = 0; i < 7; i++) {
+      const a = spin * (0.7 + i * 0.13) * (i % 2 ? -1 : 1) + i * 0.9, r = R * (0.18 + i * 0.12);
+      g.strokeStyle = rgba(i % 2 ? C.violet : col, 0.55 - i * 0.05); g.lineWidth = 8 - i * 0.7;
+      g.beginPath(); g.arc(0, 0, r, a, a + 2.6 - i * 0.15); g.stroke();
+    }
+    glow(g, 0, 0, R * 0.55, '#ffffff', 0.4);
+    for (let i = 0; i < 12; i++) {
+      const a = i / 12 * TAU + spin * 0.35, on = reduceMotion || (pt * 1.1 + i * 0.37) % 1 < 0.45, rr = R * (0.95 + 0.08 * Math.sin(i * 3.1 + spin));
+      if (on) glow(g, Math.cos(a) * rr, Math.sin(a) * rr, 12, i % 3 ? C.violet : col, 0.8);
+    }
+    g.globalCompositeOperation = 'source-over'; g.restore();
+  }
   function drawGate(g, gate, pt) {
+    if (gate.rift) return drawRift(g, gate, pt);
     const [x, y] = gate.pos, R = 150, col = SY[gate.to].glow[1], spin = reduceMotion ? 0 : pt;
     g.save(); g.translate(x, y);
     g.globalCompositeOperation = 'lighter';
@@ -3053,6 +3459,17 @@ h1 {
         const la = Math.atan2(-r.y, -r.x), rg = ctx.createRadialGradient(r.x + Math.cos(la) * r.r * 0.4, r.y + Math.sin(la) * r.r * 0.4, 0, r.x, r.y, r.r);
         rg.addColorStop(0, '#7a7064'); rg.addColorStop(1, '#1d1b22'); ctx.fillStyle = rg; circle(ctx, r.x, r.y, r.r);
       }
+      if (r.cls) {
+        const tint = ORE_TINT[r.cls], pulse = reduceMotion ? 0.5 : 0.5 + 0.5 * Math.sin(pt * 2 + r.verts[2] * 9);
+        ctx.globalCompositeOperation = 'lighter';
+        glow(ctx, r.x, r.y, r.r * (1.5 + 0.2 * r.cls), tint, 0.12 + 0.06 * r.cls + 0.06 * pulse);
+        ctx.fillStyle = rgba(tint, 0.55 + 0.3 * pulse);
+        for (let k = 0; k < 2 + r.cls; k++) {
+          const a = r.verts[k + 2] * TAU + r.rot * 0.5, d = r.r * 0.45 * r.verts[k + 4], cx = r.x + Math.cos(a) * d, cy = r.y + Math.sin(a) * d, z = r.r * (0.12 + 0.03 * r.cls);
+          ctx.beginPath(); ctx.moveTo(cx, cy - z); ctx.lineTo(cx + z * 0.55, cy); ctx.lineTo(cx, cy + z); ctx.lineTo(cx - z * 0.55, cy); ctx.closePath(); ctx.fill();
+        }
+        ctx.globalCompositeOperation = 'source-over';
+      }
     }
 
     for (const s of STATIONS) {
@@ -3081,14 +3498,37 @@ h1 {
     }
 
     for (const m of save.missions) {
-      if (m.kind !== 'bounty' || m.sys !== SYS.id || !inView(m.x, m.y, 320)) continue;
-      const pulse = reduceMotion ? 0.5 : (pt * 0.6) % 1;
-      ctx.globalCompositeOperation = 'lighter'; glow(ctx, m.x, m.y, 220, C.violet, 0.18); ctx.globalCompositeOperation = 'source-over';
-      ctx.strokeStyle = rgba(C.violet, 0.7 * (1 - pulse)); ctx.lineWidth = 3 / Z; ctx.beginPath(); ctx.arc(m.x, m.y, 120 + pulse * 140, 0, TAU); ctx.stroke();
-      ctx.strokeStyle = rgba(C.violet, 0.8); ctx.lineWidth = 2 / Z;
+      if (!marked(m) || m.sys !== SYS.id || !inView(m.x, m.y, 320)) continue;
+      const pulse = reduceMotion ? 0.5 : (pt * 0.6) % 1, mc = markColor(m);
+      ctx.globalCompositeOperation = 'lighter'; glow(ctx, m.x, m.y, 220, mc, 0.18); ctx.globalCompositeOperation = 'source-over';
+      ctx.strokeStyle = rgba(mc, 0.7 * (1 - pulse)); ctx.lineWidth = 3 / Z; ctx.beginPath(); ctx.arc(m.x, m.y, 120 + pulse * 140, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = rgba(mc, 0.8); ctx.lineWidth = 2 / Z;
       for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + Math.PI / 4; ctx.beginPath(); ctx.moveTo(m.x + Math.cos(a) * 40, m.y + Math.sin(a) * 40); ctx.lineTo(m.x + Math.cos(a) * 80, m.y + Math.sin(a) * 80); ctx.stroke(); }
       ctx.font = `700 ${12 / Z}px Oxanium, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-      ctx.fillStyle = C.violet; ctx.fillText(`BOUNTY · ${m.ace.toUpperCase()}`, m.x, m.y + 92);
+      ctx.fillStyle = mc; ctx.fillText(m.kind === 'bounty' ? `BOUNTY · ${m.ace.toUpperCase()}` : `SURVEY POINT · ${m.code}`, m.x, m.y + 92);
+    }
+    // signals, seen only by a survey drive: a turning frame, a pulse, and a wreck for derelicts
+    if (F && ship().scan) for (const sg of SYS_SIGNALS) {
+      const [x, y] = sg.pos;
+      if (!inView(x, y, 280)) continue;
+      const done = save.scanned.includes(sg.id), pulse = reduceMotion ? 0.5 : (pt * 0.5) % 1, col = done ? C.dim : C.ice;
+      if (sg.kind === 'derelict') drawShip(ctx, x, y, 2.2 + sg.depth, SH.bulwark.shape, 34, '#3a3a4a', { model: SH.bulwark, accent: '#5a4a3a', canopy: '#141826', pt });
+      ctx.globalCompositeOperation = 'lighter';
+      glow(ctx, x, y, 160, col, done ? 0.06 : 0.2);
+      if (!done) { ctx.strokeStyle = rgba(C.ice, 0.6 * (1 - pulse)); ctx.lineWidth = 2.5 / Z; ctx.beginPath(); ctx.arc(x, y, 60 + pulse * 200, 0, TAU); ctx.stroke(); }
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 4 + (reduceMotion ? 0 : pt * 0.6));
+      ctx.strokeStyle = rgba(col, done ? 0.5 : 0.95); ctx.lineWidth = 3 / Z; ctx.strokeRect(-22, -22, 44, 44); ctx.restore();
+      ctx.font = `700 ${12 / Z}px Oxanium, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.fillStyle = col; ctx.fillText(`${done ? 'SURVEYED' : 'SIGNAL'} · ${sigName(sg).toUpperCase()}`, x, y + 70);
+    }
+    if (F && scanOn) {
+      const k = clamp(scanT / SCAN_TIME, 0, 1);
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = rgba(C.ice, 0.35); ctx.lineWidth = 2 / Z; ctx.setLineDash([10 / Z, 8 / Z]); ctx.lineDashOffset = reduceMotion ? 0 : -pt * 60 / Z;
+      ctx.beginPath(); ctx.moveTo(F.x, F.y); ctx.lineTo(scanOn.x, scanOn.y); ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;
+      ctx.strokeStyle = rgba(C.ice, 0.9); ctx.lineWidth = 5 / Z; ctx.beginPath(); ctx.arc(scanOn.x, scanOn.y, 110, -Math.PI / 2, -Math.PI / 2 + k * TAU); ctx.stroke();
+      ctx.globalCompositeOperation = 'source-over';
     }
     for (const c of cans) {
       if (!inView(c.x, c.y, 30)) continue;
@@ -3195,7 +3635,7 @@ h1 {
         ctx.font = `700 ${13 / Z}px Oxanium, system-ui, sans-serif`; ctx.fillStyle = C.text;
         ctx.fillText(gt.name.toUpperCase(), x, y + 190);
         ctx.font = `500 ${11 / Z}px Barlow, system-ui, sans-serif`; ctx.fillStyle = rgba(C.dim, 1);
-        ctx.fillText(`Jump gate · toll ${fmt(SY[gt.to].toll)} cr`, x, y + 190 + 16 / Z);
+        ctx.fillText(gt.rift ? (SY[gt.to].deep && !save.charted.includes(gt.to) ? `Uncharted rift · survey drive grade ${SY[gt.to].deep}` : 'Rift · open to any ship') : `Jump gate · toll ${fmt(SY[gt.to].toll)} cr`, x, y + 190 + 16 / Z);
       }
     }
 
@@ -3257,11 +3697,12 @@ h1 {
     };
     ctx.textBaseline = 'middle';
     const goal = navGoal(t);
-    const marks = [...STATIONS.map(s => ({ o: s, pos: stationPos(s, t), name: s.name, col: C.mend })), ...SYS_GATES.map(g => ({ o: g, pos: g.pos, name: g.name, col: SY[g.to].glow[1] }))];
+    const marks = [...STATIONS.map(s => ({ o: s, pos: stationPos(s, t), name: s.name, col: C.mend })), ...SYS_GATES.map(g => ({ o: g, pos: g.pos, name: g.name, col: g.rift ? C.violet : SY[g.to].glow[1] })),
+      ...(ship().scan ? SYS_SIGNALS.filter(sg => !save.scanned.includes(sg.id) || (goal && goal.sig === sg)).map(sg => ({ o: sg, pos: sg.pos, name: sigName(sg), col: C.ice })) : [])];
     for (const mk of marks) {
       const [x, y] = mk.pos, e = edgePoint(x, y);
       if (!e) continue;
-      const target = !!goal && (goal.st === mk.o || goal.gate === mk.o);
+      const target = !!goal && (goal.st === mk.o || goal.gate === mk.o || goal.sig === mk.o);
       chevron(e[0], e[1], e[2], target ? 11 : 6, target ? C.brass : mk.col, target ? 1 : 0.35);
       if (target) {
         const label = `${goal.via ? goal.via + ' via ' : ''}${mk.name} · ${gm(Math.hypot(x - F.x, y - F.y))}`;
@@ -3274,19 +3715,19 @@ h1 {
       }
     }
     for (const m of save.missions) {
-      if (m.kind !== 'bounty' || m.sys !== SYS.id) continue;
+      if (!marked(m) || m.sys !== SYS.id) continue;
       const e = edgePoint(m.x, m.y);
       if (!e) continue;
-      const target = navTarget === 'm:' + m.id;
-      chevron(e[0], e[1], e[2], target ? 11 : 8, C.violet, target ? 1 : 0.7);
+      const target = navTarget === 'm:' + m.id, mc = markColor(m);
+      chevron(e[0], e[1], e[2], target ? 11 : 8, mc, target ? 1 : 0.7);
       if (target) {
-        const label = `${m.ace} · ${gm(Math.hypot(m.x - F.x, m.y - F.y))}`;
+        const label = `${markName(m)} · ${gm(Math.hypot(m.x - F.x, m.y - F.y))}`;
         ctx.font = '700 12px Oxanium, system-ui, sans-serif';
         const w = ctx.measureText(label).width + 18;
         const lx = clamp(e[0] - Math.cos(e[2]) * 34, w / 2 + 6, W - w / 2 - 6), ly = clamp(e[1] - Math.sin(e[2]) * 26, top, bottom);
-        ctx.fillStyle = 'rgba(12,20,54,0.8)'; ctx.strokeStyle = rgba(C.violet, 0.7); ctx.lineWidth = 1;
+        ctx.fillStyle = 'rgba(12,20,54,0.8)'; ctx.strokeStyle = rgba(mc, 0.7); ctx.lineWidth = 1;
         ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(lx - w / 2, ly - 12, w, 24, 12); else ctx.rect(lx - w / 2, ly - 12, w, 24); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = C.violet; ctx.textAlign = 'center'; ctx.fillText(label, lx, ly + 1);
+        ctx.fillStyle = mc; ctx.textAlign = 'center'; ctx.fillText(label, lx, ly + 1);
       }
     }
     for (const p of pirates) { const e = edgePoint(p.x, p.y); if (e) chevron(e[0], e[1], e[2], p.ace ? 9 : 7, p.ace ? C.violet : C.coral, 0.9); }
@@ -3295,7 +3736,7 @@ h1 {
   function drawRadar(t, pt) {
     const slot = $('radarSlot').getBoundingClientRect();
     if (!slot.width) return;
-    const R = slot.width / 2, cx = slot.left - rect.left + R, cy = slot.top - rect.top + R, RANGE = ship().mod === 'scanner' ? 10000 : 5000, k = R / RANGE;
+    const R = slot.width / 2, cx = slot.left - rect.left + R, cy = slot.top - rect.top + R, sd = ship(), RANGE = sd.mod === 'scanner' ? 10000 : sd.scan ? 5000 + 2000 * sd.scan : 5000, k = R / RANGE;
     ctx.save(); ctx.translate(cx, cy);
     ctx.fillStyle = 'rgba(10,17,48,0.72)'; circle(ctx, 0, 0, R);
     ctx.strokeStyle = rgba(C.ice, 0.28); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(0, 0, R - 0.5, 0, TAU); ctx.stroke();
@@ -3318,8 +3759,9 @@ h1 {
     for (const c of cans) dot(c.x, c.y, 1.6, C.brass, false);
     const goal = navGoal(t);
     for (const s of STATIONS) { const [x, y] = stationPos(s, t), on = !!goal && goal.st === s; dot(x, y, on ? 3.5 : 2.6, on ? C.brass : C.mend, on); }
-    for (const g of SYS_GATES) { const on = !!goal && goal.gate === g; dot(g.pos[0], g.pos[1], on ? 3.5 : 2.8, on ? C.brass : SY[g.to].glow[1], on); }
-    for (const m of save.missions) if (m.kind === 'bounty' && m.sys === SYS.id) dot(m.x, m.y, 3.4, C.violet, true);
+    for (const g of SYS_GATES) { const on = !!goal && goal.gate === g; dot(g.pos[0], g.pos[1], on ? 3.5 : 2.8, on ? C.brass : g.rift ? C.violet : SY[g.to].glow[1], on); }
+    if (sd.scan) for (const sg of SYS_SIGNALS) if (!save.scanned.includes(sg.id)) dot(sg.pos[0], sg.pos[1], 3, C.ice, true);
+    for (const m of save.missions) if (marked(m) && m.sys === SYS.id) dot(m.x, m.y, 3.4, markColor(m), true);
     for (const p of pirates) dot(p.x, p.y, p.ace ? 3.4 : 2.6, p.ace ? C.violet : C.coral, true);
     ctx.rotate(F.a); ctx.fillStyle = C.ice;
     ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(-4, 4); ctx.lineTo(-2, 0); ctx.lineTo(-4, -4); ctx.closePath(); ctx.fill();
@@ -3397,7 +3839,7 @@ h1 {
     if (hudCache.dock !== dockKey) {
       hudCache.dock = dockKey;
       $('dockBtn').hidden = !dockKey;
-      if (dockKey) $('dockBtn').textContent = dockable.to ? `Jump to ${SY[dockable.to].name} · ${fmt(SY[dockable.to].toll)} cr` : (dockable.site ? 'Land at ' : 'Dock at ') + dockable.name;
+      if (dockKey) $('dockBtn').textContent = dockable.rift ? `Cross the rift to ${SY[dockable.to].name}` : dockable.to ? `Jump to ${SY[dockable.to].name} · ${fmt(SY[dockable.to].toll)} cr` : (dockable.site ? 'Land at ' : 'Dock at ') + dockable.name;
     }
   }
 
@@ -3432,7 +3874,8 @@ h1 {
       b.innerHTML = icon(TAB_ICON[id]);
       b.appendChild(el('span', '', labels[id]));
       if (id === 'news' && activeEvents().length) b.appendChild(el('i', 'dot'));
-      if (id === 'missions' && save.missions.length) b.appendChild(el('i', 'dot m'));
+      if (id === 'missions' && save.missions.some(m => canHandOver(m, st))) b.appendChild(el('i', 'dot'));
+      else if (id === 'missions' && save.missions.length) b.appendChild(el('i', 'dot m'));
     }
   }
   function renderStation() {
@@ -3478,12 +3921,14 @@ h1 {
 
     for (const g of GOODS) {
       const buy = buyPrice(st, g.id), sell = sellPrice(st, g.id), have = save.cargo[g.id] || 0;
+      if (g.rare && !have && st.prof[g.id] !== 'C') continue;
       const row = el('div', 'good');
       row.appendChild(goodIcon(g.id));
       const main = el('div', 'g-main');
       const name = el('div', 'g-name', g.name);
       const ev = eventFor(st, g.id), pr = st.prof[g.id];
       if (ev) name.appendChild(el('span', 'tag ' + ev.kind, ev.kind === 'short' ? 'Shortage' : 'Glut'));
+      else if (g.rare) name.appendChild(el('span', 'tag made', 'Mined only'));
       else if (pr === 'P') name.appendChild(el('span', 'tag made', 'Made here'));
       else if (pr === 'C') name.appendChild(el('span', 'tag demand', 'In demand'));
       main.appendChild(name);
@@ -3495,7 +3940,8 @@ h1 {
       main.append(gauge, gl);
       const best = bestKnownSale(g.id, st.id);
       const bn = best ? best.st.name + (best.st.sys !== st.sys ? ` (${SY[best.st.sys].name})` : '') : '';
-      if (best && best.price > buy) main.appendChild(el('div', 'g-hint up', `+${fmt(best.price - buy)} a unit selling at ${bn} (seen ${ago(best.t)})`));
+      if (g.rare) main.appendChild(el('div', 'g-hint', best ? `Best sale seen: ${fmt(best.price)} at ${bn}, ${ago(best.t)}` : 'No station sells it. Asteroids with a mining rig are the only source.'));
+      else if (best && best.price > buy) main.appendChild(el('div', 'g-hint up', `+${fmt(best.price - buy)} a unit selling at ${bn} (seen ${ago(best.t)})`));
       else if (best) main.appendChild(el('div', 'g-hint', `Best sale seen: ${fmt(best.price)} at ${bn}, ${ago(best.t)}`));
       else main.appendChild(el('div', 'g-hint', 'No other prices seen yet'));
       if (have) {
@@ -3504,7 +3950,7 @@ h1 {
       }
       row.appendChild(main);
       const prices = el('div', 'prices');
-      const pb = el('div', 'pblock buy'); pb.append(el('span', '', 'Buy'), el('b', '', fmt(buy)));
+      const pb = el('div', 'pblock buy'); pb.append(el('span', '', 'Buy'), el('b', '', g.rare ? '—' : fmt(buy)));
       const ps = el('div', 'pblock sell'); ps.append(el('span', '', 'Sell'), el('b', '', fmt(sell)));
       prices.append(pb, ps); row.appendChild(prices);
       const btns = el('div', 'g-btns');
@@ -3512,7 +3958,7 @@ h1 {
         const b = el('button', 'tbtn ' + cls, label); b.type = 'button'; b.id = id; b.disabled = !ready || disabled;
         b.setAttribute('aria-label', aria); b.addEventListener('click', fn); btns.appendChild(b);
       };
-      const full = used >= s.cargo, poor = save.credits < buy;
+      const full = used >= s.cargo || g.rare, poor = save.credits < buy;
       mk('b1-' + g.id, 'Buy 1', 'buy', full || poor, () => trade(st, g.id, 1), `Buy 1 ${g.name}`);
       mk('bm-' + g.id, 'Buy max', 'buy', full || poor, () => trade(st, g.id, 9999), `Buy as much ${g.name} as fits`);
       mk('s1-' + g.id, 'Sell 1', 'sell', !have, () => trade(st, g.id, -1), `Sell 1 ${g.name}`);
@@ -3526,6 +3972,7 @@ h1 {
     if (!ready) return;
     unlockAudio();
     const cap = ship().cargo, g = G[gid];
+    if (n > 0 && g.rare) return;
     if (n > 0) {
       let q = 0, spent = 0;
       while (q < n && holdUsed() < cap) {
@@ -3551,6 +3998,7 @@ h1 {
       if (!q) return;
       const profit = earned - (save.cost[gid] || 0) * q;
       save.stats.profit += profit; save.stats.trades += q;
+      addXP('trade', profit / 120);
       if (!save.cargo[gid]) { delete save.cargo[gid]; delete save.cost[gid]; }
       flash = { text: `Sold ${q} ${g.name} for ${fmt(earned)} credits (${profit >= 0 ? 'profit' : 'loss'} ${fmt(Math.abs(profit))}).`, bad: profit < 0 };
     }
@@ -3602,7 +4050,8 @@ h1 {
     return dl;
   }
   const gradeOf = st => st.yard ? st.grade || 1 : 0;
-  const bestYards = min => ALL_STATIONS.filter(s => gradeOf(s) >= min).map(s => s.sys === SYS.id ? s.name : `${s.name} (${SY[s.sys].name})`);
+  function traitList(d) { const ul = el('ul', 'traits'); for (const t of shipTraits(d)) ul.appendChild(el('li', '', t)); return ul; }
+  const bestYards = min => ALL_STATIONS.filter(s => stationOpen(s) && gradeOf(s) >= min).map(s => s.sys === SYS.id ? s.name : `${s.name} (${SY[s.sys].name})`);
   function renderYard(panel, st) {
     const cur = SH[save.ship], tradeIn = Math.round(cur.price * 0.6), used = slotsUsed(), grade = gradeOf(st);
     const curCard = el('div', 'ship-card current');
@@ -3612,7 +4061,7 @@ h1 {
     info.append(el('div', 'ship-name', save.look.name || cur.name), el('div', 'ship-role', `${save.look.name ? cur.name + ' · ' : ''}${cur.role} · trade-in ${fmt(tradeIn)} cr`));
     top.append(info, el('span', 'badge', 'Your ship'));
     curCard.append(top, statBars(cur));
-    if (cur.perk) curCard.appendChild(el('p', 'perk', PERK_TEXT[cur.perk]));
+    if (shipTraits(cur).length) curCard.appendChild(traitList(cur));
     panel.appendChild(curCard);
 
     if (!st.yard) {
@@ -3628,14 +4077,16 @@ h1 {
         const i2 = el('div'); i2.append(el('div', 'ship-name', def.name), el('div', 'ship-role', `${def.role} · ${def.slots} refit slots`));
         t2.append(i2, el('span', 'badge', def.price ? fmt(def.price) + ' cr' : 'Free'));
         card.append(t2, statBars(def, cur));
-        if (def.perk) card.appendChild(el('p', 'perk', PERK_TEXT[def.perk]));
+        if (shipTraits(def).length) card.appendChild(traitList(def));
+        if (def.req) card.appendChild(el('p', 'upg-req' + (reqMet(def) ? '' : ' bad'), `Needs ${reqText(def)}${reqMet(def) ? ' ✓' : '. Ranks come from work for each guild; see Services.'}`));
         if (used > def.slots) card.appendChild(el('p', 'warn', `Only ${def.slots} of your ${used} refit levels fit this hull. The rest are stripped.`));
         const row = el('div', 'price-row'), txt = el('span');
         if (net >= 0) txt.append('After trade-in you pay ', el('b', 'cr', fmt(net) + ' cr'));
         else txt.append('Trading down pays you ', el('b', 'cr', fmt(-net) + ' cr'));
         row.appendChild(txt);
         const b = el('button', 'pbtn'); b.type = 'button'; b.id = 'ship-' + id;
-        if (cargoNow > newCargo) { b.textContent = `Sell cargo first (holds ${newCargo})`; b.disabled = true; }
+        if (!reqMet(def)) { b.textContent = 'Guild rank too low'; b.disabled = true; }
+        else if (cargoNow > newCargo) { b.textContent = `Sell cargo first (holds ${newCargo})`; b.disabled = true; }
         else if (save.credits < net) { b.textContent = `Need ${fmt(net - save.credits)} more`; b.disabled = true; }
         else { b.textContent = `Buy the ${def.name}`; b.disabled = !ready; b.addEventListener('click', () => buyShip(id)); }
         row.appendChild(b); card.appendChild(row); panel.appendChild(card);
@@ -3675,7 +4126,7 @@ h1 {
   }
   function buyShip(id) {
     const cur = SH[save.ship], def = SH[id], net = def.price - Math.round(cur.price * 0.6);
-    if (!ready || save.credits < net || holdUsed() > effStats(def).cargo) return;
+    if (!ready || save.credits < net || holdUsed() > effStats(def).cargo || !reqMet(def)) return;
     unlockAudio();
     save.credits -= net; save.ship = id; save.stats.ships++;
     let stripped = 0;
@@ -3823,11 +4274,24 @@ h1 {
       rt.append(pr, el('p', 'muted', `Next: ${rk.next[1]} at a net worth of ${fmt(rk.next[0])} cr`));
     } else rt.appendChild(el('p', 'muted', 'Highest rank in the cluster.'));
     rc.appendChild(rt); panel.appendChild(rc);
+    panel.appendChild(el('h3', 'subhead', 'Guild ranks'));
+    const gc = el('div', 'guilds card-s');
+    for (const [id, gd] of Object.entries(GUILDS)) {
+      const l = guildLvl(id), x = save.guild[id], lo = GUILD_XP[l], hi = GUILD_XP[l + 1];
+      const row = el('div', 'guild'), top = el('div', 'guild-top');
+      top.append(el('b', '', gd.name), el('span', '', `Rank ${l} · ${GUILD_TITLE[l]}`));
+      const pr = el('div', 'progress'), pf = el('i'); pf.style.width = (hi ? clamp((x - lo) / (hi - lo), 0, 1) : 1) * 100 + '%'; pr.appendChild(pf);
+      row.append(top, pr, el('small', '', hi ? `${fmt(Math.floor(x))} of ${fmt(hi)} xp · ${gd.how}` : `Top rank · ${gd.how}`));
+      gc.appendChild(row);
+    }
+    panel.appendChild(gc);
     const log = el('dl', 'log card-s');
     const rows = [['Net worth', fmt(worth) + ' cr'], ['Trading profit', fmt(ss.profit) + ' cr'], ['Units traded', fmt(ss.trades)],
       ['Bounties earned', fmt(ss.bounties) + ' cr'], ['Pirates destroyed', fmt(ss.kills)], ['Asteroids mined', fmt(ss.mined)],
       ['Distance flown', `${fmt(ss.dist / 1000)} Gm`], ['Ships bought', fmt(ss.ships - 1)], ['Missions completed', fmt(ss.missions)], ['Times towed', fmt(ss.tows)], ['Stations visited', `${ss.visited.length} of ${ALL_STATIONS.length}`],
-      ['Systems visited', `${SYSTEMS.filter(S => ss.visited.some(id => ST[id].sys === S.id)).length} of ${SYSTEMS.length}`]];
+      ['Systems visited', `${SYSTEMS.filter(S => ss.visited.some(id => ST[id].sys === S.id)).length} of ${SYSTEMS.length}`],
+      ['Signals surveyed', `${save.scanned.length} of ${SIGNALS.length}`], ['Deep systems found', `${save.found.length} of ${SYSTEMS.filter(S => S.deep).length}`],
+      ['Deep systems charted', `${save.charted.length} of ${SYSTEMS.filter(S => S.deep).length}`]];
     for (const [k, v] of rows) { const d = el('div'); d.append(el('dt', '', k), el('dd', '', v)); log.appendChild(d); }
     panel.appendChild(log);
 
@@ -3898,14 +4362,15 @@ h1 {
     return [cx + bx * k + dx / d * dd, cy + by * k + dy / d * dd];
   }
   const chartPos = S => [S.at[0] * mapW, 40 + S.at[1] * (mapH - 90)];
-  const selSys = sel => !sel ? null : sel.startsWith('sys:') ? sel.slice(4) : ST[sel] ? ST[sel].sys : GT[sel] ? GT[sel].sys : sel.startsWith('m:') && activeMission(sel.slice(2)) ? activeMission(sel.slice(2)).sys : null;
+  const selSys = sel => !sel ? null : sel.startsWith('sys:') ? sel.slice(4) : ST[sel] ? ST[sel].sys : GT[sel] ? GT[sel].sys : sel.startsWith('s:') && SIG[sel.slice(2)] ? SIG[sel.slice(2)].sys
+    : sel.startsWith('m:') && activeMission(sel.slice(2)) ? activeMission(sel.slice(2)).sys || null : null;
   function setMapHead() {
     const chart = mapView === 'chart';
     $('mapEyebrow').textContent = chart ? 'Known space' : `${SY[mapSys].name} system${mapSys === SYS.id ? ' · you are here' : ''}`;
     $('mapTitle').textContent = chart ? 'Star chart' : 'System map';
     $('mapViewBtn').textContent = chart ? 'System map' : 'Star chart';
     $('mapLegend').hidden = chart;
-    mapC.setAttribute('aria-label', chart ? 'Star chart of the four systems and the gates between them. Tap a system.' : `Map of the ${SY[mapSys].name} system. Tap a station or gate.`);
+    mapC.setAttribute('aria-label', chart ? 'Star chart of the known systems and the gates and rifts between them. Tap a system.' : `Map of the ${SY[mapSys].name} system. Tap a station, gate or signal.`);
     mapDirty = true;
   }
   function openMap() {
@@ -3951,12 +4416,13 @@ h1 {
     const route = new Set(), goalSys = selSys(navTarget);
     if (goalSys && goalSys !== SYS.id) { let s = SYS.id; for (let i = 0; i < 6 && s !== goalSys; i++) { const gt = routeGate(s, goalSys); if (!gt) break; route.add(gt.sys + '>' + gt.to); route.add(gt.to + '>' + gt.sys); s = gt.to; } }
     for (const gt of GATES) {
-      if (gt.sys > gt.to) continue;
+      if (gt.sys > gt.to || !sysKnown(SY[gt.sys]) || !sysKnown(SY[gt.to])) continue;
       const [x0, y0] = chartPos(SY[gt.sys]), [x1, y1] = chartPos(SY[gt.to]), on = route.has(gt.sys + '>' + gt.to);
-      g.strokeStyle = on ? rgba(C.brass, 0.9) : rgba(C.ice, 0.3); g.lineWidth = on ? 2.5 : 1.5; g.setLineDash([6, 6]); g.lineDashOffset = on && !reduceMotion ? -pt * 20 : 0;
+      g.strokeStyle = on ? rgba(C.brass, 0.9) : gt.rift ? rgba(C.violet, 0.5) : rgba(C.ice, 0.3); g.lineWidth = on ? 2.5 : 1.5; g.setLineDash([6, 6]); g.lineDashOffset = on && !reduceMotion ? -pt * 20 : 0;
       g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.setLineDash([]); g.lineDashOffset = 0;
     }
     for (const S of SYSTEMS) {
+      if (!sysKnown(S)) continue;
       const [x, y] = chartPos(S), sel = mapSel === 'sys:' + S.id, here = S.id === SYS.id, r = 7 + S.starR / 400;
       g.globalCompositeOperation = 'lighter'; glow(g, x, y, r * 7, S.glow[0], 0.5); glow(g, x, y, r * 2.6, S.glow[1], 0.8); glow(g, x, y, r, S.glow[2], 1); g.globalCompositeOperation = 'source-over';
       if (tex[S.star]) g.drawImage(tex[S.star], x - r, y - r, r * 2, r * 2); else { g.fillStyle = S.glow[2]; circle(g, x, y, r); }
@@ -3964,8 +4430,8 @@ h1 {
         const pr = reduceMotion ? 0.5 : (pt * 0.9) % 1;
         g.strokeStyle = sel ? rgba(C.brass, 1 - pr) : rgba(C.ice, 0.8); g.lineWidth = 2; g.beginPath(); g.arc(x, y, r + 8 + (sel ? pr * 12 : 0), 0, TAU); g.stroke();
       }
-      const n = ALL_STATIONS.filter(s => s.sys === S.id).length;
-      const sub = here ? 'You are here' : `${n} stations · toll ${fmt(S.toll)} cr`;
+      const n = ALL_STATIONS.filter(s => s.sys === S.id && stationOpen(s)).length;
+      const sub = here ? 'You are here' : S.deep ? (save.charted.includes(S.id) ? 'Charted · outpost open' : `Uncharted · depth ${S.deep}`) : `${n} stations · toll ${fmt(S.toll)} cr`;
       g.font = '500 11px Barlow, system-ui, sans-serif';
       const half = g.measureText(sub).width / 2 + 6, lx = clamp(x, half, mapW - half);
       g.fillStyle = C.dim; g.fillText(sub, lx, y + r + 28);
@@ -4007,16 +4473,16 @@ h1 {
     g.font = '700 11px Oxanium, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'top';
     const placed = [];
     for (const gt of GATES) {
-      if (gt.sys !== mapSys) continue;
-      const [x, y] = P(...gt.pos), sel = mapSel === gt.id, col = SY[gt.to].glow[1];
+      if (gt.sys !== mapSys || !gateKnown(gt)) continue;
+      const [x, y] = P(...gt.pos), sel = mapSel === gt.id, col = gt.rift ? C.violet : SY[gt.to].glow[1];
       g.globalCompositeOperation = 'lighter'; glow(g, x, y, sel ? 24 : 16, col, sel ? 0.9 : 0.6); g.globalCompositeOperation = 'source-over';
       if (sel) { const pr = reduceMotion ? 0.5 : (pt * 0.9) % 1; g.strokeStyle = rgba(C.brass, 1 - pr); g.lineWidth = 2; g.beginPath(); g.arc(x, y, 10 + pr * 12, 0, TAU); g.stroke(); }
       g.strokeStyle = col; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 6, 0, TAU); g.stroke();
       g.fillStyle = '#ffffff'; circle(g, x, y, 2);
-      mapLabel(g, placed, '→ ' + SY[gt.to].name.toUpperCase(), x, y, sel ? C.brass : col);
+      mapLabel(g, placed, (gt.rift ? 'RIFT → ' : '→ ') + SY[gt.to].name.toUpperCase(), x, y, sel ? C.brass : col);
     }
     for (const s of ALL_STATIONS) {
-      if (s.sys !== mapSys) continue;
+      if (s.sys !== mapSys || !stationOpen(s)) continue;
       const [x, y] = mapPos(s, t), sel = mapSel === s.id, acc = STATION_ACCENT[s.id] || C.brass;
       g.globalCompositeOperation = 'lighter'; glow(g, x, y, sel ? 22 : 14, acc, sel ? 0.9 : 0.6); g.globalCompositeOperation = 'source-over';
       if (sel) {
@@ -4031,16 +4497,24 @@ h1 {
       }
       mapLabel(g, placed, s.name.toUpperCase(), x, y, sel ? C.brass : C.text);
     }
+    // signals show on the map while you fly a survey hull
+    if (ship().scan) for (const sg of SIGNALS) {
+      if (sg.sys !== mapSys) continue;
+      const [x, y] = P(...sg.pos), sel = mapSel === 's:' + sg.id, done = save.scanned.includes(sg.id), col = sel ? C.brass : done ? C.dim : C.ice;
+      if (!done) { g.globalCompositeOperation = 'lighter'; glow(g, x, y, sel ? 20 : 13, C.ice, 0.6); g.globalCompositeOperation = 'source-over'; }
+      g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.strokeStyle = col; g.lineWidth = 2; g.strokeRect(-4, -4, 8, 8); g.restore();
+      if (sel || !done) mapLabel(g, placed, done ? 'SURVEYED' : sigName(sg).toUpperCase(), x, y, col);
+    }
     for (const m of save.missions) {
-      if (m.kind !== 'bounty' || m.sys !== mapSys) continue;
-      const [x, y] = P(m.x, m.y), sel = mapSel === 'm:' + m.id;
-      g.globalCompositeOperation = 'lighter'; glow(g, x, y, sel ? 24 : 16, C.violet, 0.8); g.globalCompositeOperation = 'source-over';
-      g.strokeStyle = sel ? C.brass : C.violet; g.lineWidth = 2;
+      if (!marked(m) || m.sys !== mapSys) continue;
+      const [x, y] = P(m.x, m.y), sel = mapSel === 'm:' + m.id, mc = markColor(m);
+      g.globalCompositeOperation = 'lighter'; glow(g, x, y, sel ? 24 : 16, mc, 0.8); g.globalCompositeOperation = 'source-over';
+      g.strokeStyle = sel ? C.brass : mc; g.lineWidth = 2;
       g.beginPath(); g.arc(x, y, 6, 0, TAU); g.moveTo(x - 11, y); g.lineTo(x - 4, y); g.moveTo(x + 4, y); g.lineTo(x + 11, y); g.moveTo(x, y - 11); g.lineTo(x, y - 4); g.moveTo(x, y + 4); g.lineTo(x, y + 11); g.stroke();
-      const label = m.ace.toUpperCase(), w = g.measureText(label).width + 10;
+      const label = markName(m).toUpperCase(), w = g.measureText(label).width + 10;
       const lx = clamp(x, w / 2, mapW - w / 2), ly = clamp(y + 13, 0, mapH - 16);
       g.fillStyle = 'rgba(7,13,38,0.7)'; g.fillRect(lx - w / 2, ly - 2, w, 16);
-      g.fillStyle = sel ? C.brass : C.violet; g.fillText(label, lx, ly);
+      g.fillStyle = sel ? C.brass : mc; g.fillText(label, lx, ly);
     }
     if (youAt) {
       const [ux, uy] = youAt;
@@ -4052,13 +4526,21 @@ h1 {
   }
   function renderMapInfo() {
     const b = $('miCourse'), you = () => F ? [F.x, F.y] : stationPos(ST[save.at], nowS());
-    const away = sys => { const n = hops(SYS.id, sys); return `In the ${SY[sys].name} system, ${n} gate jump${n > 1 ? 's' : ''} away`; };
+    const away = sys => { const n = hops(SYS.id, sys); return `In the ${SY[sys].name} system, ${n} jump${n > 1 ? 's' : ''} away`; };
     const courseBtn = id => { b.hidden = false; b.textContent = navTarget === id ? 'Clear course' : 'Set course'; };
     $('miLine2').textContent = '';
     if (mapSel && mapSel.startsWith('sys:')) {
-      const S = SY[mapSel.slice(4)], sts = ALL_STATIONS.filter(s => s.sys === S.id), yards = sts.filter(s => s.yard);
+      const S = SY[mapSel.slice(4)], sts = ALL_STATIONS.filter(s => s.sys === S.id && stationOpen(s)), yards = sts.filter(s => s.yard);
       $('miName').textContent = `${S.name} system`;
       $('miLine1').textContent = S.about;
+      if (S.deep) {
+        const left = SIGNALS.filter(x => x.sys === S.id && !save.scanned.includes(x.id)).length, ch = save.charted.includes(S.id);
+        $('miLine2').textContent = (ch ? `Charted. ${sts.map(s => s.name).join(', ')} is open, and any ship can cross the rift from ${SY[S.from].name}.`
+          : `Uncharted, depth ${S.deep}. Crossing the rift from ${SY[S.from].name} needs a grade ${S.deep} survey drive. Scan its ${left} remaining signal${left === 1 ? '' : 's'} to chart it.`) +
+          (S.id === SYS.id ? ' You are here.' : '');
+        b.hidden = false; b.textContent = 'Open system map';
+        return;
+      }
       $('miLine2').textContent = `${sts.length} stations, ${yards.length} with a shipyard (best: grade ${Math.max(0, ...yards.map(gradeOf))}). ` +
         (S.id === SYS.id ? 'You are here.' : `${hops(SYS.id, S.id)} gate jump${hops(SYS.id, S.id) > 1 ? 's' : ''} away · gate toll ${fmt(S.toll)} cr.`);
       b.hidden = false; b.textContent = 'Open system map';
@@ -4070,22 +4552,34 @@ h1 {
         const [yx, yy] = you(), where = mm.sys === SYS.id ? `${gm(Math.hypot(mm.x - yx, mm.y - yy))} away` : away(mm.sys);
         $('miName').textContent = missionTitle(mm);
         $('miLine1').textContent = `${TIERS[mm.tier].name} contract from ${ST[mm.giver].name} · ${where} · pays ${fmt(mm.reward)} credits.`;
-        $('miLine2').textContent = `${mm.ace} flies with ${mm.tier + 1} ${mm.tier ? 'escorts' : 'escort'}. Raise your shield when they open fire.`;
+        $('miLine2').textContent = mm.kind === 'bounty' ? `${mm.ace} flies with ${mm.tier + 1} ${mm.tier ? 'escorts' : 'escort'}. Raise your shield when they open fire.`
+          : 'Slow down inside the marked circle while the scanner sweeps it. Needs a survey hull or a long-range scanner.';
         courseBtn(mapSel);
         return;
       }
       mapSel = null;
     }
+    if (mapSel && mapSel.startsWith('s:') && SIG[mapSel.slice(2)]) {
+      const sg = SIG[mapSel.slice(2)], [yx, yy] = you(), done = save.scanned.includes(sg.id);
+      $('miName').textContent = sigName(sg);
+      $('miLine1').textContent = `${done ? 'Surveyed' : 'Signal'} · ${sg.sys === SYS.id ? gm(Math.hypot(sg.pos[0] - yx, sg.pos[1] - yy)) + ' away' : away(sg.sys)}.`;
+      $('miLine2').textContent = done ? 'Already scanned. Its data has been recorded.'
+        : sg.kind === 'beacon' ? 'An old navigation beacon. Its log may point to a star nobody has charted.' : sg.kind === 'derelict' ? 'A dead ship, drifting. Scanning it may shake loose some salvage.'
+        : 'Something strange the survey drive can measure. Cartographers pay well for the readings.';
+      courseBtn(mapSel);
+      return;
+    }
     if (mapSel && GT[mapSel]) {
       const gt = GT[mapSel], S = SY[gt.to], [yx, yy] = you();
       $('miName').textContent = gt.name;
-      $('miLine1').textContent = `Jump gate to the ${S.name} system · toll ${fmt(S.toll)} credits · ${gt.sys === SYS.id ? gm(Math.hypot(gt.pos[0] - yx, gt.pos[1] - yy)) + ' away' : away(gt.sys)}. Fly into the ring and tap the gate button.`;
+      $('miLine1').textContent = gt.rift ? `Rift to the ${S.name} system · ${gt.sys === SYS.id ? gm(Math.hypot(gt.pos[0] - yx, gt.pos[1] - yy)) + ' away' : away(gt.sys)}. ${S.deep && !save.charted.includes(S.id) ? `Uncharted: only a grade ${S.deep} survey drive can cross it.` : 'Any ship can cross it.'} No toll.`
+        : `Jump gate to the ${S.name} system · toll ${fmt(S.toll)} credits · ${gt.sys === SYS.id ? gm(Math.hypot(gt.pos[0] - yx, gt.pos[1] - yy)) + ' away' : away(gt.sys)}. Fly into the ring and tap the gate button.`;
       $('miLine2').textContent = S.about;
       courseBtn(gt.id);
       return;
     }
     const s = mapSel && ST[mapSel];
-    if (!s) { $('miName').textContent = mapView === 'chart' ? 'Tap a system' : 'Tap a station or gate'; $('miLine1').textContent = mapView === 'chart' ? 'Gates link the systems. Each jump costs a toll.' : 'Prices you have seen show up here.'; b.hidden = true; return; }
+    if (!s) { $('miName').textContent = mapView === 'chart' ? 'Tap a system' : 'Tap a station or gate'; $('miLine1').textContent = mapView === 'chart' ? 'Gates link the systems, and each jump costs a toll. Rifts lead to the deep systems your survey ships have found.' : 'Prices you have seen show up here.'; b.hidden = true; return; }
     const t = nowS(), [yx, yy] = you(), [sx, sy] = stationPos(s, t);
     const here = mode === 'docked' && save.at === s.id, d = Math.hypot(sx - yx, sy - yy);
     $('miName').textContent = s.name;
@@ -4095,7 +4589,7 @@ h1 {
     $('miLine1').textContent = `${where} · ${services}. ${s.about}`;
     const k = save.known[s.id], l2 = $('miLine2');
     if (k) {
-      const cheap = GOODS.map(g => ({ g, r: k.b[g.id] / g.base })).sort((a, b) => a.r - b.r).slice(0, 2);
+      const cheap = TRADE_GOODS.map(g => ({ g, r: k.b[g.id] / g.base })).sort((a, b) => a.r - b.r).slice(0, 2);
       const dear = GOODS.map(g => ({ g, r: k.s[g.id] / g.base })).sort((a, b) => b.r - a.r).slice(0, 2);
       l2.append(`Prices from ${ago(k.t)}. Cheap here: `, el('b', '', cheap.map(x => `${x.g.name} ${fmt(k.b[x.g.id])}`).join(', ')),
         '. Pays most for: ', el('b', '', dear.map(x => `${x.g.name} ${fmt(k.s[x.g.id])}`).join(', ')), '.');
@@ -4107,12 +4601,13 @@ h1 {
     const r = mapC.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, t = nowS();
     let chosen = null, bd = 34;
     const consider = (id, x, y) => { const d = Math.hypot(x - mx, y - my); if (d < bd) { bd = d; chosen = id; } };
-    if (mapView === 'chart') { bd = 60; for (const S of SYSTEMS) consider('sys:' + S.id, ...chartPos(S)); }
+    if (mapView === 'chart') { bd = 50; for (const S of SYSTEMS) if (sysKnown(S)) consider('sys:' + S.id, ...chartPos(S)); }
     else {
       const k = mapScale();
-      for (const s of ALL_STATIONS) if (s.sys === mapSys) consider(s.id, ...mapPos(s, t));
-      for (const gt of GATES) if (gt.sys === mapSys) consider(gt.id, mapW / 2 + gt.pos[0] * k, mapH / 2 + gt.pos[1] * k);
-      for (const m of save.missions) if (m.kind === 'bounty' && m.sys === mapSys) consider('m:' + m.id, mapW / 2 + m.x * k, mapH / 2 + m.y * k);
+      for (const s of ALL_STATIONS) if (s.sys === mapSys && stationOpen(s)) consider(s.id, ...mapPos(s, t));
+      for (const gt of GATES) if (gt.sys === mapSys && gateKnown(gt)) consider(gt.id, mapW / 2 + gt.pos[0] * k, mapH / 2 + gt.pos[1] * k);
+      if (ship().scan) for (const sg of SIGNALS) if (sg.sys === mapSys) consider('s:' + sg.id, mapW / 2 + sg.pos[0] * k, mapH / 2 + sg.pos[1] * k);
+      for (const m of save.missions) if (marked(m) && m.sys === mapSys) consider('m:' + m.id, mapW / 2 + m.x * k, mapH / 2 + m.y * k);
     }
     if (chosen) { mapSel = chosen; renderMapInfo(); mapDirty = true; }
   });
