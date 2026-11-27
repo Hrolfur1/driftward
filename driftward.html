@@ -968,7 +968,7 @@ h1 {
     scanner: { name: 'Long-range scanner', price: 5000, grade: 3, about: 'Doubles radar range, so pirates show up sooner.' },
     capacitor: { name: 'Shield capacitor', price: 9000, grade: 3, about: 'Two extra shield levels: it lasts longer and recharges faster.' },
     afterburner: { name: 'Afterburner', price: 14000, grade: 4, about: 'Cruise climbs 1.5 steps higher and spools up twice as fast.' },
-    nanites: { name: 'Repair nanites', price: 22000, grade: 5, about: 'Patch 1 hull every 12 seconds in flight.' }
+    nanites: { name: 'Repair drones', price: 22000, grade: 5, about: 'Two drones weld 5% of the hull back every 3 seconds in flight, once 4 seconds pass without a hit.' }
   };
   // Paint shop: any station repaints your ship
   const PAINT_COST = 250;
@@ -1689,6 +1689,10 @@ h1 {
   let F = null, cam = { x: 0, y: 0, z: 1 }, navTarget = null;
   let pirates = [], shots = [], bolts = [], cans = [], sparks = [], rings = [];
   let spawnT = 2, heatT = 0, nearRocks = [], dockable = null, towT = -1, hudCache = {}, calmUntil = 0, nanoT = 0;
+  const DRONE_WAIT = 4, DRONE_STEP = 3;
+  // small numbers that rise and fade over the flight view (repairs, for now)
+  let floats = [];
+  const floatText = (x, y, text, color) => floats.push({ x, y, text, color, life: 0 });
   const CALM_S = 120;   // after a mission is done, pirates show up far less often for this long
   const THROTTLE = [0, 0.25, 0.5, 0.75, 1, 1], THROTTLE_NAME = ['Stop', '¼', '½', '¾', 'Full', 'Cruise'];
   let throttleStep = 0, cruiseBlocked = false;
@@ -1703,9 +1707,9 @@ h1 {
     if (!st.body) ang = Math.atan2(sy, sx) + Math.PI / 2;
     const s = ship();
     F = { x: sx + Math.cos(ang) * 170, y: sy + Math.sin(ang) * 170, vx: Math.cos(ang) * 90, vy: Math.sin(ang) * 90, a: ang,
-          barrier: 0, shieldCd: 0, auto: false, fireT: 0, cruise: 1, inv: 1.5, thrusting: 0, dead: false };
+          barrier: 0, shieldCd: 0, auto: false, fireT: 0, cruise: 1, inv: 1.5, thrusting: 0, dead: false, hitAgo: 99, mending: 0 };
     cam.x = F.x; cam.y = F.y;
-    pirates = []; shots = []; bolts = []; cans = []; sparks = []; rings = [];
+    pirates = []; shots = []; bolts = []; cans = []; sparks = []; rings = []; floats = [];
     spawnT = 3; towT = -1; hudCache = {}; nanoT = 0; scanOn = null; scanT = 0;
     mode = 'flying'; paused = false;
     $('station').hidden = true; $('hud').hidden = false; $('flightCtrls').hidden = false;
@@ -1739,7 +1743,7 @@ h1 {
   function hit(n) {
     if (!F || F.dead || F.inv > 0) return;
     if (F.barrier > 0) { F.inv = 0.15; ripples.push({ x: F.x, y: F.y, life: 0 }); sfx.shield(); buzz(12); return; }
-    F.inv = 0.3;
+    F.inv = 0.3; F.hitAgo = 0;
     save.hull = Math.max(0, save.hull - n);
     sfx.hurt(); buzz(40);
     if (save.hull <= 0) {
@@ -1981,7 +1985,14 @@ h1 {
       F.thrusting = target > 5 ? clamp(0.25 + 0.75 * target / (s.speed * 1.2), 0, 1) : (dv > 5 ? 0.15 : 0);
       dockable = near.d < DOCK_R ? near.st : nearGate(F.x, F.y, DOCK_R);
     } else dockable = null;
-    if (s.mod === 'nanites' && !F.dead && save.hull < s.hull) { nanoT += dt; if (nanoT >= 12) { nanoT = 0; save.hull++; } } else nanoT = 0;
+    // repair drones: after DRONE_WAIT seconds without a hit, weld 5% of the hull (at least 1) every DRONE_STEP seconds
+    F.hitAgo += dt;
+    const mending = s.mod === 'nanites' && !F.dead && save.hull < s.hull && F.hitAgo >= DRONE_WAIT;
+    F.mending = clamp(F.mending + (mending ? dt : -dt) * 1.5, 0, 1);
+    if (mending) {
+      nanoT += dt;
+      if (nanoT >= DRONE_STEP) { nanoT = 0; const add = Math.min(s.hull - save.hull, Math.max(1, Math.round(s.hull * 0.05))); save.hull += add; floatText(F.x, F.y - s.size * 1.6, '+' + add, C.mend); }
+    } else nanoT = 0;
     F.x += F.vx * dt; F.y += F.vy * dt;
     save.stats.dist += Math.hypot(F.vx, F.vy) * dt;
 
@@ -2826,6 +2837,42 @@ h1 {
     g.beginPath(); g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r); g.lineTo(x + w, y + h - r);
     g.quadraticCurveTo(x + w, y + h, x + w - r, y + h); g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r); g.lineTo(x, y + r);
     g.quadraticCurveTo(x, y, x + r, y); g.closePath();
+  }
+  // two repair drones fly out of the hull, hover over it and weld: a small body, a running light and a spark
+  function drawDrones(sd, pt, Z) {
+    const k = F.mending, L = sd.size * 1.2;
+    for (let i = 0; i < 2; i++) {
+      const ph = pt * (0.9 + i * 0.25) + i * Math.PI;
+      // the weld point wanders along the hull; the drone sits just off it
+      const u = Math.sin(ph * 0.7) * 0.75, w = (i ? -1 : 1) * (0.28 + 0.12 * Math.sin(ph * 1.3));
+      const hx = u * L, hy = w * L * 0.55, out = (0.35 + 0.25 * k) * L;
+      const ca = Math.cos(F.a), sa = Math.sin(F.a);
+      const wx = F.x + hx * ca - hy * sa, wy = F.y + hx * sa + hy * ca;
+      const nx = -sa * Math.sign(w), ny = ca * Math.sign(w);
+      const dx = wx + nx * out * k, dy = wy + ny * out * k, r = Math.max(2, sd.size * 0.09);
+      ctx.globalAlpha = k;
+      ctx.fillStyle = '#5a6068'; ctx.beginPath(); ctx.ellipse(dx, dy, r * 1.3, r * 0.8, F.a, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#9aa0a8'; ctx.beginPath(); ctx.ellipse(dx - ca * r * 0.2, dy - sa * r * 0.2, r * 0.7, r * 0.45, F.a, 0, TAU); ctx.fill();
+      ctx.fillStyle = Math.floor(pt * 3 + i) % 2 ? C.mend : '#2a3a30'; circle(ctx, dx + ca * r, dy + sa * r, Math.max(0.8, r * 0.25));
+      if (k > 0.8 && Math.sin(pt * 23 + i * 2) > -0.3) {
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = rgba('#bfe8ff', 0.7); ctx.lineWidth = 1 / Z; ctx.beginPath(); ctx.moveTo(dx, dy); ctx.lineTo(wx, wy); ctx.stroke();
+        glow(ctx, wx, wy, r * 2.4, '#cfeaff', 0.55);
+        if (Math.random() < 0.3) sparks.push({ x: wx, y: wy, vx: rand(-70, 70), vy: rand(-70, 70), life: 0, max: rand(0.15, 0.35), r: 1.2, color: '#ffd8a0' });
+        ctx.globalCompositeOperation = 'source-over';
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+  function drawFloats(dt, Z) {
+    if (!floats.length) return;
+    ctx.font = `700 ${13 / Z}px Oxanium, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const f of floats) {
+      f.life += dt; f.y -= 24 * dt / Z;
+      ctx.globalAlpha = clamp(1.6 - f.life, 0, 1); ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y);
+    }
+    ctx.globalAlpha = 1;
+    floats = floats.filter(f => f.life < 1.6);
   }
   function drawShip(g, x, y, a, shape, size, base, opts) {
     const o = opts || {}, s = size, thrust = o.thrust || 0, pt = o.pt || 0, bank = o.bank || 0;
@@ -3956,8 +4003,8 @@ h1 {
 
     // camera: follows the ship in flight, frames the station above the docked sheet
     if (F) {
-      const zBase = Math.min(W, H) / 450, zT = zBase * (1 - 0.28 * (F.cruise - 1) / 3) * (F.jump && F.jump.phase === 'jump' ? 0.7 : 1);
-      const pk = pinch ? Math.min(1, pinch.k) : 1;
+      const zBase = Math.min(W, H) / 450 * sizeZoom(), zT = zBase * zoomUser * (1 - 0.28 * (F.cruise - 1) / 3) * (F.jump && F.jump.phase === 'jump' ? 0.7 : 1);
+      const pk = pinch ? Math.min(1, pinch.v) : 1;
       cam.z += (zT * pk - cam.z) * Math.min(1, dt * (pinch ? 14 : 3));
       const lead = F.jump ? 0.02 : 0.35, lx = F.x + F.vx * lead, ly = F.y + F.vy * lead, follow = F.jump ? 1 : Math.min(1, dt * 4);
       cam.x += (lx - cam.x) * follow; cam.y += (ly - cam.y) * follow;
@@ -4137,6 +4184,7 @@ h1 {
     if (F && !F.dead) {
       const sd = ship(), blink = F.inv > 0 && F.inv < 0.3 && Math.floor(pt * 30) % 2;
       if (!blink) drawShip(ctx, F.x, F.y, F.a, sd.shape, sd.size * 1.2, look.base, { ...look, thrust: F.thrusting, pt, lights: true, bank: bankOf(F, sd.turn, dt), model: sd });
+      if (F.mending > 0) drawDrones(sd, pt, Z);
       if (F.barrier > 0) {
         const fade = F.barrier < 0.7 && !reduceMotion ? (Math.floor(pt * 16) % 2 ? 0.35 : 1) : 1, R = sd.size * 2.4;
         ctx.globalCompositeOperation = 'lighter'; glow(ctx, F.x, F.y, R * 1.3, C.ice, 0.1 * fade);
@@ -4198,6 +4246,7 @@ h1 {
       if (F) { ctx.strokeStyle = rgba(C.ice, 0.4 * (1 - k)); ctx.lineWidth = 2 / Z; ctx.beginPath(); ctx.arc(F.x, F.y, ship().size * (1.6 + k * 1.4), 0, TAU); ctx.stroke(); }
     }
     for (let i = ripples.length - 1; i >= 0; i--) if (ripples[i].life > 0.4) ripples.splice(i, 1);
+    ctx.globalCompositeOperation = 'source-over'; drawFloats(dt, Z);
     ctx.globalCompositeOperation = 'source-over';
 
     // station labels
@@ -5416,10 +5465,16 @@ h1 {
   const keys = {};
   const stick = { id: null, bx: 0, by: 0, x: 0, y: 0 };
   let fireHeld = false;
-  // fingers down on the flight view; with two, pinch.k is how far they have closed (1 = not at all)
+  // fingers down on the flight view; with two, pinch.v is the zoom they ask for (below 1 heads for the map)
   const flightPtr = new Map();
   let pinch = null, wheelOut = 0;
   const PINCH_OPEN = 0.62;
+  // Bigger ships fly with the camera further out (sizeZoom), so a 56-unit battleship fills about as much of the
+  // screen as a small one does at twice its length. zoomUser is the player's own zoom on top, from 1 (the default)
+  // in to zoomInMax(); pinching in below 1 shrinks the view toward the map instead.
+  let zoomUser = 1;
+  const sizeZoom = () => clamp(Math.pow(18 / ship().size, 0.55), 0.4, 1.1);
+  const zoomInMax = () => clamp(1.3 / sizeZoom(), 1.5, 2.6);
   cvs.addEventListener('pointerdown', e => {
     if (mode !== 'flying' || paused) return;
     e.preventDefault(); unlockAudio();
@@ -5427,7 +5482,7 @@ h1 {
     try { cvs.setPointerCapture(e.pointerId); } catch {}
     if (flightPtr.size === 2) {
       const [a, b] = [...flightPtr.values()];
-      pinch = { d0: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, k: 1 };
+      pinch = { d0: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z0: zoomUser, v: 1 };
       stick.id = null; stick.x = stick.y = 0;
       return;
     }
@@ -5438,8 +5493,9 @@ h1 {
     if (flightPtr.has(e.pointerId)) flightPtr.set(e.pointerId, [e.clientX, e.clientY]);
     if (pinch && flightPtr.size >= 2) {
       const [a, b] = [...flightPtr.values()];
-      pinch.k = clamp(Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d0, 0.3, 1.15);
-      if (pinch.k < PINCH_OPEN && mode === 'flying' && !paused) { pinch = null; flightPtr.clear(); openMap(); }
+      const v = pinch.z0 * clamp(Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d0, 0.2, 4);
+      zoomUser = clamp(v, 1, zoomInMax()); pinch.v = Math.max(0.3, Math.min(1, v));
+      if (v < PINCH_OPEN && mode === 'flying' && !paused) { pinch = null; flightPtr.clear(); openMap(); }
       return;
     }
     if (e.pointerId !== stick.id) return;
@@ -5457,6 +5513,7 @@ h1 {
   cvs.addEventListener('wheel', e => {
     if (mode !== 'flying' || paused) return;
     e.preventDefault();
+    if (e.deltaY < 0 || zoomUser > 1) { zoomUser = clamp(zoomUser * Math.exp(-e.deltaY * 0.0015), 1, zoomInMax()); wheelOut = 0; return; }
     wheelOut = Math.max(0, wheelOut + e.deltaY);
     if (wheelOut > 160) { wheelOut = 0; openMap(); }
   }, { passive: false });
