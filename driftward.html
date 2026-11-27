@@ -382,6 +382,11 @@ h1 {
 .card h2.bad { color: var(--coral); }
 .card p { margin: 0; }
 .stack { display: grid; gap: 10px; }
+.code-card { text-align: left; }
+.code-card textarea { width: 100%; min-height: 8.5rem; resize: vertical; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px;
+  background: rgba(5, 7, 12, .8); color: var(--text); font: 500 .78rem/1.35 ui-monospace, Menlo, Consolas, monospace; word-break: break-all; }
+.code-msg { font-size: .88rem; color: var(--mend); }
+.code-msg.bad { color: var(--coral); }
 .map-screen { position: absolute; inset: 0; z-index: 5; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; background: var(--space); }
 .map-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-block: 12px 4px; }
 .map-top > div:first-child { min-width: 0; }
@@ -414,6 +419,11 @@ h1 {
   .g-btns { grid-template-columns: repeat(2, 1fr); }
   .seg-bar { width: 6.5rem; }
   .sbar { grid-template-columns: 3.8rem minmax(0, 1fr) 2.6rem 2.6rem; }
+  /* Map, Log, full screen and Launch in one row on a phone */
+  .launch-bar { gap: 8px; }
+  .launch-bar .ghost { padding: 0 12px; gap: 6px; font-size: .8rem; }
+  #fullBtn { padding: 0 12px; }
+  .launch-bar .primary { min-width: 0; letter-spacing: .1em; }
   /* three round buttons beside the vitals on a phone */
   .hud-row { gap: 8px; }
   .hud-btns { gap: 6px; flex-shrink: 0; }
@@ -584,6 +594,21 @@ h1 {
     </div></div>
     <div class="log-body gutter" id="logBody" role="tabpanel"></div>
   </section>
+
+  <!-- save code: export your progress as text, or load progress from a code -->
+  <div class="overlay gutter" id="codeBox" hidden>
+    <div class="card glass code-card">
+      <p class="eyebrow">Save code</p>
+      <h2 id="codeTitle">Export save</h2>
+      <p class="muted" id="codeHelp"></p>
+      <textarea id="codeText" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Save code"></textarea>
+      <p class="code-msg" id="codeMsg" hidden></p>
+      <div class="stack">
+        <button class="primary" id="codeGo" type="button">Copy</button>
+        <button class="ghost" id="codeClose" type="button">Close</button>
+      </div>
+    </div>
+  </div>
 
   <!-- pause menu -->
   <div class="overlay gutter" id="menu" hidden>
@@ -5532,8 +5557,74 @@ h1 {
     const rb = el('button', 'link danger', resetArmed ? 'Tap again to erase everything' : 'Reset progress'); rb.type = 'button'; rb.id = 'resetBtn';
     rb.addEventListener('click', resetClick);
     btns.append(sb, rb); foot.appendChild(btns); panel.appendChild(foot);
+    const codes = el('div', 'foot');
+    const ex = el('button', 'link', 'Export save'); ex.type = 'button'; ex.id = 'exportBtn'; ex.disabled = !ready; ex.addEventListener('click', () => openCode('export'));
+    const im = el('button', 'link', 'Import save'); im.type = 'button'; im.id = 'importBtn'; im.disabled = !ready; im.addEventListener('click', () => openCode('import'));
+    codes.append(el('span', 'muted', 'Move progress to another device'), (() => { const s = el('span'); s.style.display = 'flex'; s.style.gap = '14px'; s.append(ex, im); return s; })());
+    panel.appendChild(codes);
     setSaveStatus();
   }
+  // Save codes: "DW1." and the save as gzipped JSON in base64, or "DW0." and plain JSON in base64 where the
+  // browser cannot compress. Loading one replaces this device's progress (and the Claude account's, in the artifact).
+  const b64 = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); };
+  const unb64 = str => Uint8Array.from(atob(str), c => c.charCodeAt(0));
+  async function pipeBytes(bytes, stream) { return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer()); }
+  async function saveToCode() {
+    const raw = new TextEncoder().encode(JSON.stringify(save));
+    if (typeof CompressionStream === 'function') { try { return 'DW1.' + b64(await pipeBytes(raw, new CompressionStream('gzip'))); } catch {} }
+    return 'DW0.' + b64(raw);
+  }
+  async function codeToSave(code) {
+    const m = /^DW([01])\.([A-Za-z0-9+/=\s]+)$/.exec(code.trim());
+    if (!m) throw new Error('That is not a Driftward save code.');
+    let bytes = unb64(m[2].replace(/\s+/g, ''));
+    if (m[1] === '1') {
+      if (typeof DecompressionStream !== 'function') throw new Error('This browser cannot read compressed codes. Update it and try again.');
+      bytes = await pipeBytes(bytes, new DecompressionStream('gzip'));
+    }
+    const obj = JSON.parse(new TextDecoder().decode(bytes));
+    if (!obj || obj.v !== 2) throw new Error('That code holds no Driftward save.');
+    return normalize(obj);
+  }
+  let codeMode = 'export', codeArmed = null, codePending = null;
+  function codeMsg(text, bad) { const m = $('codeMsg'); m.hidden = !text; m.textContent = text || ''; m.className = 'code-msg' + (bad ? ' bad' : ''); }
+  async function openCode(kind) {
+    codeMode = kind; codeArmed = null; codePending = null; codeMsg('');
+    const t = $('codeText');
+    $('codeTitle').textContent = kind === 'export' ? 'Export save' : 'Import save';
+    $('codeHelp').textContent = kind === 'export'
+      ? 'Copy this code and paste it into Import save on another device, or into the installed app, to carry your progress there.'
+      : 'Paste a save code from Export save. Loading it replaces all the progress on this device.';
+    $('codeGo').textContent = kind === 'export' ? 'Copy code' : 'Load this save';
+    t.readOnly = kind === 'export'; t.value = kind === 'export' ? 'Making the code…' : '';
+    $('codeBox').hidden = false;
+    if (kind === 'export') { t.value = await saveToCode(); t.focus({ preventScroll: true }); t.select(); }
+    else t.focus({ preventScroll: true });
+  }
+  async function codeGo() {
+    const t = $('codeText');
+    if (codeMode === 'export') {
+      t.focus({ preventScroll: true }); t.select();
+      let ok = false;
+      try { await navigator.clipboard.writeText(t.value); ok = true; } catch { try { ok = document.execCommand('copy'); } catch {} }
+      codeMsg(ok ? 'Copied. Paste it into Import save on the other device.' : 'Select the code above and copy it.', !ok);
+      return;
+    }
+    if (!codeArmed) {
+      try { codePending = await codeToSave(t.value); }
+      catch (e) { codeMsg(e.message && /Driftward|browser/.test(e.message) ? e.message : 'That code is damaged. Copy it again in full.', true); return; }
+      const p = codePending;
+      codeArmed = true; $('codeGo').textContent = 'Tap again to replace your progress';
+      codeMsg(`This save has ${fmt(Math.floor(p.credits))} credits, a ${SH[p.ship].name}${p.fleet.length ? ` and ${p.fleet.length} more ship${p.fleet.length > 1 ? 's' : ''}` : ''}, docked at ${ST[p.at].name}.`);
+      return;
+    }
+    save = codePending; persist();
+    codeMsg('Loaded. Restarting…');
+    setTimeout(() => location.reload(), 600);
+  }
+  $('codeGo').addEventListener('click', codeGo);
+  $('codeClose').addEventListener('click', () => { $('codeBox').hidden = true; });
+  $('codeText').addEventListener('input', () => { if (codeMode === 'import' && codeArmed) { codeArmed = null; codePending = null; $('codeGo').textContent = 'Load this save'; codeMsg(''); } });
   let resetArmed = null;
   function resetClick() {
     if (!resetArmed) {

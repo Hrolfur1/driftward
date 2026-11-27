@@ -3,7 +3,19 @@
 An open-space trading, mining, exploration and combat game for phones (iOS and Android) and desktop browsers. You fly a ship across ten star systems joined by jump gates, and find six more beyond hidden rifts. You trade between stations, mine rare ores, scan signals, take contracts for four guilds, climb their ranks, buy bigger ships, and refit and paint them. Progress is saved to the player's Claude account.
 
 - **Play it:** https://claude.ai/artifact/Qtub37NR7gg9mzJk5HvoAH (private until shared from the artifact's Share menu)
+- **Install it as an app:** https://hrolfur1.github.io/driftward/ (public; see below)
 - **Source:** `driftward.html`, a single self-contained page with no build step. Fonts come from Google Fonts; everything else is inline.
+
+## Install it on a phone
+
+The installable version is built into `docs/` and served by GitHub Pages. It runs full screen from its own home-screen icon and works offline once it has loaded.
+
+- **iPhone:** open https://hrolfur1.github.io/driftward/ in Safari, tap Share, then Add to Home Screen.
+- **Android:** open it in Chrome, open the menu, then tap Install app (or Add to Home screen).
+
+The app saves to the phone only, not to a Claude account. To move progress between the Claude version and the app, use Export save and Import save at the bottom of any station's Services tab.
+
+To update the app after changing `driftward.html`, run `node tools/build-app.js`, then commit and push. `node tools/make-icons.js` redraws the icons. Locally, `node tools/serve.js` serves the build at http://127.0.0.1:5175/app/.
 
 ## Run it locally
 
@@ -124,7 +136,8 @@ Then open http://127.0.0.1:5175. Locally the game saves to the browser's localSt
 
 ## Saving
 
-The artifact declares the `db` and `user` capabilities. Each player's save is one document at `data/users/<user id>/voyage`, private to that player. A copy is also kept in localStorage under `driftward-voyage-v2`. On load the game compares the two by `updatedAt` and keeps the newer one, and actions stay locked until that comparison finishes. `normalize()` sanitizes every save it loads, so new fields need a default there.
+The artifact declares the `db` and `user` capabilities. Each player's save is one document at `data/users/<user id>/voyage`, private to that player. A copy is also kept in localStorage under `driftward-voyage-v2`. On load the game compares the two by `updatedAt` and keeps the newer one, and actions stay locked until that comparison finishes. Outside the artifact (the installed app) there is no account, so localStorage is the only copy.
+- Save codes (Export save and Import save on the Services tab) are `DW1.` and the gzipped save JSON in base64, or `DW0.` and plain JSON where the browser cannot compress. Importing runs the save through `normalize()` and replaces this device's progress. `normalize()` sanitizes every save it loads, so new fields need a default there.
 
 - `save.at` is the last station docked at. Its system is the system you load into.
 - Bounty missions carry a `sys`; older saves default to their giver's system.
