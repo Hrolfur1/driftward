@@ -631,39 +631,52 @@ h1 {
   // deep: an uncharted system beyond a rift from `from`. Only a survey drive of that grade crosses it until it is charted.
   // rift: the rift's angle in `from` and in the deep system.
   const SYSTEMS = [
-    { id: 'tamsin', name: 'Tamsin', star: 'star', starR: 2400, edge: 82000, belt: [40000, 44000], beltA: 2.6, danger: [24000, 40000, 0], toll: 150, pay: 1,
+    { id: 'tamsin', name: 'Tamsin', sec: 'high', star: 'star', starR: 2400, edge: 82000, belt: [40000, 44000], beltA: 2.6, danger: [24000, 40000, 0], toll: 150, pay: 1,
       glow: ['#ff8a40', '#ffbe6a', '#fff0c8'], rim: [255, 214, 150], corona: [255, 196, 140], at: [0.24, 0.46], ores: [0.08, 0.02, 0],
       about: 'A yellow star and the busiest trade lanes in the cluster. Safe near the sun; pirates beyond the belt.' },
-    { id: 'calyx', name: 'Calyx', star: 'calyx_star', starR: 1500, edge: 56000, belt: [25000, 29000], beltA: 0.7, danger: [13000, 30000, 0], toll: 250, pay: 1.3,
+    { id: 'calyx', name: 'Calyx', sec: 'med', star: 'calyx_star', starR: 1500, edge: 56000, belt: [25000, 29000], beltA: 0.7, danger: [13000, 30000, 0], toll: 250, pay: 1.3,
       glow: ['#ff4a2a', '#ff7a4a', '#ffc6a8'], rim: [255, 150, 110], corona: [255, 140, 110], at: [0.6, 0.2], ores: [0.16, 0.05, 0],
       about: 'A red dwarf ringed by mines and smelters. Ore, alloys and fuel are cheap; food and comfort are not.' },
-    { id: 'vesper', name: 'Vesper', star: 'vesper_star', starR: 3000, edge: 72000, belt: [36000, 39000], beltA: 4.0, danger: [32000, 32000, 0], toll: 300, pay: 1.45,
+    { id: 'vesper', name: 'Vesper', sec: 'med', star: 'vesper_star', starR: 3000, edge: 72000, belt: [36000, 39000], beltA: 4.0, danger: [32000, 32000, 0], toll: 300, pay: 1.45,
       glow: ['#4a7aff', '#8ab4ff', '#e6f0ff'], rim: [170, 205, 255], corona: [175, 210, 255], at: [0.48, 0.78], ores: [0.08, 0.03, 0],
       about: 'A hot blue star with rich, well-policed inner worlds and the finest shipwrights. Pirates past the belt.' },
-    { id: 'hollow', name: 'Hollow', star: 'hollow_star', starR: 1300, edge: 52000, belt: [22000, 26000], beltA: 5.4, danger: [4000, 24000, 0.3], toll: 500, pay: 2,
+    { id: 'hollow', name: 'Hollow', sec: 'none', star: 'hollow_star', starR: 1300, edge: 52000, belt: [22000, 26000], beltA: 5.4, danger: [4000, 24000, 0.3], toll: 500, pay: 2,
       glow: ['#a04aff', '#c88aff', '#f2e6ff'], rim: [215, 170, 255], corona: [220, 170, 255], at: [0.78, 0.52], ores: [0.1, 0.05, 0],
       about: 'A dim violet dwarf at the edge of charted space. Lawless: pirates everywhere, top prices, black-market ships.' },
     // deep systems
-    { id: 'halcyon', name: 'Halcyon', deep: 1, from: 'tamsin', rift: [2.6, 0.4], star: 'halcyon_star', starR: 1800, edge: 50000, belt: [24000, 27500], beltA: 1.9, danger: [14000, 26000, 0.1], toll: 0, pay: 1.6,
+    { id: 'halcyon', name: 'Halcyon', sec: 'low', deep: 1, from: 'tamsin', rift: [2.6, 0.4], star: 'halcyon_star', starR: 1800, edge: 50000, belt: [24000, 27500], beltA: 1.9, danger: [14000, 26000, 0.1], toll: 0, pay: 1.6,
       glow: ['#3ad08a', '#8af0c0', '#eafff4'], rim: [170, 255, 210], corona: [160, 250, 200], at: [0.08, 0.2], ores: [0.16, 0.08, 0],
       about: 'A green star past Tamsin’s edge. Quiet worlds and a belt thick with platinum.' },
-    { id: 'ashfall', name: 'Ashfall', deep: 1, from: 'calyx', rift: [1.8, 4.9], star: 'ashfall_star', starR: 1400, edge: 48000, belt: [21000, 25000], beltA: 3.2, danger: [10000, 24000, 0.15], toll: 0, pay: 1.7,
+    { id: 'ashfall', name: 'Ashfall', sec: 'low', deep: 1, from: 'calyx', rift: [1.8, 4.9], star: 'ashfall_star', starR: 1400, edge: 48000, belt: [21000, 25000], beltA: 3.2, danger: [10000, 24000, 0.15], toll: 0, pay: 1.7,
       glow: ['#ff6a1a', '#ffa050', '#fff0d0'], rim: [255, 180, 120], corona: [255, 160, 100], at: [0.36, 0.06], ores: [0.2, 0.13, 0],
       about: 'A smouldering orange star beyond Calyx, wrapped in a belt rich in star crystals.' },
-    { id: 'thalassa', name: 'Thalassa', deep: 2, from: 'vesper', rift: [3.0, 0.2], star: 'thalassa_star', starR: 2600, edge: 60000, belt: [30000, 34000], beltA: 5.0, danger: [8000, 30000, 0.2], toll: 0, pay: 2.1,
+    { id: 'thalassa', name: 'Thalassa', sec: 'low', deep: 2, from: 'vesper', rift: [3.0, 0.2], star: 'thalassa_star', starR: 2600, edge: 60000, belt: [30000, 34000], beltA: 5.0, danger: [8000, 30000, 0.2], toll: 0, pay: 2.1,
       glow: ['#1a5aff', '#5a9aff', '#d8e8ff'], rim: [150, 190, 255], corona: [140, 180, 255], at: [0.2, 0.93], ores: [0.15, 0.1, 0.04],
       about: 'A deep blue giant past Vesper. Ocean worlds, and void matter drifting in the belt.' },
-    { id: 'gloam', name: 'Gloam', deep: 2, from: 'hollow', rift: [4.0, 2.2], star: 'gloam_star', starR: 1100, edge: 46000, belt: [19000, 23000], beltA: 0.8, danger: [2000, 18000, 0.35], toll: 0, pay: 2.3,
+    { id: 'gloam', name: 'Gloam', sec: 'none', deep: 2, from: 'hollow', rift: [4.0, 2.2], star: 'gloam_star', starR: 1100, edge: 46000, belt: [19000, 23000], beltA: 0.8, danger: [2000, 18000, 0.35], toll: 0, pay: 2.3,
       glow: ['#c81a2a', '#ff5060', '#ffd8d8'], rim: [255, 140, 150], corona: [255, 120, 130], at: [0.94, 0.3], ores: [0.15, 0.1, 0.06],
       about: 'A guttering red ember beyond Hollow, where the pirate fleets nest.' },
-    { id: 'nadir', name: 'Nadir', deep: 3, from: 'thalassa', rift: [2.0, 5.6], star: 'nadir_star', starR: 2000, edge: 58000, belt: [28000, 32000], beltA: 2.4, danger: [4000, 22000, 0.35], toll: 0, pay: 2.8,
+    { id: 'nadir', name: 'Nadir', sec: 'none', deep: 3, from: 'thalassa', rift: [2.0, 5.6], star: 'nadir_star', starR: 2000, edge: 58000, belt: [28000, 32000], beltA: 2.4, danger: [4000, 22000, 0.35], toll: 0, pay: 2.8,
       glow: ['#5a2aff', '#9a7aff', '#f0e8ff'], rim: [190, 170, 255], corona: [180, 160, 255], at: [0.06, 0.66], ores: [0.15, 0.12, 0.08],
       about: 'The deepest star anyone has charted. Rich beyond reckoning, and hunted by the worst pirates alive.' },
-    { id: 'verge', name: 'Verge', deep: 3, from: 'gloam', rift: [5.6, 3.0], star: 'verge_star', starR: 900, edge: 52000, belt: [22000, 27000], beltA: 4.4, danger: [3000, 20000, 0.4], toll: 0, pay: 3,
+    { id: 'verge', name: 'Verge', sec: 'none', deep: 3, from: 'gloam', rift: [5.6, 3.0], star: 'verge_star', starR: 900, edge: 52000, belt: [22000, 27000], beltA: 4.4, danger: [3000, 20000, 0.4], toll: 0, pay: 3,
       glow: ['#a8c0ff', '#e8f0ff', '#ffffff'], rim: [230, 240, 255], corona: [230, 240, 255], at: [0.84, 0.06], ores: [0.15, 0.12, 0.1],
       about: 'A white dwarf at the very edge of the map. Its belt glitters with void matter.' }
   ];
   const SY = Object.fromEntries(SYSTEMS.map(s => [s.id, s]));
+  // Security: how well each system is policed (sec). The busiest systems are high security.
+  // spawn: pirates turn up near you at random · packs: roaming pirate packs at a time · floor: least pirate strength
+  // rate: how often random pirates turn up · group: [fewest, most] in a group · heavy: the share of gunships, frigates, carriers
+  const SEC = {
+    high: { name: 'High security', short: 'High sec', color: '#7fc8a0', spawn: false, packs: 0, floor: 0, rate: 0, group: [1, 1], heavy: [0, 0, 0],
+            about: 'Militia patrols keep the lanes clear. The only pirates here are contract targets.' },
+    med: { name: 'Medium security', short: 'Medium sec', color: '#e3c067', spawn: false, packs: 3, floor: 0.3, rate: 0, group: [2, 3], heavy: [0.15, 0, 0],
+           about: 'Pirate packs roam the system and show on your radar. Keep clear of them, or go hunting.' },
+    low: { name: 'Low security', short: 'Low sec', color: '#f0a060', spawn: true, packs: 0, floor: 0.35, rate: 1, group: [1, 2], heavy: [0.18, 0, 0],
+           about: 'Pirates turn up anywhere away from stations and gates.' },
+    none: { name: 'Unsafe', short: 'Unsafe', color: '#ff6a5e', spawn: true, packs: 2, floor: 0.65, rate: 1.7, group: [2, 3], heavy: [0.35, 0.15, 0.05],
+            about: 'Lawless space. Pirates hunt in groups and fly gunships, frigates and carriers.' }
+  };
   const ALL_BODIES = [
     { id: 'ember', sys: 'tamsin', name: 'Ember', orbit: 13000, r: 600, color: '#ff9a6b', speed: 0.0012, phase: 0.4 },
     { id: 'verdance', sys: 'tamsin', name: 'Verdance', orbit: 21000, r: 1000, color: '#7fd6a0', speed: 0.0008, phase: 2.1 },
@@ -937,7 +950,26 @@ h1 {
   const GUILD_XP = [0, 80, 250, 600, 1200, 2200, 3800, 6200, 9800, 15000, 22000];
   const GUILD_TITLE = ['Unranked', 'Initiate', 'Apprentice', 'Journeyman', 'Adept', 'Veteran', 'Expert', 'Master', 'Grandmaster', 'Paragon', 'Legend'];
   const PIRATE_SHAPE = [[1.25, 0], [0.3, 0.22], [-0.1, 0.6], [-0.4, 0.3], [-0.95, 0.45], [-0.7, 0], [-0.95, -0.45], [-0.4, -0.3], [-0.1, -0.6], [0.3, -0.22]];
+  // pirate kinds: size and hit radius in world units; hp, spd and bounty multiply a raider's; tur: turrets that fire
+  // in any direction; bays: fighters a carrier keeps out at once; loot: [fewest, most] canisters dropped
+  const PIRATE_KIND = {
+    raider: { name: 'Pirate', size: 15, r: 13, hp: 1, spd: 1, turn: 3, bounty: 1, xp: 3, guns: 1, tur: 0, loot: [0, 1], col: '#6a2a32', flame: '#ffb08a' },
+    gunship: { name: 'Pirate gunship', size: 26, r: 21, hp: 3.2, spd: 0.85, turn: 2.2, bounty: 3, xp: 6, guns: 2, tur: 0, loot: [1, 2], col: '#5e2a2a', flame: '#ffb08a' },
+    frigate: { name: 'Pirate frigate', size: 46, r: 34, hp: 9, spd: 0.62, turn: 1.2, bounty: 8, xp: 12, guns: 2, tur: 2, loot: [2, 3], col: '#4e3030', flame: '#ff9a6a' },
+    carrier: { name: 'Pirate carrier', size: 66, r: 48, hp: 16, spd: 0.48, turn: 0.8, bounty: 15, xp: 25, guns: 0, tur: 3, bays: 4, loot: [3, 5], col: '#3e2c32', flame: '#ff9a6a' },
+    fighter: { name: 'Pirate fighter', size: 9, r: 8, hp: 0.3, spd: 1.45, turn: 4.5, bounty: 0.2, xp: 1, guns: 1, tur: 0, loot: [0, 0], col: '#6a2a32', flame: '#ffb08a' }
+  };
   const PIRATE_MODELS = {
+    gunship: { shape: [[1.3, 0], [0.7, 0.28], [0.1, 0.42], [-0.6, 0.5], [-1, 0.32], [-0.9, 0], [-1, -0.32], [-0.6, -0.5], [0.1, -0.42], [0.7, -0.28]],
+               parts: { guns: [[0.3, 0.36, 0.7]], armor: [[0.1, 0.22, 0.6, 0.12]], engines: [[-1.0, 0.18, 0.13]], bridge: [0.6, 0, 0.3, 0.16], fins: [[-0.5, 0.45], [-1.05, 0.8], [-0.85, 0.4]] } },
+    frigate: { shape: [[1.25, 0], [1.05, 0.16], [0.4, 0.24], [-0.2, 0.3], [-0.95, 0.3], [-1.1, 0.16], [-1.1, -0.16], [-0.95, -0.3], [-0.2, -0.3], [0.4, -0.24], [1.05, -0.16]],
+               parts: { armor: [[0.3, 0.24, 0.5, 0.1], [-0.5, 0.27, 0.6, 0.1]], turrets: [[0.55, 0, 0.1], [-0.35, 0, 0.1]], guns: [[1.0, 0.08, 0.2]],
+                        engines: [[-1.1, 0.1, 0.09], [-1.1, 0.24, 0.07]], bridge: [-0.7, 0, 0.2, 0.18], radiators: [[-0.6, 0.45, 0.25, 0.12]] } },
+    carrier: { shape: [[1.15, 0], [1.05, 0.3], [0.2, 0.42], [-0.9, 0.42], [-1.1, 0.25], [-1.1, -0.25], [-0.9, -0.42], [0.2, -0.42], [1.05, -0.3]],
+               parts: { armor: [[0.3, 0.34, 0.9, 0.1]], turrets: [[0.7, 0.2, 0.08], [-0.2, 0.3, 0.08], [-0.65, 0, 0.09]], engines: [[-1.1, 0.12, 0.09], [-1.1, 0.3, 0.08]],
+                        radiators: [[-0.5, 0.55, 0.3, 0.1]], bridge: [-0.2, 0, 0.3, 0.16] } },
+    fighter: { shape: [[1.2, 0], [0.2, 0.25], [-0.6, 0.6], [-0.9, 0.5], [-0.6, 0], [-0.9, -0.5], [-0.6, -0.6], [0.2, -0.25]],
+               parts: { engines: [[-0.7, 0, 0.15]], bridge: [0.4, 0, 0.3, 0.14] } },
     raider: { parts: { guns: [[0.15, 0.4, 0.55]], engines: [[-0.75, 0.18, 0.12]], bridge: [0.6, 0, 0.32, 0.13], fins: [[-0.35, 0.3], [-0.8, 0.75], [-0.6, 0.3]] } },
     ace: { shape: [[1.35, 0], [0.45, 0.3], [-0.2, 0.36], [-0.9, 0.26], [-1.02, 0], [-0.9, -0.26], [-0.2, -0.36], [0.45, -0.3]],
            parts: { wings: [[0.25, 0.32], [-0.3, 1.12], [-0.58, 0.95], [-0.62, 0.3]], fins: [[-0.55, 0.26], [-1.05, 0.66], [-1.0, 0.3]],
@@ -1343,7 +1375,7 @@ h1 {
     crys: 'Star crystals grow in pink-glowing core asteroids, which need a grade 2 mining rig.', voidm: 'Void matter lies in the violet asteroids of the deeper uncharted systems. Only a grade 3 rig cuts it.' };
   function missionText(m) {
     if (m.kind === 'bounty') return `${m.ace} runs a raiding wing from the marked position${inSys(m.sys)}. Fly there, destroy ${m.ace}'s ship and the bounty is yours.`;
-    if (m.kind === 'patrol') return `Destroy ${m.need} pirates in any system. They gather in the outer systems, the asteroid belts and all over Hollow.`;
+    if (m.kind === 'patrol') return `Destroy ${m.need} pirates in any system below high security. Packs roam medium-security systems; low-security and unsafe systems are thick with them.`;
     if (m.kind === 'deliver') return `Bring ${m.qty} ${G[m.good].name} to ${ST[m.to].name}${inSys(ST[m.to].sys)}. Buy them wherever they are cheap, then hand them over on the Missions tab there.`;
     if (m.kind === 'mine') return `${ST[m.giver].name} wants ${m.qty} ${G[m.good].name}. ${MINE_HOW[m.good]} Bring them back here and hand them over on the Missions tab.`;
     return `Fly to the marked point${inSys(m.sys)} and slow down while your scanner sweeps it. Needs a survey hull or a long-range scanner module.`;
@@ -1655,9 +1687,11 @@ h1 {
     }
     return best;
   }
-  function dangerAt(x, y, t) {
+  // zoneDz: how strong pirates are at a point, from 0 to 1; dangerAt: the same where pirates turn up at random, else 0
+  const dangerAt = (x, y, t) => SEC[SYS.sec].spawn ? zoneDz(x, y, t) : 0;
+  function zoneDz(x, y, t) {
     const d0 = Math.hypot(x, y), [d1, span, floor] = SYS.danger;
-    let dz = Math.max(floor, clamp((d0 - d1) / span, 0, 1));
+    let dz = Math.max(floor, SEC[SYS.sec].floor, clamp((d0 - d1) / span, 0, 1));
     if (d0 > BELT_IN - 1500 && d0 < BELT_OUT + 1500) dz = Math.min(1, dz + 0.12);
     if (nearestStation(t, x, y).d < 2000 || SYS_GATES.some(g => Math.hypot(g.pos[0] - x, g.pos[1] - y) < 2000)) dz = 0;
     return dz;
@@ -1709,7 +1743,7 @@ h1 {
     F = { x: sx + Math.cos(ang) * 170, y: sy + Math.sin(ang) * 170, vx: Math.cos(ang) * 90, vy: Math.sin(ang) * 90, a: ang,
           barrier: 0, shieldCd: 0, auto: false, fireT: 0, cruise: 1, inv: 1.5, thrusting: 0, dead: false, hitAgo: 99, mending: 0 };
     cam.x = F.x; cam.y = F.y;
-    pirates = []; shots = []; bolts = []; cans = []; sparks = []; rings = []; floats = [];
+    pirates = []; shots = []; bolts = []; cans = []; sparks = []; rings = []; floats = []; resetTraffic();
     spawnT = 3; towT = -1; hudCache = {}; nanoT = 0; scanOn = null; scanT = 0;
     mode = 'flying'; paused = false;
     $('station').hidden = true; $('hud').hidden = false; $('flightCtrls').hidden = false;
@@ -1776,15 +1810,78 @@ h1 {
     rings.push({ x, y, r: r * 0.5, grow: 120 + r * 6, life: 0, max: 0.45, color });
   }
 
-  function spawnPirate(dz) {
+  // bigger ships see further, so pirates turn up and give up further out
+  const viewK = () => Math.max(1, 0.85 / sizeZoom());
+  function makePirate(kind, x, y, dz, extra) {
+    const K = PIRATE_KIND[kind], deep = SYS.deep || 0, hp = (3 + 7 * dz) * (1 + 0.3 * deep) * K.hp;
+    const p = { kind, x, y, vx: 0, vy: 0, a: rand(0, TAU), hp, maxHp: hp, speed: (250 + 110 * dz + 15 * deep) * K.spd, thrust: 420 * Math.sqrt(K.spd),
+                side: Math.random() < 0.5 ? 1 : -1, fireT: rand(0.8, 1.6), fireInt: (1.3 - 0.55 * dz) / (1 + 0.15 * deep) * (kind === 'fighter' ? 1.4 : 1),
+                turT: rand(0.6, 1.4), bayT: 2.5, aim: 0, bounty: Math.max(10, Math.round((80 + 320 * dz) * SYS.pay * K.bounty)), flash: 0, r: K.r, ...extra };
+    pirates.push(p);
+    return p;
+  }
+  // a group's lead ship may be a heavy one, by the system's shares; the rest are raiders, with the odd gunship
+  function groupKinds(n, sec) {
+    const [g, f, c] = sec.heavy, u = Math.random(), lead = u < c ? 'carrier' : u < c + f ? 'frigate' : u < c + f + g ? 'gunship' : 'raider';
+    return [lead, ...Array.from({ length: n - 1 }, () => Math.random() < g * 0.5 ? 'gunship' : 'raider')];
+  }
+  function spawnPirate(dz, calm) {
+    const sec = SEC[SYS.sec], [lo, hi] = sec.group, n = calm ? 1 : lo + Math.floor(Math.random() * (hi - lo + 1));
     for (let tries = 0; tries < 6; tries++) {
-      const a = rand(0, TAU), d = rand(950, 1200), x = F.x + Math.cos(a) * d, y = F.y + Math.sin(a) * d;
+      const a = rand(0, TAU), d = rand(950, 1200) * viewK(), x = F.x + Math.cos(a) * d, y = F.y + Math.sin(a) * d;
       if (dangerAt(x, y, nowS()) <= 0) continue;
-      const deep = SYS.deep || 0, hp = (3 + 7 * dz) * (1 + 0.3 * deep);
-      pirates.push({ x, y, vx: 0, vy: 0, a: a + Math.PI, hp, maxHp: hp, speed: 250 + 110 * dz + 15 * deep, thrust: 420, side: Math.random() < 0.5 ? 1 : -1,
-                     fireT: rand(0.8, 1.6), fireInt: (1.3 - 0.55 * dz) / (1 + 0.15 * deep), bounty: Math.round((80 + 320 * dz) * SYS.pay), flash: 0, r: 13 });
-      toast('Pirate contact', 'bad'); sfx.warn();
+      const kinds = groupKinds(n, sec);
+      kinds.forEach((k, i) => { const p = makePirate(k, x + Math.cos(i * 2.1) * 110 * i, y + Math.sin(i * 2.1) * 110 * i, dz); p.a = a + Math.PI; });
+      toast(kinds[0] === 'raider' ? (n > 1 ? `Pirate contact: ${n} ships` : 'Pirate contact') : `${PIRATE_KIND[kinds[0]].name} on radar${n > 1 ? ` with ${n - 1} escort${n > 2 ? 's' : ''}` : ''}`, 'bad'); sfx.warn();
       return;
+    }
+  }
+  // Roaming packs (medium security and worse): they cruise between waypoints and show on radar and the map;
+  // fly within reach and they attack. A broken-up pack is replaced somewhere else after a while.
+  // Militia patrols (high security): fly between stations as traffic.
+  let packs = [], law = [], packT = 0;
+  function packSpot(t, awayFromShip) {
+    let x = 0, y = 0;
+    for (let k = 0; k < 24; k++) {
+      const a = rand(0, TAU), d = rand(0.28, 0.85) * EDGE; x = Math.cos(a) * d; y = Math.sin(a) * d;
+      if (nearestStation(t, x, y).d > 6000 && (!awayFromShip || !F || Math.hypot(x - F.x, y - F.y) > 14000)) break;
+    }
+    return [x, y];
+  }
+  function newPack(t, away) {
+    const sec = SEC[SYS.sec], [x, y] = packSpot(t, away), [tx, ty] = packSpot(t, false), n = Math.max(2, sec.group[0]) + Math.floor(Math.random() * 2);
+    return { x, y, tx, ty, kinds: groupKinds(n, sec) };
+  }
+  function resetTraffic() {
+    const t = nowS(), sec = SEC[SYS.sec];
+    packs = Array.from({ length: sec.packs }, () => newPack(t, true)); packT = 0;
+    law = [];
+    if (SYS.sec === 'high' && STATIONS.length > 1) for (let i = 0; i < 3; i++) {
+      const a = pick(STATIONS), [x, y] = stationPos(a, t);
+      law.push({ x: x + rand(-3000, 3000), y: y + rand(-3000, 3000), vx: 0, vy: 0, a: rand(0, TAU), to: pick(STATIONS.filter(s => s !== a)) });
+    }
+  }
+  function updateTraffic(t, dt) {
+    const calm = t < calmUntil;
+    for (const pk of packs) {
+      const dx = pk.tx - pk.x, dy = pk.ty - pk.y, d = Math.hypot(dx, dy);
+      if (d < 400) [pk.tx, pk.ty] = packSpot(t, false);
+      else { pk.x += dx / d * 160 * dt; pk.y += dy / d * 160 * dt; }
+      if (!F.dead && !F.jump && !calm && Math.hypot(pk.x - F.x, pk.y - F.y) < 1300 * viewK()) {
+        pk.gone = true;
+        const dz = zoneDz(pk.x, pk.y, t), a = Math.atan2(F.y - pk.y, F.x - pk.x);
+        pk.kinds.forEach((k, i) => { const p = makePirate(k, pk.x + Math.cos(i * 2.1) * 120 * i, pk.y + Math.sin(i * 2.1) * 120 * i, Math.max(0.3, dz), { pack: true }); p.a = a; });
+        toast(`A pirate pack of ${pk.kinds.length} has spotted you`, 'bad', 2400); sfx.warn();
+      }
+    }
+    if (packs.some(p => p.gone)) packs = packs.filter(p => !p.gone);
+    if (packs.length < SEC[SYS.sec].packs && (packT += dt) > 75) { packT = 0; packs.push(newPack(t, true)); }
+    for (const c of law) {
+      const [sx, sy] = stationPos(c.to, t), dx = sx - c.x, dy = sy - c.y, d = Math.hypot(dx, dy);
+      if (d < 900) c.to = pick(STATIONS.filter(s => s !== c.to));
+      const ta = Math.atan2(dy, dx); c.a += clamp(angDiff(ta, c.a), -1.5 * dt, 1.5 * dt);
+      c.vx += (Math.cos(c.a) * 300 - c.vx) * Math.min(1, dt); c.vy += (Math.sin(c.a) * 300 - c.vy) * Math.min(1, dt);
+      c.x += c.vx * dt; c.y += c.vy * dt;
     }
   }
 
@@ -1880,14 +1977,14 @@ h1 {
     const [gx, gy] = back.pos, d = Math.hypot(gx, gy) || 1, ux = -gx / d, uy = -gy / d;
     F.x = gx + ux * 420; F.y = gy + uy * 420; F.a = Math.atan2(uy, ux); F.vx = ux * 220; F.vy = uy * 220; F.cruise = 1;
     cam.x = F.x; cam.y = F.y; F.inv = 2;
-    pirates = []; shots = []; bolts = []; cans = []; trail.length = 0; spawnT = 6;
+    pirates = []; shots = []; bolts = []; cans = []; trail.length = 0; spawnT = 6; resetTraffic();
     F.jump = { phase: 'out', t: 0, v: 0 };
     if (navTarget === back.id || navTarget === g.id) navTarget = null;
     hudCache = {}; setThrottle(2, true); tone(520, 0.5, 'sine', 0.07, 260);
     const first = SYS.deep ? !save.charted.includes(SYS.id) : !save.stats.visited.some(id => ST[id].sys === g.to);
     const left = SYS_SIGNALS.filter(x => !save.scanned.includes(x.id)).length;
     toast(SYS.deep && first ? `Uncharted space: ${SYS.name}. ${SYS.about} Scan its ${left} remaining signal${left === 1 ? '' : 's'} to chart it. There is nowhere to dock until you do.`
-      : first ? `Welcome to ${SYS.name}. ${SYS.about}` : `Arrived in ${SYS.name}.`, 'good', first ? 7000 : 2600);
+      : first ? `Welcome to ${SYS.name}. ${SYS.about} ${SEC[SYS.sec].name}: ${SEC[SYS.sec].about}` : `Arrived in ${SYS.name} · ${SEC[SYS.sec].name}.`, 'good', first ? 8000 : 2600);
   }
   function flyJump(t, s, dt) {
     const J = F.jump;
@@ -2044,30 +2141,55 @@ h1 {
     spawnT -= dt;
     if (spawnT <= 0 && !F.dead && !F.jump) {
       spawnT = 1;
-      const dz = dangerAt(F.x, F.y, t), calm = t < calmUntil;
-      const maxP = dz > 0 ? (calm ? 1 : 1 + Math.floor(dz * 3.5)) : 0;
-      const chance = (0.05 + 0.2 * dz) * (calm ? 0.15 : 1) * (s.perk === 'stealth' ? 0.6 : 1);
-      if (pirates.filter(p => !p.flee).length < maxP && Math.random() < chance) spawnPirate(dz);
+      const sec = SEC[SYS.sec], dz = dangerAt(F.x, F.y, t), calm = t < calmUntil;
+      const maxP = dz > 0 ? (calm ? 1 : 1 + Math.floor(dz * 3.5) + (SYS.sec === 'none' ? 2 : 0)) : 0;
+      const chance = (0.05 + 0.2 * dz) * sec.rate * (calm ? 0.15 : 1) * (s.perk === 'stealth' ? 0.6 : 1);
+      if (pirates.filter(p => !p.flee && !p.pack && !p.mission && p.kind !== 'fighter').length < maxP && Math.random() < chance) spawnPirate(dz, calm);
     }
+    updateTraffic(t, dt);
     for (const p of pirates) {
+      const K = PIRATE_KIND[p.kind || 'raider'];
       p.flash = Math.max(0, p.flash - dt);
-      const dx = F.x - p.x, dy = F.y - p.y, d = Math.hypot(dx, dy);
+      // the target: you, or one of your fighters if it is closer and near
+      let tx = F.x, ty = F.y, tgt = null;
+      if (typeof wing !== 'undefined') for (const w of wing) if (w.out && Math.hypot(w.x - p.x, w.y - p.y) < Math.min(450, Math.hypot(tx - p.x, ty - p.y))) { tx = w.x; ty = w.y; tgt = w; }
+      const dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy);
       let ta = Math.atan2(dy, dx);
       const ns = nearestStation(t, p.x, p.y);
-      if (p.flee) ta = Math.atan2(-dy, -dx);
+      if (p.flee) ta = Math.atan2(p.y - F.y, p.x - F.x);
       else if (ns.d < 750 || F.dead) ta = Math.atan2(p.y - ns.y, p.x - ns.x) + (F.dead ? 0 : 0.6);
-      else if (d < 260) ta += 1.25 * p.side;
-      p.a += clamp(angDiff(ta, p.a), -3 * dt, 3 * dt);
+      else if (d < 180 + K.r * 7) ta += 1.25 * p.side;
+      p.a += clamp(angDiff(ta, p.a), -K.turn * dt, K.turn * dt);
       p.vx += Math.cos(p.a) * p.thrust * dt; p.vy += Math.sin(p.a) * p.thrust * dt;
       const sp = Math.hypot(p.vx, p.vy); if (sp > p.speed) { p.vx *= p.speed / sp; p.vy *= p.speed / sp; }
       p.x += p.vx * dt; p.y += p.vy * dt;
-      p.fireT -= dt;
-      if (!F.dead && !p.flee && d < 580 && ns.d > 750 && Math.abs(angDiff(Math.atan2(dy, dx), p.a)) < 0.35 && p.fireT <= 0) {
-        const a = Math.atan2(dy, dx) + rand(-0.06, 0.06);
-        bolts.push({ x: p.x + Math.cos(p.a) * 16, y: p.y + Math.sin(p.a) * 16, vx: Math.cos(a) * 430 + p.vx * 0.4, vy: Math.sin(a) * 430 + p.vy * 0.4, life: 1.4 });
+      p.fireT -= dt; p.turT -= dt;
+      const armed = !F.dead && !p.flee && ns.d > 750;
+      if (armed && K.guns && d < 580 && Math.abs(angDiff(Math.atan2(dy, dx), p.a)) < 0.35 && p.fireT <= 0) {
+        for (let gi = 0; gi < K.guns; gi++) {
+          const a = Math.atan2(dy, dx) + rand(-0.06, 0.06), o = K.guns > 1 ? (gi ? 1 : -1) * K.r * 0.4 : 0;
+          bolts.push({ x: p.x + Math.cos(p.a) * K.r - Math.sin(p.a) * o, y: p.y + Math.sin(p.a) * K.r + Math.cos(p.a) * o, vx: Math.cos(a) * 430 + p.vx * 0.4, vy: Math.sin(a) * 430 + p.vy * 0.4, life: 1.4 });
+        }
         p.fireT = p.fireInt * rand(0.8, 1.25);
       }
-      if (d > (p.flee ? 1700 : p.mission ? 4500 : 3200)) p.gone = true;
+      // turrets fire in any direction, leading the target a little
+      if (K.tur) {
+        p.aim += clamp(angDiff(Math.atan2(dy, dx) - p.a, p.aim), -4 * dt, 4 * dt);
+        if (armed && d < 650 && p.turT <= 0) {
+          const lead = d / 520, a = Math.atan2(ty + (tgt ? tgt.vy : F.vy) * lead - p.y, tx + (tgt ? tgt.vx : F.vx) * lead - p.x) + rand(-0.05, 0.05);
+          bolts.push({ x: p.x + Math.cos(a) * K.r * 0.5, y: p.y + Math.sin(a) * K.r * 0.5, vx: Math.cos(a) * 520, vy: Math.sin(a) * 520, life: 1.3 });
+          p.turT = 1.1 / K.tur * rand(0.8, 1.2);
+        }
+      }
+      // carriers launch fighters while you are near
+      if (K.bays && armed && d < 2200 && (p.bayT -= dt) <= 0) {
+        p.bayT = 5;
+        if (pirates.filter(f => f.parent === p).length < K.bays) {
+          const f = makePirate('fighter', p.x - Math.cos(p.a) * K.r * 0.5, p.y - Math.sin(p.a) * K.r * 0.5, 0.5, { parent: p, pack: p.pack, mission: p.mission && null });
+          f.a = p.a + Math.PI * (Math.random() < 0.5 ? 0.6 : -0.6); f.vx = Math.cos(f.a) * 200; f.vy = Math.sin(f.a) * 200;
+        }
+      }
+      if (Math.hypot(F.x - p.x, F.y - p.y) > (p.flee ? 1700 : p.mission || p.pack ? 4500 : 3200) * viewK()) p.gone = true;
     }
 
     // shots
@@ -2102,7 +2224,7 @@ h1 {
     shots = shots.filter(b => b.life > 0);
     for (const b of bolts) {
       b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
-      if (!F.dead && b.life > 0 && Math.hypot(b.x - F.x, b.y - F.y) < s.size * 0.8 + 4) { b.life = 0; hit(1); }
+      if (!F.dead && b.life > 0 && Math.hypot(b.x - F.x, b.y - F.y) < s.size * 0.8 + 4) { b.life = 0; hit(b.dmg || 1); }
     }
     bolts = bolts.filter(b => b.life > 0);
     pirates = pirates.filter(p => p.hp > 0 && !p.gone);
@@ -2122,14 +2244,16 @@ h1 {
   }
 
   function killPirate(p) {
-    boom(p.x, p.y, 22, C.coral); sfx.boom(20); buzz(20);
+    const K = PIRATE_KIND[p.kind || 'raider'];
+    boom(p.x, p.y, Math.max(22, K.size * 1.2), C.coral); if (K.size > 30) boom(p.x, p.y, K.size * 0.8, C.brass); sfx.boom(20); buzz(K.size > 30 ? [30, 30, 60] : 20);
     save.credits += p.bounty; save.stats.bounties += p.bounty; save.stats.kills++;
-    addXP('combat', p.ace ? 15 : 3);
-    missionKill(p);
-    toast(`Pirate destroyed. +${fmt(p.bounty)} credit bounty`, 'good');
-    if (Math.random() < 0.5) {
+    addXP('combat', p.ace ? 15 : K.xp);
+    if (p.kind !== 'fighter') missionKill(p);
+    toast(`${p.ace ? 'Pirate' : K.name} destroyed. +${fmt(p.bounty)} credit bounty`, 'good');
+    const [lo, hi] = K.loot, n = p.kind && p.kind !== 'raider' ? lo + Math.floor(Math.random() * (hi - lo + 1)) : Math.random() < 0.5 ? 1 : 0;
+    for (let i = 0; i < n; i++) {
       const g = pick(TRADE_GOODS.slice(2));
-      cans.push({ x: p.x, y: p.y, vx: rand(-40, 40), vy: rand(-40, 40), good: g.id, qty: Math.ceil(rand(0, 3)), life: 45 });
+      cans.push({ x: p.x + rand(-1, 1) * K.r, y: p.y + rand(-1, 1) * K.r, vx: rand(-40, 40), vy: rand(-40, 40), good: g.id, qty: Math.ceil(rand(0, 3)), life: 45 });
     }
   }
   function breakRock(r) {
@@ -2995,7 +3119,10 @@ h1 {
     }
     // turrets: domes with twin barrels
     for (const [tx, ty, tr] of mirrored(P.turrets)) {
-      g.fillStyle = '#23252a'; g.fillRect(tx * s, (ty - tr * 0.42) * s, tr * 2.1 * s, tr * 0.22 * s); g.fillRect(tx * s, (ty + tr * 0.2) * s, tr * 2.1 * s, tr * 0.22 * s);
+      if (opts.aim != null) {
+        g.save(); g.translate(tx * s, ty * s); g.rotate(opts.aim); g.fillStyle = '#23252a';
+        g.fillRect(0, -tr * 0.42 * s, tr * 2.1 * s, tr * 0.22 * s); g.fillRect(0, tr * 0.2 * s, tr * 2.1 * s, tr * 0.22 * s); g.restore();
+      } else { g.fillStyle = '#23252a'; g.fillRect(tx * s, (ty - tr * 0.42) * s, tr * 2.1 * s, tr * 0.22 * s); g.fillRect(tx * s, (ty + tr * 0.2) * s, tr * 2.1 * s, tr * 0.22 * s); }
       const tg = g.createRadialGradient((tx + lxs * tr * 0.5) * s, (ty + lys * tr * 0.5) * s, 0, tx * s, ty * s, tr * s);
       tg.addColorStop(0, '#d8dade'); tg.addColorStop(0.5, '#6c7078'); tg.addColorStop(1, '#141619');
       g.fillStyle = tg; g.beginPath(); g.arc(tx * s, ty * s, tr * s, 0, TAU); g.fill();
@@ -4166,13 +4293,23 @@ h1 {
     }
     const look = F ? lookOpts(ship(), save.look) : null;
     if (F) drawTrail(ctx, trail, pt, ship().size * 0.9, look.flame);
+    for (const c of law) {
+      if (!inView(c.x, c.y, 200)) continue;
+      drawShip(ctx, c.x, c.y, c.a, SH.lancer.shape, 18, '#c8ccd4', { thrust: 0.6, pt, lights: true, model: SH.lancer, accent: '#3060c0', flame: '#9ec8ff', canopy: '#1a2a40' });
+    }
     for (const p of pirates) {
+      const K = PIRATE_KIND[p.kind || 'raider'], kind = p.kind || 'raider', model = p.ace ? PIRATE_MODELS.ace : PIRATE_MODELS[kind];
       p._trail = p._trail || [];
-      if (dt > 0) pushTrail(p._trail, p.x - Math.cos(p.a) * 12, p.y - Math.sin(p.a) * 12, pt, 0.7);
-      drawTrail(ctx, p._trail, pt, 8, '#ffb08a');
-      const pb = p.ace ? '#4a3060' : '#6a2a32';
-      drawShip(ctx, p.x, p.y, p.a, PIRATE_SHAPE, p.ace ? 22 : 15, p.flash > 0 ? mixHex(pb, '#ffffff', 0.45) : pb,
-               { thrust: 0.7, pt, bank: bankOf(p, 3.2, dt), model: p.ace ? PIRATE_MODELS.ace : PIRATE_MODELS.raider, accent: p.ace ? '#8a7aa8' : '#b0786a', flame: p.ace ? '#b6a8ff' : '#ffb08a', canopy: '#5a1a14' });
+      if (dt > 0) pushTrail(p._trail, p.x - Math.cos(p.a) * K.size * 0.8, p.y - Math.sin(p.a) * K.size * 0.8, pt, 0.7);
+      drawTrail(ctx, p._trail, pt, K.size * 0.55, K.flame);
+      const pb = p.ace ? '#4a3060' : K.col;
+      drawShip(ctx, p.x, p.y, p.a, model.shape || PIRATE_SHAPE, p.ace ? 22 : K.size, p.flash > 0 ? mixHex(pb, '#ffffff', 0.45) : pb,
+               { thrust: 0.7, pt, bank: bankOf(p, K.turn, dt), model, accent: p.ace ? '#8a7aa8' : '#b0786a', flame: p.ace ? '#b6a8ff' : K.flame, canopy: '#5a1a14', aim: K.tur ? p.aim : null, lights: K.size > 30 });
+      if (!p.ace && K.size > 30 && p.hp < p.maxHp) {
+        const w = K.size * 1.4, frac = Math.max(0, p.hp / p.maxHp);
+        ctx.fillStyle = 'rgba(5,7,12,0.75)'; ctx.fillRect(p.x - w / 2, p.y - K.size * 1.3, w, 5 / Z);
+        ctx.fillStyle = C.coral; ctx.fillRect(p.x - w / 2, p.y - K.size * 1.3, w * frac, 5 / Z);
+      }
       if (p.ace) {
         const w = 54, frac = Math.max(0, p.hp / p.maxHp);
         ctx.fillStyle = 'rgba(5,7,12,0.75)'; ctx.fillRect(p.x - w / 2, p.y - 42, w, 6);
@@ -4409,7 +4546,9 @@ h1 {
     for (const g of SYS_GATES) { const on = !!goal && goal.gate === g; dot(g.pos[0], g.pos[1], on ? 3.5 : 2.8, on ? C.brass : g.rift ? C.violet : SY[g.to].glow[1], on); }
     if (sd.scan) for (const sg of SYS_SIGNALS) if (!save.scanned.includes(sg.id)) dot(sg.pos[0], sg.pos[1], 3, C.ice, true);
     for (const m of save.missions) if (marked(m) && m.sys === SYS.id) dot(m.x, m.y, 3.4, markColor(m), true);
-    for (const p of pirates) dot(p.x, p.y, p.ace ? 3.4 : 2.6, p.ace ? C.violet : C.coral, true);
+    for (const pk of packs) { dot(pk.x, pk.y, 4.2, rgba(C.coral, 0.45), true); dot(pk.x, pk.y, 2, C.coral, true); }
+    for (const c of law) dot(c.x, c.y, 2.2, '#8ab4ff', false);
+    for (const p of pirates) dot(p.x, p.y, p.ace ? 3.4 : p.kind === 'fighter' ? 1.6 : PIRATE_KIND[p.kind || 'raider'].size > 30 ? 3.6 : 2.6, p.ace ? C.violet : C.coral, true);
     ctx.rotate(F.a); ctx.fillStyle = C.ice;
     ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(-4, 4); ctx.lineTo(-2, 0); ctx.lineTo(-4, -4); ctx.closePath(); ctx.fill();
     ctx.restore();
@@ -5126,7 +5265,7 @@ h1 {
     : sel.startsWith('m:') && activeMission(sel.slice(2)) ? activeMission(sel.slice(2)).sys || null : null;
   function setMapHead() {
     const chart = mapView === 'chart';
-    $('mapEyebrow').textContent = chart ? 'Known space' : `${SY[mapSys].name} system${mapSys === SYS.id ? ' · you are here' : ''}`;
+    $('mapEyebrow').textContent = chart ? 'Known space' : `${SY[mapSys].name} · ${SEC[SY[mapSys].sec].name}${mapSys === SYS.id ? ' · you are here' : ''}`;
     $('mapTitle').textContent = chart ? 'Star chart' : 'System map';
     $('mapViewBtn').textContent = chart ? 'System map' : 'Star chart';
     $('mapLegend').hidden = chart;
@@ -5196,18 +5335,26 @@ h1 {
       g.font = '500 11px Barlow, system-ui, sans-serif';
       const half = g.measureText(sub).width / 2 + 6, lx = clamp(x, half, mapW - half);
       g.fillStyle = C.dim; g.fillText(sub, lx, y + r + 28);
+      g.fillStyle = SEC[S.sec].color; g.fillText(SEC[S.sec].name, lx, y + r + 42);
       g.font = '700 13px Oxanium, system-ui, sans-serif'; g.fillStyle = sel ? C.brass : '#ffffff'; g.fillText(S.name.toUpperCase(), lx, y + r + 12);
     }
   }
   function drawSystemMap(g, t, pt) {
     const S = SY[mapSys], here = mapSys === SYS.id, k = mapScale(), [cx, cy] = mapOrigin(), rEdge = S.edge * 0.93;
     const P = (x, y) => [cx + x * k, cy + y * k];
-    const [d1, span, floor] = S.danger;
-    if (floor > 0) { g.fillStyle = rgba('#ff7b6e', floor * 0.25); g.beginPath(); g.arc(cx, cy, rEdge * k, 0, TAU); g.fill(); }
-    const dg = g.createRadialGradient(cx, cy, d1 * k, cx, cy, Math.max(d1 + 1, Math.min(rEdge, d1 + span)) * k);
-    dg.addColorStop(0, 'rgba(233,120,106,0)'); dg.addColorStop(0.6, 'rgba(233,120,106,0.07)'); dg.addColorStop(1, 'rgba(233,120,106,0.2)');
-    g.fillStyle = dg; g.beginPath(); g.arc(cx, cy, rEdge * k, 0, TAU); g.fill();
-    g.strokeStyle = 'rgba(233,120,106,0.35)'; g.setLineDash([3, 5]); g.beginPath(); g.arc(cx, cy, rEdge * k, 0, TAU); g.stroke(); g.setLineDash([]);
+    const [d1, span] = S.danger, SC = SEC[S.sec], floor = SC.spawn ? SC.floor : 0;
+    if (floor > 0) { g.fillStyle = rgba('#ff7b6e', floor * 0.2); g.beginPath(); g.arc(cx, cy, rEdge * k, 0, TAU); g.fill(); }
+    if (SC.spawn) {
+      const dg = g.createRadialGradient(cx, cy, d1 * k, cx, cy, Math.max(d1 + 1, Math.min(rEdge, d1 + span)) * k);
+      dg.addColorStop(0, 'rgba(233,120,106,0)'); dg.addColorStop(0.6, 'rgba(233,120,106,0.07)'); dg.addColorStop(1, 'rgba(233,120,106,0.2)');
+      g.fillStyle = dg; g.beginPath(); g.arc(cx, cy, rEdge * k, 0, TAU); g.fill();
+    }
+    g.strokeStyle = rgba(SC.color, 0.4); g.setLineDash([3, 5]); g.beginPath(); g.arc(cx, cy, rEdge * k, 0, TAU); g.stroke(); g.setLineDash([]);
+    if (here) for (const pk of packs) {
+      const [x, y] = P(pk.x, pk.y);
+      g.strokeStyle = rgba(C.coral, 0.6); g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 6, 0, TAU); g.stroke();
+      g.fillStyle = C.coral; circle(g, x, y, 2.5);
+    }
     for (const [a, f, h] of beltDots) { const d = S.belt[0] + f * (S.belt[1] - S.belt[0]); g.fillStyle = rgba(GOOD_COLOR.ore, 0.25 + h * 0.35); g.fillRect(cx + Math.cos(a) * d * k, cy + Math.sin(a) * d * k, 1.3, 1.3); }
     const bodies = ALL_BODIES.filter(b => b.sys === mapSys);
     g.strokeStyle = rgba(C.violet, 0.28); g.lineWidth = 1;
