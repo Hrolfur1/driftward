@@ -644,6 +644,25 @@ h1 {
     { id: 'hollow', name: 'Hollow', sec: 'none', star: 'hollow_star', starR: 1300, edge: 52000, belt: [22000, 26000], beltA: 5.4, danger: [4000, 24000, 0.3], toll: 500, pay: 2,
       glow: ['#a04aff', '#c88aff', '#f2e6ff'], rim: [215, 170, 255], corona: [220, 170, 255], at: [0.78, 0.52], ores: [0.1, 0.05, 0],
       about: 'A dim violet dwarf at the edge of charted space. Lawless: pirates everywhere, top prices, black-market ships.' },
+    // the inner worlds and the frontier, joined to the first four by gates
+    { id: 'aurum', name: 'Aurum', sec: 'high', star: 'aurum_star', starR: 2800, edge: 90000, belt: [46000, 50000], beltA: 1.4, danger: [30000, 40000, 0], toll: 400, pay: 1.1,
+      glow: ['#ffb040', '#ffd890', '#fff8e8'], rim: [255, 226, 170], corona: [255, 220, 160], at: [0.44, 0.58], ores: [0.06, 0.02, 0],
+      about: 'The capital of the cluster: a golden star, eight stations and the greatest shipyard ever built.' },
+    { id: 'cassia', name: 'Cassia', sec: 'high', star: 'cassia_star', starR: 2200, edge: 70000, belt: [34000, 38000], beltA: 3.8, danger: [26000, 30000, 0], toll: 300, pay: 1.2,
+      glow: ['#40c0ff', '#a0e0ff', '#f0fbff'], rim: [190, 230, 255], corona: [180, 225, 255], at: [0.68, 0.69], ores: [0.08, 0.03, 0],
+      about: 'A wealthy blue-white star of garden worlds, island resorts and banks.' },
+    { id: 'marrow', name: 'Marrow', sec: 'med', star: 'marrow_star', starR: 1700, edge: 60000, belt: [28000, 32000], beltA: 5.0, danger: [16000, 28000, 0], toll: 250, pay: 1.35,
+      glow: ['#ff7a30', '#ffb070', '#fff0dc'], rim: [255, 190, 130], corona: [255, 170, 120], at: [0.44, 0.33], ores: [0.14, 0.05, 0],
+      about: 'An orange star worked hard by the mining guilds. Foundries, ore, and pirate packs on the prowl.' },
+    { id: 'tarn', name: 'Tarn', sec: 'low', star: 'tarn_star', starR: 1600, edge: 54000, belt: [24000, 28000], beltA: 2.2, danger: [10000, 24000, 0], toll: 350, pay: 1.6,
+      glow: ['#e0c040', '#f0e090', '#fffbe0'], rim: [250, 240, 170], corona: [245, 235, 160], at: [0.88, 0.83], ores: [0.12, 0.06, 0],
+      about: 'A frontier sun past Cassia. Thin law and fat margins.' },
+    { id: 'scour', name: 'Scour', sec: 'low', star: 'scour_star', starR: 1200, edge: 48000, belt: [20000, 24000], beltA: 0.4, danger: [8000, 20000, 0], toll: 300, pay: 1.7,
+      glow: ['#ff5030', '#ff8a60', '#ffd8c8'], rim: [255, 150, 120], corona: [255, 130, 110], at: [0.68, 0.95], ores: [0.18, 0.08, 0],
+      about: 'A dim red dwarf beyond Tarn. Two lonely stations and a rich, quiet belt.' },
+    { id: 'carrion', name: 'Carrion', sec: 'none', star: 'carrion_star', starR: 1000, edge: 50000, belt: [20000, 25000], beltA: 3.0, danger: [2000, 16000, 0.4], toll: 600, pay: 2.4,
+      glow: ['#90c030', '#c0e070', '#f4ffe0'], rim: [200, 240, 150], corona: [190, 230, 140], at: [0.93, 0.67], ores: [0.18, 0.1, 0],
+      about: 'The pirate stronghold beyond Hollow. Carriers patrol it, and Gallows Market buys anything.' },
     // deep systems
     { id: 'halcyon', name: 'Halcyon', sec: 'low', deep: 1, from: 'tamsin', rift: [2.6, 0.4], star: 'halcyon_star', starR: 1800, edge: 50000, belt: [24000, 27500], beltA: 1.9, danger: [14000, 26000, 0.1], toll: 0, pay: 1.6,
       glow: ['#3ad08a', '#8af0c0', '#eafff4'], rim: [170, 255, 210], corona: [160, 250, 200], at: [0.08, 0.2], ores: [0.16, 0.08, 0],
@@ -703,7 +722,24 @@ h1 {
     { id: 'rime', sys: 'nadir', name: 'Rime', orbit: 14000, r: 900, color: '#b0a0ff', speed: 0.0012, phase: 0.2 },
     { id: 'cradle', sys: 'nadir', name: 'Cradle', orbit: 21500, r: 1100, color: '#7ad0a0', speed: 0.0008, phase: 3.3 },
     { id: 'ghost', sys: 'verge', name: 'Ghost', orbit: 14000, r: 750, color: '#e8f0ff', speed: 0.0012, phase: 4.4 },
-    { id: 'oracle', sys: 'verge', name: 'Oracle', orbit: 36000, r: 2400, color: '#d0d8f0', speed: 0.0003, phase: 1.5 }
+    { id: 'oracle', sys: 'verge', name: 'Oracle', orbit: 36000, r: 2400, color: '#d0d8f0', speed: 0.0003, phase: 1.5 },
+    { id: 'crown', sys: 'aurum', name: 'Crown', orbit: 14000, r: 1100, color: '#8fd0a0', speed: 0.0011, phase: 0.7 },
+    { id: 'gilt', sys: 'aurum', name: 'Gilt', orbit: 24000, r: 900, color: '#e0b070', speed: 0.0008, phase: 2.6 },
+    { id: 'regal', sys: 'aurum', name: 'Regal', orbit: 34000, r: 1300, color: '#6aa8f0', speed: 0.0006, phase: 4.4 },
+    { id: 'sceptre', sys: 'aurum', name: 'Sceptre', orbit: 64000, r: 2800, color: '#e8c890', speed: 0.00028, phase: 1.9, rings: ['#fff4dc', '#e0c48c', '#7a6040'] },
+    { id: 'vigil', sys: 'aurum', name: 'Vigil', orbit: 78000, r: 650, color: '#d8e8ff', speed: 0.00022, phase: 5.6 },
+    { id: 'orchid', sys: 'cassia', name: 'Orchid', orbit: 12000, r: 1000, color: '#a0e0b0', speed: 0.0012, phase: 3.0 },
+    { id: 'lagoon', sys: 'cassia', name: 'Lagoon', orbit: 22000, r: 1200, color: '#4ac0e0', speed: 0.0009, phase: 0.9 },
+    { id: 'marble', sys: 'cassia', name: 'Marble', orbit: 46000, r: 2200, color: '#d8e0f0', speed: 0.00033, phase: 5.2, rings: ['#ffffff', '#c8d4e8', '#5a6a88'] },
+    { id: 'anvil', sys: 'marrow', name: 'Anvil', orbit: 10000, r: 700, color: '#ff8a4a', speed: 0.0014, phase: 4.1 },
+    { id: 'grist', sys: 'marrow', name: 'Grist', orbit: 20000, r: 1000, color: '#c8a070', speed: 0.0009, phase: 1.3 },
+    { id: 'bulk', sys: 'marrow', name: 'Bulk', orbit: 42000, r: 2400, color: '#d0a070', speed: 0.0003, phase: 3.6 },
+    { id: 'fen', sys: 'tarn', name: 'Fen', orbit: 14000, r: 900, color: '#8ab070', speed: 0.0011, phase: 2.2 },
+    { id: 'slag', sys: 'tarn', name: 'Slag', orbit: 32000, r: 700, color: '#b8c8d8', speed: 0.0005, phase: 5.0 },
+    { id: 'dune', sys: 'scour', name: 'Dune', orbit: 12000, r: 800, color: '#d8a868', speed: 0.0012, phase: 0.5 },
+    { id: 'hulk', sys: 'scour', name: 'Hulk', orbit: 30000, r: 1900, color: '#b07a60', speed: 0.0004, phase: 3.4 },
+    { id: 'bone', sys: 'carrion', name: 'Bone', orbit: 11000, r: 700, color: '#d8d8c0', speed: 0.0013, phase: 1.1 },
+    { id: 'rot', sys: 'carrion', name: 'Rot', orbit: 30000, r: 2200, color: '#8aa050', speed: 0.00035, phase: 4.6, rings: ['#f0ffd8', '#a8b878', '#3a4a22'] }
   ];
   const BODY = Object.fromEntries(ALL_BODIES.map(b => [b.id, b]));
   const DOCK_R = 240, JUMP_MIN = 6000, JUMP_CHARGE = 2.2;
@@ -767,13 +803,71 @@ h1 {
       prof: { food: 'P', water: 'P', voidm: 'C', crys: 'C', tech: 'C', lux: 'C', alloys: 'C' }, about: 'The furthest lit window in known space. Its yards build the greatest ships ever flown.' },
     { id: 'vergepost', sys: 'verge', name: 'Verge Post', body: 'ghost', phase: 5.1, repair: true, yard: ['colossus', 'odyssey', 'titan'], grade: 8, cMult: 2, outpost: true,
       prof: { water: 'P', ore: 'P', voidm: 'C', plat: 'C', food: 'C', meds: 'C' }, about: 'A mining post on a frozen moon of the white dwarf. Void matter is worth a fortune here.' }
+,
+    // Aurum
+    { id: 'crownport', sys: 'aurum', name: 'Crown Station', body: 'crown', phase: 2.4, repair: true, yard: ['warden', 'paladin', 'aegis', 'regent', 'bastion', 'hive', 'monarch'], grade: 7,
+      prof: { tech: 'P', meds: 'P', lux: 'C', food: 'C', fuel: 'C', plat: 'C' }, about: 'The seat of the cluster’s government, hung over Crown. Its admiralty yards build every warship there is, up to the Monarch carriers.' },
+    { id: 'crowncity', sys: 'aurum', name: 'Crown City', body: 'crown', site: [0.2, -0.26], repair: true, yard: ['courier', 'heron', 'lancer', 'sentry'], grade: 5,
+      prof: { lux: 'P', tech: 'P', food: 'C', water: 'C', ore: 'C' }, about: 'The capital’s towers, a city of forty million. Luxuries and electronics out; food and water in.' },
+    { id: 'giltworks', sys: 'aurum', name: 'Gilt Works', body: 'gilt', phase: 0.8, repair: true, yard: null,
+      prof: { alloys: 'P', fuel: 'P', ore: 'C', water: 'C', food: 'C' }, about: 'Refineries over a desert world. Alloys and fuel for the capital’s yards.' },
+    { id: 'sandmere', sys: 'aurum', name: 'Sandmere', body: 'gilt', site: [-0.3, 0.22], repair: true, yard: null,
+      prof: { ore: 'P', lux: 'P', water: 'C', meds: 'C', food: 'C' }, about: 'A glass city on Gilt’s dunes. Ore and fine glassware out; water is precious.' },
+    { id: 'regalspire', sys: 'aurum', name: 'Regal Spire', body: 'regal', phase: 3.7, repair: true, yard: ['mule', 'bulwark', 'pathfinder'], grade: 5,
+      prof: { food: 'P', water: 'P', tech: 'C', alloys: 'C', lux: 'C' }, about: 'A tethered tower over Regal’s oceans. Fish and fresh water out.' },
+    { id: 'saltreach', sys: 'aurum', name: 'Saltreach', body: 'regal', site: [0.26, 0.24], repair: true, yard: null,
+      prof: { meds: 'P', food: 'P', alloys: 'C', fuel: 'C', tech: 'C' }, about: 'Floating hospitals and kelp farms on Regal’s calm seas.' },
+    { id: 'sceptreyard', sys: 'aurum', name: 'Sceptre Yards', body: 'sceptre', phase: 1.2, repair: true, yard: ['mule', 'ox', 'leviathan', 'argosy'], grade: 6,
+      prof: { fuel: 'P', water: 'P', alloys: 'C', tech: 'C', food: 'C' }, about: 'Gas skimmers and freighter docks in Sceptre’s rings. The great haulers are built here.' },
+    { id: 'gildedbelt', sys: 'aurum', name: 'Gilded Belt', fixed: beltSpot('aurum', 48000), repair: true, yard: ['prospector'], grade: 3,
+      prof: { ore: 'P', water: 'P', food: 'C', meds: 'C', fuel: 'C' }, about: 'The capital’s own mining camp, tidy and well guarded.' },
+    // Cassia
+    { id: 'orchidring', sys: 'cassia', name: 'Orchid Ring', body: 'orchid', phase: 1.6, repair: true, yard: null,
+      prof: { food: 'P', lux: 'P', tech: 'C', meds: 'C', alloys: 'C' }, about: 'A garden ring over a flowering world. Fruit and perfumes out.' },
+    { id: 'bloomport', sys: 'cassia', name: 'Bloomport', body: 'orchid', site: [-0.24, -0.2], repair: true, yard: ['courier', 'heron'], grade: 4,
+      prof: { lux: 'P', food: 'P', fuel: 'C', tech: 'C', ore: 'C' }, about: 'A resort city in Orchid’s valleys. It spends freely and grows its own wine.' },
+    { id: 'azurequay', sys: 'cassia', name: 'Azure Quay', body: 'lagoon', site: [0.22, 0.3], repair: true, yard: null,
+      prof: { meds: 'P', water: 'P', lux: 'C', alloys: 'C', food: 'C' }, about: 'Banks and clinics on Lagoon’s island chains.' },
+    { id: 'lagoonhigh', sys: 'cassia', name: 'Lagoon High', body: 'lagoon', phase: 4.0, repair: true, yard: ['heron', 'courier', 'sentry', 'warden'], grade: 5,
+      prof: { tech: 'P', meds: 'P', ore: 'C', water: 'C', fuel: 'C' }, about: 'An orbital exchange over Lagoon. Fast ships for people with money.' },
+    { id: 'marbledock', sys: 'cassia', name: 'Marble Dock', body: 'marble', phase: 2.9, repair: true, yard: null,
+      prof: { fuel: 'P', alloys: 'P', food: 'C', lux: 'C', meds: 'C' }, about: 'Skimmers in the white bands of Marble.' },
+    { id: 'glimmer', sys: 'cassia', name: 'Glimmer Belt', fixed: beltSpot('cassia', 36000), repair: true, yard: null,
+      prof: { ore: 'P', water: 'P', food: 'C', fuel: 'C', tech: 'C', crys: 'C' }, about: 'A belt camp that buys star crystals for Cassia’s jewellers.' },
+    // Marrow
+    { id: 'anvilforge', sys: 'marrow', name: 'Anvil Forge', body: 'anvil', phase: 1.5, repair: true, yard: null,
+      prof: { alloys: 'P', fuel: 'P', ore: 'C', water: 'C', food: 'C', plat: 'C' }, about: 'Smelters over a molten world, fed by Marrow’s belt.' },
+    { id: 'gristtown', sys: 'marrow', name: 'Grist', body: 'grist', site: [0.24, -0.28], repair: true, yard: ['mule', 'prospector', 'ox', 'warden'], grade: 4,
+      prof: { ore: 'P', alloys: 'P', food: 'C', meds: 'C', lux: 'C' }, about: 'A guild town on dry plains. The Militia keeps a frigate wing here against the packs.' },
+    { id: 'bulkskim', sys: 'marrow', name: 'Bulk Skimmer', body: 'bulk', phase: 4.4, repair: true, yard: null,
+      prof: { fuel: 'P', water: 'P', tech: 'C', food: 'C', alloys: 'C' }, about: 'A gas skimmer on Bulk’s storms.' },
+    { id: 'marrowpit', sys: 'marrow', name: 'Marrow Pit', fixed: beltSpot('marrow', 30000), repair: true, yard: ['prospector', 'dredger'], grade: 4, cMult: 1.2,
+      prof: { ore: 'P', plat: 'P', food: 'C', fuel: 'C', meds: 'C' }, about: 'A deep-core mine in a broken moon. Platinum out, at a price.' },
+    // Tarn
+    { id: 'fenhold', sys: 'tarn', name: 'Fenhold', body: 'fen', site: [-0.22, 0.26], repair: true, yard: ['kestrel', 'corsair', 'sentry'], grade: 4, cMult: 1.4,
+      prof: { food: 'P', water: 'P', tech: 'C', meds: 'C', alloys: 'C', fuel: 'C' }, about: 'Stilt towns over Fen’s swamps. Food out; it pays frontier rates for the rest.' },
+    { id: 'tarnrock', sys: 'tarn', name: 'Tarn Rock', fixed: beltSpot('tarn', 26000), repair: true, yard: null, cMult: 1.45,
+      prof: { ore: 'P', plat: 'P', food: 'C', meds: 'C', fuel: 'C' }, about: 'Claim-jumpers dug into the belt. Ore and platinum out.' },
+    { id: 'slagpost', sys: 'tarn', name: 'Slag Post', body: 'slag', phase: 2.7, repair: true, yard: null, cMult: 1.5,
+      prof: { water: 'P', lux: 'P', food: 'C', tech: 'C', meds: 'C', alloys: 'C' }, about: 'An ice-mining post on a cold moon. Lonely, and well paid for supplies.' },
+    // Scour
+    { id: 'dunerest', sys: 'scour', name: 'Dune Rest', body: 'dune', site: [0.28, 0.2], repair: true, yard: null, cMult: 1.5,
+      prof: { ore: 'P', lux: 'P', water: 'C', food: 'C', meds: 'C' }, about: 'A dusty waystation where Scour’s miners spend their pay.' },
+    { id: 'scourclaims', sys: 'scour', name: 'Scour Claims', fixed: beltSpot('scour', 22000), repair: true, yard: ['prospector', 'ox'], grade: 4, cMult: 1.5,
+      prof: { ore: 'P', plat: 'P', water: 'P', food: 'C', fuel: 'C', tech: 'C' }, about: 'Independent claims in a quiet belt rich with platinum.' },
+    // Carrion
+    { id: 'gallows', sys: 'carrion', name: 'Gallows Market', body: 'rot', phase: 1.8, repair: true, yard: ['corsair', 'wraith', 'paladin', 'aegis'], grade: 8, cMult: 2.0,
+      prof: { lux: 'P', fuel: 'P', tech: 'C', meds: 'C', food: 'C', crys: 'C', voidm: 'C' }, about: 'The pirate lords’ own market in Rot’s rings. Everything is for sale, and everything costs double.' }
   ];
   for (const s of ALL_STATIONS) s.sys = s.sys || 'tamsin';
   const ST = Object.fromEntries(ALL_STATIONS.map(s => [s.id, s]));
   // jump gates come in pairs: [system, angle, distance from its star] at each end
   const GATES = [];
   for (const [a, aa, ad, b, ba, bd] of [['tamsin', 0.9, 47000, 'calyx', 3.6, 42000], ['tamsin', 4.3, 50000, 'vesper', 1.6, 44000],
-                                         ['calyx', 5.5, 46000, 'hollow', 2.6, 40000], ['vesper', 5.4, 56000, 'hollow', 0.5, 42000]]) {
+                                         ['calyx', 5.5, 46000, 'hollow', 2.6, 40000], ['vesper', 5.4, 56000, 'hollow', 0.5, 42000],
+                                         ['tamsin', 6.1, 52000, 'aurum', 3.1, 60000], ['aurum', 5.4, 62000, 'marrow', 2.3, 50000], ['marrow', 4.9, 52000, 'calyx', 2.5, 44000],
+                                         ['aurum', 0.4, 58000, 'cassia', 3.5, 50000], ['cassia', 2.4, 52000, 'vesper', 6.2, 50000], ['cassia', 0.3, 56000, 'tarn', 3.4, 44000],
+                                         ['tarn', 4.6, 46000, 'hollow', 1.3, 38000], ['tarn', 2.0, 46000, 'scour', 5.2, 40000], ['hollow', 5.9, 44000, 'carrion', 3.1, 42000]]) {
     GATES.push({ id: `gate-${a}-${b}`, sys: a, to: b, pos: [Math.cos(aa) * ad, Math.sin(aa) * ad], name: SY[b].name + ' Gate' },
                { id: `gate-${b}-${a}`, sys: b, to: a, pos: [Math.cos(ba) * bd, Math.sin(ba) * bd], name: SY[a].name + ' Gate' });
   }
@@ -1063,7 +1157,11 @@ h1 {
   const ACES = ['Vex Marrow', 'Ilsa Crane', 'Red Okafor', 'Doc Halloran', 'Juno Sable', 'Teague Rook', 'Mara Venn', 'Old Pike', 'Sister Ash', 'Cato Brandt', 'Nyx Calder', 'Rhett Lowe'];
   const TIER_RANGE = { foundry: [0, 1], ring: [0, 1], meridian: [0, 2], shoal: [1, 2], skimmer: [1, 3], outpost: [2, 3], cinder: [0, 1], haven: [0, 1], tidewater: [0, 2], frost: [2, 3],
     kiln: [1, 2], dustport: [1, 2], rubble: [1, 2], deep: [1, 3], vhigh: [1, 2], spire: [1, 3], hold: [2, 3], blackdock: [2, 4], scrap: [2, 3], refuge: [2, 3],
-    mereport: [2, 3], cinderhold: [2, 3], pearlgate: [3, 4], gloamhaven: [3, 4], lastlight: [3, 4], vergepost: [3, 4] };
+    mereport: [2, 3], cinderhold: [2, 3], pearlgate: [3, 4], gloamhaven: [3, 4], lastlight: [3, 4], vergepost: [3, 4],
+    crownport: [0, 2], crowncity: [0, 2], giltworks: [0, 1], sandmere: [0, 1], regalspire: [0, 2], saltreach: [0, 1], sceptreyard: [1, 2], gildedbelt: [1, 2],
+    orchidring: [0, 1], bloomport: [0, 2], azurequay: [0, 1], lagoonhigh: [1, 2], marbledock: [1, 2], glimmer: [1, 2],
+    anvilforge: [1, 2], gristtown: [1, 3], bulkskim: [1, 2], marrowpit: [1, 3], fenhold: [2, 3], tarnrock: [2, 3], slagpost: [2, 3],
+    dunerest: [2, 3], scourclaims: [2, 3], gallows: [3, 4] };
   const BOARD_MS = 15 * 60000, MAX_ACTIVE = 5, BOARD_N = 4;
   const MISSION_GUILD = { bounty: 'combat', patrol: 'combat', deliver: 'trade', mine: 'mining', survey: 'survey' };
   function cleanMission(m) {
@@ -1261,7 +1359,7 @@ h1 {
       save.credits += bonus; save.migrated = true;
       showNotice(`Welcome back, captain. The scrap you salvaged in the old Driftward was sold for ${fmt(bonus)} credits.`);
     } else if (save.stats.trades === 0) {
-      showNotice('Buy goods where they are made and sell them where they are in demand. Open the map to see each station. Pirates hunt the outer system.');
+      showNotice('Buy goods where they are made and sell them where they are in demand. Open the map to see each station and how safe each system is.');
     }
     if (save.seen < 3) {
       save.seen = 3;
@@ -2379,7 +2477,11 @@ h1 {
   const GOOD_COLOR = Object.fromEntries(GOODS.map(g => [g.id, css.getPropertyValue('--g-' + g.id).trim()]));
   const STATION_ACCENT = { foundry: C.coral, ring: C.mend, meridian: C.ice, shoal: C.brass, skimmer: '#e2c48c', outpost: C.violet, cinder: '#ff9a6b', haven: C.mend, tidewater: C.ice, frost: '#cfe6ff',
     kiln: '#ff7a5a', dustport: '#e0a070', rubble: C.brass, deep: '#7fc8b0', vhigh: C.mend, spire: '#a98aff', hold: '#bcd4ff', blackdock: C.violet, scrap: '#c9a87e', refuge: '#c070ff',
-    mereport: '#5ad0b0', cinderhold: '#ff8a3a', pearlgate: '#6aa0ff', gloamhaven: '#ff5060', lastlight: '#b0a0ff', vergepost: '#e8f0ff' };
+    mereport: '#5ad0b0', cinderhold: '#ff8a3a', pearlgate: '#6aa0ff', gloamhaven: '#ff5060', lastlight: '#b0a0ff', vergepost: '#e8f0ff',
+    crownport: '#ffd890', crowncity: '#ffd890', giltworks: '#ff9a5a', sandmere: '#e0b070', regalspire: C.ice, saltreach: C.mend, sceptreyard: '#e8c890', gildedbelt: C.brass,
+    orchidring: C.mend, bloomport: '#ff9ad0', azurequay: '#6ad0ff', lagoonhigh: C.ice, marbledock: '#d8e0f0', glimmer: '#ff9ad8',
+    anvilforge: '#ff8a4a', gristtown: '#e0a070', bulkskim: '#d0a070', marrowpit: C.brass, fenhold: '#8ab070', tarnrock: '#c9a87e', slagpost: '#b8c8d8',
+    dunerest: '#d8a868', scourclaims: C.brass, gallows: '#a8e060' };
 
   // ---- colour helpers
   const hexRgb = hex => { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
@@ -2644,7 +2746,45 @@ h1 {
               pal: { forest: '#1a5a4a', grass: '#4a9a7a', desert: '#a8a080', shallow: '#3aa0c0' }, seed: 51 },
     ghost:  { kind: 'ice', tilt: 1.1, dir: -0.3, spin: 0, detail: 1, bump: 0.014, amb: 0.05, wrap: 0, atmo: '#e0e8ff', atmoK: 0.3, margin: 1.05, pal: { ice1: '#a0b0d0', ice2: '#ffffff', linea: '#6a80c0' }, seed: 53 },
     oracle: { kind: 'gas', tilt: Math.acos(0.3), dir: -0.5, spin: 0.003, detail: 0.5, detailStretch: true, bump: 0, amb: 0.02, wrap: 0.1, atmo: '#e0e8ff', atmoK: 0.45, margin: 1.05,
-              pal: { band1: '#f0f4ff', band2: '#a8b4d8', band3: '#5a6488', storm: '#c8d8ff', haze: '#ffffff' }, seed: 55 }
+              pal: { band1: '#f0f4ff', band2: '#a8b4d8', band3: '#5a6488', storm: '#c8d8ff', haze: '#ffffff' }, seed: 55 },
+    // the inner worlds and the frontier
+    aurum_star:   { kind: 'star', tilt: 1.2, dir: 0.3, spin: 0.003, margin: 1, pal: { sunHot: '#fffaf0', sunMid: '#ffd890', sunCool: '#e09030' }, seed: 61 },
+    cassia_star:  { kind: 'star', tilt: 1.15, dir: -0.4, spin: 0.002, margin: 1, pal: { sunHot: '#f8fdff', sunMid: '#a8e4ff', sunCool: '#3aa0e0' }, seed: 63 },
+    marrow_star:  { kind: 'star', tilt: 1.25, dir: 0.6, spin: 0.004, margin: 1, pal: { sunHot: '#fff2e0', sunMid: '#ffa860', sunCool: '#d0601a' }, seed: 65 },
+    tarn_star:    { kind: 'star', tilt: 1.1, dir: -0.2, spin: 0.003, margin: 1, pal: { sunHot: '#fffff0', sunMid: '#f4e48a', sunCool: '#c0a020' }, seed: 67 },
+    scour_star:   { kind: 'star', tilt: 1.2, dir: 0.4, spin: 0.005, margin: 1, pal: { sunHot: '#ffd8c8', sunMid: '#ff7a50', sunCool: '#b02a1a' }, seed: 69 },
+    carrion_star: { kind: 'star', tilt: 1.05, dir: 0.8, spin: 0.005, margin: 1, pal: { sunHot: '#f8ffe8', sunMid: '#c0e070', sunCool: '#5a8a1a' }, seed: 71 },
+    crown:  { kind: 'garden', tilt: 1.05, dir: 0.4, spin: 0, detail: 0.8, bump: 0.02, amb: 0.025, wrap: 0.12, atmo: '#80b8ff', atmoK: 0.9, emit: '#ffd890', emitDay: 0, cloudSpin: 0.002, margin: 1.09,
+              pal: { forest: '#2a5a3a', grass: '#6a9a5a', desert: '#c8b080', shallow: '#3aa0c0' }, seed: 73 },
+    gilt:   { kind: 'garden', tilt: 1.1, dir: -0.3, spin: 0, detail: 1, bump: 0.022, amb: 0.03, wrap: 0.1, atmo: '#ffd0a0', atmoK: 0.5, cloudSpin: 0.0012, noSpec: true, margin: 1.07,
+              pal: { deep: '#5a3a1a', sea: '#7a5028', shallow: '#a8783a', forest: '#9a6a3a', grass: '#c89a58', desert: '#e8c080', sand: '#f0d8a0', rock: '#7a5a3a', snow: '#fff0d8' }, seed: 75 },
+    regal:  { kind: 'ocean', tilt: 1.15, dir: 0.2, spin: 0, detail: 0.6, bump: 0.02, amb: 0.025, wrap: 0.12, atmo: '#6aa8ff', atmoK: 1, emit: '#ffe0a0', emitDay: 0, cloudSpin: 0.002, margin: 1.09,
+              pal: { deep: '#061a4a', sea: '#0e3a8a', shallow: '#2a7ad0', sand: '#e0d8b0', forest: '#2a6a3a', rock: '#5a6a5a' }, seed: 77 },
+    sceptre: { kind: 'gas', tilt: Math.acos(0.26), dir: 0.3, spin: 0.004, detail: 0.5, detailStretch: true, bump: 0, amb: 0.02, wrap: 0.1, atmo: '#ffe0b0', atmoK: 0.45, margin: 1.05,
+              pal: { band1: '#fff0d0', band2: '#d8a860', band3: '#7a5028', storm: '#fff0a0', haze: '#fff8e8' }, seed: 79 },
+    vigil:  { kind: 'ice', tilt: 0.95, dir: -0.5, spin: 0, detail: 1, bump: 0.014, amb: 0.04, wrap: 0, atmo: '#d0e0ff', atmoK: 0.3, margin: 1.05, pal: { ice1: '#a8b8d8', ice2: '#ffffff', linea: '#7a8ac0' }, seed: 81 },
+    orchid: { kind: 'garden', tilt: 1.0, dir: 0.5, spin: 0, detail: 0.8, bump: 0.02, amb: 0.025, wrap: 0.12, atmo: '#a0d8ff', atmoK: 0.9, cloudSpin: 0.0022, margin: 1.09,
+              pal: { forest: '#2a6a4a', grass: '#8ac070', desert: '#d8c0a0', shallow: '#40c0d0' }, seed: 83 },
+    lagoon: { kind: 'ocean', tilt: 1.2, dir: -0.2, spin: 0, detail: 0.6, bump: 0.02, amb: 0.025, wrap: 0.12, atmo: '#70d0ff', atmoK: 1, emit: '#fff0c0', emitDay: 0, cloudSpin: 0.0018, margin: 1.09,
+              pal: { deep: '#04304a', sea: '#0a6a9a', shallow: '#30c8e0', sand: '#f0f0d0', forest: '#2a8a5a', rock: '#5a7a7a' }, seed: 85 },
+    marble: { kind: 'gas', tilt: Math.acos(0.3), dir: -0.4, spin: 0.003, detail: 0.5, detailStretch: true, bump: 0, amb: 0.02, wrap: 0.1, atmo: '#e8f0ff', atmoK: 0.45, margin: 1.05,
+              pal: { band1: '#ffffff', band2: '#c0cce0', band3: '#6a7a98', storm: '#e0e8ff', haze: '#ffffff' }, seed: 87 },
+    anvil:  { kind: 'lava', tilt: 1.0, dir: 0.2, spin: 0, detail: 1, bump: 0.012, amb: 0.03, wrap: 0, atmo: '#ff9a5a', atmoK: 0.28, emit: '#ff7a2a', emitDay: 0.5, margin: 1.06,
+              pal: { basalt: '#1e1610', ash: '#4a3a2e', rust: '#7a3a1e', lavaDim: '#e06a1a', crust: '#180e08' }, seed: 89 },
+    grist:  { kind: 'garden', tilt: 1.05, dir: -0.6, spin: 0, detail: 1, bump: 0.022, amb: 0.03, wrap: 0.1, atmo: '#f0c090', atmoK: 0.5, cloudSpin: 0.0012, noSpec: true, margin: 1.07,
+              pal: { deep: '#3a2a1a', sea: '#5a4228', shallow: '#8a6a40', forest: '#6a5a30', grass: '#a89050', desert: '#d8b478', sand: '#e8cc98', rock: '#5a4a3a', snow: '#f0e8d8' }, seed: 91 },
+    bulk:   { kind: 'gas', tilt: Math.acos(0.28), dir: 0.5, spin: 0.005, detail: 0.5, detailStretch: true, bump: 0, amb: 0.02, wrap: 0.1, atmo: '#ffd0a0', atmoK: 0.45, margin: 1.05,
+              pal: { band1: '#f8dcb8', band2: '#c07a48', band3: '#5a3018', storm: '#ffb070', haze: '#fff0e0' }, seed: 93 },
+    fen:    { kind: 'garden', tilt: 1.0, dir: 0.3, spin: 0, detail: 0.8, bump: 0.02, amb: 0.025, wrap: 0.12, atmo: '#b0d8a0', atmoK: 0.9, cloudSpin: 0.0016, margin: 1.09,
+              pal: { forest: '#2a4a2a', grass: '#5a7a3a', desert: '#8a8a5a', shallow: '#4a7a5a' }, seed: 95 },
+    slag:   { kind: 'ice', tilt: 1.0, dir: 0.4, spin: 0, detail: 1, bump: 0.016, amb: 0.05, wrap: 0, atmo: '#c0d0e0', atmoK: 0.25, margin: 1.05, pal: { ice1: '#6a7a8a', ice2: '#d8e0e8', linea: '#4a5a6a' }, seed: 97 },
+    dune:   { kind: 'garden', tilt: 1.1, dir: 0.5, spin: 0, detail: 1, bump: 0.022, amb: 0.03, wrap: 0.1, atmo: '#ffc090', atmoK: 0.5, cloudSpin: 0.001, noSpec: true, margin: 1.07,
+              pal: { deep: '#5a2a1a', sea: '#7a4228', shallow: '#a8683a', forest: '#9a5a32', grass: '#c88a50', desert: '#e8b070', sand: '#f0c890', rock: '#6a4030', snow: '#f8e0c8' }, seed: 99 },
+    hulk:   { kind: 'gas', tilt: Math.acos(0.3), dir: -0.3, spin: 0.004, detail: 0.5, detailStretch: true, bump: 0, amb: 0.02, wrap: 0.1, atmo: '#f0b090', atmoK: 0.45, margin: 1.05,
+              pal: { band1: '#e8c0a8', band2: '#a0604a', band3: '#4a2418', storm: '#ff9a70', haze: '#ffe0d0' }, seed: 101 },
+    bone:   { kind: 'ice', tilt: 0.95, dir: -0.2, spin: 0, detail: 1, bump: 0.016, amb: 0.05, wrap: 0, atmo: '#e0e8c0', atmoK: 0.25, margin: 1.05, pal: { ice1: '#8a8a70', ice2: '#f0f0dc', linea: '#6a7a3a' }, seed: 103 },
+    rot:    { kind: 'gas', tilt: Math.acos(0.25), dir: 0.4, spin: 0.004, detail: 0.5, detailStretch: true, bump: 0, amb: 0.02, wrap: 0.1, atmo: '#d0f0a0', atmoK: 0.45, margin: 1.05,
+              pal: { band1: '#d8e8b0', band2: '#7a9040', band3: '#2a3a14', storm: '#e0ff70', haze: '#f0ffe0' }, seed: 105 }
   };
   const B3 = {};
   for (const id in BODY3D) {
@@ -3548,11 +3688,21 @@ h1 {
     reach:    { sky: ['#02040d', '#16264a'], haze: '#8fb6ff', land: ['#8aa4c8', '#bcd0ea', '#e6f0ff'], stars: true, giant: 'gallow', sun: '#ffffff' },
     cairn:    { sky: ['#3a1e14', '#d0905e'], haze: '#f4c896', land: ['#8a4a2a', '#6a3420', '#3a1c12'], sun: '#ffb090' },
     lumen:    { sky: ['#1a1450', '#8a7ae0'], haze: '#e0d8ff', land: ['#3a1a7a', '#c8b8e0', '#3a6a6a'], sea: true, clouds: true, sun: '#f0f4ff' },
-    shard:    { sky: ['#05030d', '#1e1638'], haze: '#a080ff', land: ['#3a3450', '#5a5478', '#8a84a8'], stars: true, giant: 'maw', sun: '#e8d0ff' }
+    shard:    { sky: ['#05030d', '#1e1638'], haze: '#a080ff', land: ['#3a3450', '#5a5478', '#8a84a8'], stars: true, giant: 'maw', sun: '#e8d0ff' },
+    crown:    { sky: ['#2a5ab0', '#b0d8f0'], haze: '#e8f4ff', land: ['#6a9a5a', '#4a7a3a', '#2a5228'], clouds: true, sun: '#fff8e0' },
+    gilt:     { sky: ['#6a3a1a', '#f0c088'], haze: '#ffe0b0', land: ['#c89a58', '#a8783a', '#6a4a24'], sun: '#fff0c0' },
+    regal:    { sky: ['#1a4a9a', '#90c8f0'], haze: '#d8ecff', land: ['#2a6ab0', '#d8d0a8', '#3a6a3a'], sea: true, clouds: true, sun: '#fff8e0' },
+    orchid:   { sky: ['#2a70c0', '#b8e4f8'], haze: '#eaf8ff', land: ['#8ac070', '#5a9a50', '#2a6a3a'], clouds: true, sun: '#f8fcff' },
+    lagoon:   { sky: ['#1a6aa8', '#98e0f8'], haze: '#e0f8ff', land: ['#20a0c8', '#f0f0d0', '#2a8a5a'], sea: true, clouds: true, sun: '#f8fcff' },
+    grist:    { sky: ['#4a2a18', '#e0a870'], haze: '#f8d0a0', land: ['#a89050', '#7a6438', '#4a3a22'], sun: '#ffd0a0' },
+    fen:      { sky: ['#2a3a2a', '#8aa080'], haze: '#c8d8c0', land: ['#5a7a3a', '#3a5a2a', '#22381a'], clouds: true, sun: '#fffbe0' },
+    dune:     { sky: ['#3a1a10', '#d8885a'], haze: '#f0b890', land: ['#c88a50', '#9a6038', '#5a3420'], sun: '#ffc0a0' }
   };
   // time of day and weather follow the wall clock, offset per port: a day lasts 48 minutes, the weather turns every 12
   const SURF_WX = { ember: ['clear', 'ash', 'smog'], verdance: ['clear', 'clear', 'cloudy', 'rain', 'storm', 'fog'], meridian: ['clear', 'cloudy', 'rain', 'storm', 'fog'],
-    reach: ['clear', 'clear', 'snow'], cairn: ['clear', 'dust', 'dust', 'cloudy'], lumen: ['clear', 'cloudy', 'rain', 'fog'], shard: ['clear', 'clear', 'snow'] };
+    reach: ['clear', 'clear', 'snow'], cairn: ['clear', 'dust', 'dust', 'cloudy'], lumen: ['clear', 'cloudy', 'rain', 'fog'], shard: ['clear', 'clear', 'snow'],
+    crown: ['clear', 'clear', 'cloudy', 'rain', 'storm', 'fog'], gilt: ['clear', 'clear', 'dust'], regal: ['clear', 'cloudy', 'rain', 'storm'], orchid: ['clear', 'clear', 'cloudy', 'rain', 'fog'],
+    lagoon: ['clear', 'clear', 'cloudy', 'rain', 'storm'], grist: ['clear', 'dust', 'cloudy'], fen: ['fog', 'rain', 'cloudy', 'storm', 'clear'], dune: ['clear', 'dust', 'dust'] };
   const ORBIT_WX = ['clear', 'clear', 'aurora', 'meteors', 'flare'];
   const WX_NAME = { clear: '', cloudy: 'overcast', rain: 'rain', storm: 'thunderstorm', fog: 'fog', snow: 'ice flurries', dust: 'dust storm', ash: 'ash fall',
     smog: 'volcanic haze', aurora: 'aurora', meteors: 'meteor shower', flare: 'solar storm' };
@@ -3724,7 +3874,10 @@ h1 {
   //      (the whole picture is mirrored for some stations). S carries the canvas, size, random source and lighting.
   const STATION_LAYOUT = { meridian: 'ring', mereport: 'ring', ring: 'wheel', hold: 'wheel', pearlgate: 'wheel', skimmer: 'spire', vhigh: 'spire', lastlight: 'spire',
     foundry: 'industrial', kiln: 'industrial', deep: 'industrial', cinderhold: 'industrial', shoal: 'mining', rubble: 'mining',
-    scrap: 'frontier', outpost: 'frontier', blackdock: 'frontier', gloamhaven: 'frontier', vergepost: 'frontier' };
+    scrap: 'frontier', outpost: 'frontier', blackdock: 'frontier', gloamhaven: 'frontier', vergepost: 'frontier',
+    crownport: 'ring', regalspire: 'spire', sceptreyard: 'industrial', giltworks: 'industrial', gildedbelt: 'mining',
+    orchidring: 'wheel', lagoonhigh: 'spire', marbledock: 'ring', glimmer: 'mining',
+    anvilforge: 'industrial', bulkskim: 'spire', marrowpit: 'mining', tarnrock: 'mining', slagpost: 'frontier', scourclaims: 'mining', gallows: 'frontier' };
   // a lit cylinder standing up, or lying along the view, and a sphere
   function cylV(S, x, y0, y1, r) {
     const { g, night, sunC } = S, cg = g.createLinearGradient(x - r, 0, x + r, 0);
@@ -5362,7 +5515,7 @@ h1 {
     : sel.startsWith('m:') && activeMission(sel.slice(2)) ? activeMission(sel.slice(2)).sys || null : null;
   function setMapHead() {
     const chart = mapView === 'chart';
-    $('mapEyebrow').textContent = chart ? 'Known space' : `${SY[mapSys].name} · ${SEC[SY[mapSys].sec].name}${mapSys === SYS.id ? ' · you are here' : ''}`;
+    $('mapEyebrow').textContent = chart ? 'Known space' : `${SY[mapSys].name} · ${SEC[SY[mapSys].sec].short}`;
     $('mapTitle').textContent = chart ? 'Star chart' : 'System map';
     $('mapViewBtn').textContent = chart ? 'System map' : 'Star chart';
     $('mapLegend').hidden = chart;
@@ -5428,7 +5581,7 @@ h1 {
         g.strokeStyle = sel ? rgba(C.brass, 1 - pr) : rgba(C.ice, 0.8); g.lineWidth = 2; g.beginPath(); g.arc(x, y, r + 8 + (sel ? pr * 12 : 0), 0, TAU); g.stroke();
       }
       const n = ALL_STATIONS.filter(s => s.sys === S.id && stationOpen(s)).length;
-      const sub = here ? 'You are here' : S.deep ? (save.charted.includes(S.id) ? 'Charted · outpost open' : `Uncharted · depth ${S.deep}`) : `${n} stations · toll ${fmt(S.toll)} cr`;
+      const sub = here ? 'You are here' : S.deep ? (save.charted.includes(S.id) ? 'Charted · outpost open' : `Uncharted · depth ${S.deep}`) : `${n} station${n === 1 ? "" : "s"} · toll ${fmt(S.toll)} cr`;
       g.font = '500 11px Barlow, system-ui, sans-serif';
       const half = g.measureText(sub).width / 2 + 6, lx = clamp(x, half, mapW - half);
       g.fillStyle = C.dim; g.fillText(sub, lx, y + r + 28);
@@ -5585,7 +5738,7 @@ h1 {
       return;
     }
     const s = mapSel && ST[mapSel];
-    if (!s) { $('miName').textContent = mapView === 'chart' ? 'Tap a system' : 'Tap a station or gate · drag and pinch to look around'; $('miLine1').textContent = mapView === 'chart' ? 'Gates link the systems, and each jump costs a toll. Rifts lead to the deep systems your survey ships have found.' : 'Prices you have seen show up here.'; b.hidden = true; return; }
+    if (!s) { $('miName').textContent = mapView === 'chart' ? 'Tap a system' : 'Tap a station or gate · drag and pinch to look around'; $('miLine1').textContent = mapView === 'chart' ? 'Gates link the systems, and each jump costs a toll. Rifts lead to the deep systems your survey ships have found.' : `${SEC[SY[mapSys].sec].name}: ${SEC[SY[mapSys].sec].about} Prices you have seen show up here.`; b.hidden = true; return; }
     const t = nowS(), [yx, yy] = you(), [sx, sy] = stationPos(s, t);
     const here = mode === 'docked' && save.at === s.id, d = Math.hypot(sx - yx, sy - yy);
     $('miName').textContent = s.name;

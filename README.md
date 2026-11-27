@@ -1,6 +1,6 @@
 # Driftward
 
-An open-space trading, mining, exploration and combat game for phones (iOS and Android) and desktop browsers. You fly a ship across four star systems joined by jump gates, and find six more beyond hidden rifts. You trade between stations, mine rare ores, scan signals, take contracts for four guilds, climb their ranks, buy bigger ships, and refit and paint them. Progress is saved to the player's Claude account.
+An open-space trading, mining, exploration and combat game for phones (iOS and Android) and desktop browsers. You fly a ship across ten star systems joined by jump gates, and find six more beyond hidden rifts. You trade between stations, mine rare ores, scan signals, take contracts for four guilds, climb their ranks, buy bigger ships, and refit and paint them. Progress is saved to the player's Claude account.
 
 - **Play it:** https://claude.ai/artifact/Qtub37NR7gg9mzJk5HvoAH (private until shared from the artifact's Share menu)
 - **Source:** `driftward.html`, a single self-contained page with no build step. Fonts come from Google Fonts; everything else is inline.
@@ -22,11 +22,24 @@ Then open http://127.0.0.1:5175. Locally the game saves to the browser's localSt
   - Jump charges the hyperdrive and carries you most of the way to the course in seconds. Pirates within 2.5 Gm block it.
   - Keyboard: A/D turn, W/S speed, X stop, Q shield, Space fire, J jump, G autopilot, E dock, land or use a gate, M map.
   - Pinch two fingers together in flight to zoom out into the map (on a desktop, scroll down). The camera follows the pinch, and past `PINCH_OPEN` the map opens.
-- **Systems:** the systems are joined in a ring by jump gates, and each gate charges a toll.
+  - The camera frames the ship by its size (`sizeZoom()`): bigger ships fly further out. Spreading two fingers (or scrolling up) zooms in, up to `zoomInMax()`, and the zoom (`zoomUser`) stays until you pinch again.
+- **Systems:** the systems are joined by jump gates, and each gate charges a toll.
   - **Tamsin:** the yellow home system.
   - **Calyx:** a red dwarf with mines and heavy shipyards.
   - **Vesper:** a blue star with high-tech worlds and the best fittings.
   - **Hollow:** a lawless violet dwarf with pirates everywhere, top prices and black-market warships.
+  - **Aurum:** the capital, eight stations around a golden star. Crown Station's admiralty yards sell every warship up to the Monarch.
+  - **Cassia:** a wealthy blue-white system of garden worlds and island resorts.
+  - **Marrow:** an orange mining system between Calyx and Aurum.
+  - **Tarn** and **Scour:** frontier systems past Cassia.
+  - **Carrion:** the pirate stronghold beyond Hollow, with one black market.
+- **Security:** each system has a level (`sec`, described in `SEC`). The busiest systems are the safest.
+  - High (Tamsin, Aurum, Cassia): no pirates but bounty targets. Militia patrol ships (`law`) fly between stations.
+  - Medium (Calyx, Vesper, Marrow): pirate packs (`packs`) roam between waypoints and show on the radar and the system map. Within reach they attack; a broken pack is replaced elsewhere after 75 seconds.
+  - Low (Tarn, Scour, Halcyon, Ashfall, Thalassa): pirates turn up anywhere away from stations and gates.
+  - Unsafe (Hollow, Carrion, Gloam, Nadir, Verge): pirates turn up often, in groups, with gunships, frigates and carriers, and packs roam as well.
+  - `zoneDz()` gives pirate strength at a point; `dangerAt()` is the same where random pirates appear, and 0 elsewhere.
+- **Pirates:** `PIRATE_KIND` holds raiders, gunships (twin guns, about three times the hull), frigates (turrets that fire in any direction), carriers (turrets, and up to four fighters out at once) and fighters. Heavy ships drop more cargo and pay larger bounties.
   - Fly into a gate's ring and tap the gate button. You come out at the paired gate in the next system.
   - A course set for a station in another system leads to the next gate on the way, then carries on after you arrive.
   - The map has a Star chart view of every known system and can show any system's map.
@@ -77,15 +90,17 @@ Then open http://127.0.0.1:5175. Locally the game saves to the browser's localSt
   - Experience comes from profitable sales, pirate kills, mined rocks, scanned signals, charted systems and contracts.
   - Big ships need ranks to buy (`req`). Saves made before guilds existed are seeded from their stats in `normalize()`.
 - **Economy:** 8 trade goods and 3 rare ores. Each station makes some goods and demands others; trading moves prices, which recover over about five minutes. News events from across the cluster cause temporary shortages and surpluses.
-- **Ships:** 23 ships, each sold at the yards of particular systems, with trade-in. The biggest are sold only at the deep outposts. Hull traits:
-- **Fleet:** players can own up to seven ships (`MAX_FLEET` stored, plus the one they fly).
-  - At a shipyard, "Buy and keep both" pays full price and parks the current ship at that station, with its refits, paint and fittings. The new hull comes bare.
-  - The Yard tab lists the fleet. A ship docked where you are can be flown (your cargo moves across if it fits) or sold for 60% of its price. A ship elsewhere can be ferried to you for a fee that grows with its price and the jumps between (`ferryFee()`).
+- **Ships:** 29 ships, each sold at the yards of particular systems, with trade-in. The biggest are sold only at the deep outposts and Crown Station. Hull traits:
   - perk mining: rocks break faster and drop more;
   - perk stealth: fewer pirates find you;
   - perk swift: a faster cruise;
   - `rig`: the mining rig grade (Prospector and Ox 1, Dredger 2, Colossus 3);
-  - `scan`: the survey drive grade (Pathfinder 1, Horizon 2, Odyssey 3).
+  - `scan`: the survey drive grade (Pathfinder 1, Horizon 2, Odyssey 3);
+  - `tur`: turrets that track the nearest pirate and fire on their own in any direction (`updateTurrets()`). Sentry 1, Warden 2, Paladin 3, Aegis 4, Hive 2, Monarch 6; Regent 2, Bastion 3, Dreadnought and Sovereign 4;
+  - `bays`: fighters in the hangar (Hive 3, Monarch 8). They launch when pirates are near and return when it is clear (`updateWing()`). A lost fighter is rebuilt every `WING_REBUILD` seconds in flight, and all are aboard at every launch.
+- **Fleet:** players can own up to seven ships (`MAX_FLEET` stored, plus the one they fly).
+  - At a shipyard, "Buy and keep both" pays full price and parks the current ship at that station, with its refits, paint and fittings. The new hull comes bare.
+  - The Yard tab lists the fleet. A ship docked where you are can be flown (your cargo moves across if it fits) or sold for 60% of its price. A ship elsewhere can be ferried to you for a fee that grows with its price and the jumps between (`ferryFee()`).
 - **Refits:**
   - There are four refits. Each level costs more than the one before.
   - Each level past the first also uses goods from the hold: Electronics, Fuel cells or Alloys.
@@ -94,7 +109,7 @@ Then open http://127.0.0.1:5175. Locally the game saves to the browser's localSt
 - **Hangar:**
   - Any station repaints your ship: hull colour, trim, markings, engine glow and canopy.
   - You can name your ship.
-  - Shipyards sell fittings: one gun type (pulse, scatter, lance, storm) and one module (tractor beam, scanner, shield capacitor, afterburner, repair nanites). Each is bought once and swapped for free.
+  - Shipyards sell fittings: one gun type (pulse, scatter, lance, storm) and one module (tractor beam, scanner, shield capacitor, afterburner, repair drones). Repair drones (id `nanites`) weld 5% of the hull back every `DRONE_STEP` seconds, once `DRONE_WAIT` seconds pass without a hit, and show at work beside the ship. Each is bought once and swapped for free.
 - **Missions:** each board posts four contracts, one per guild. You can hold up to five (`MAX_ACTIVE`).
   - Militia: a bounty (a named ace and their wing at a marked position) or a patrol (destroy N pirates).
   - Traders' Guild: deliver N units of a good to a station, up to two jumps away.
