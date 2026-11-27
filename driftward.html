@@ -388,6 +388,19 @@ h1 {
 .map-top .eyebrow { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .map-top h2 { margin: 2px 0 0; font: 700 clamp(1.1rem, 5.4vw, 1.4rem)/1 var(--display); color: #fff; white-space: nowrap; }
 #mapC { width: 100%; height: 100%; display: block; touch-action: none; min-height: 0; }
+.log-screen { grid-template-rows: auto auto minmax(0, 1fr); }
+.log-tabs { position: static; grid-template-columns: repeat(3, 1fr); margin-block: 6px 4px; }
+.log-body { overflow-y: auto; padding-block: 8px calc(24px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 12px; align-content: start; }
+.log-body .subhead:first-child { margin-top: 4px; }
+.asset { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; }
+.asset .a-name { font: 700 1rem/1.15 var(--display); color: #fff; }
+.asset .a-sub { font-size: .82rem; color: var(--dim); }
+.asset .a-goods { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: .82rem; color: var(--text); }
+.asset .a-goods span { display: inline-flex; align-items: center; gap: 5px; }
+.asset .a-goods i { width: 8px; height: 8px; border-radius: 2px; }
+.store-card { display: grid; gap: 10px; }
+.store-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 10px; }
+.store-row .tbtn { min-width: 64px; }
 .map-info { display: grid; gap: 8px; padding-block: 14px calc(16px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: linear-gradient(180deg, var(--deep), var(--space)); }
 .map-info h3 { margin: 0; font: 700 1.2rem/1.1 var(--display); color: #fff; }
 .map-info p { margin: 0; font-size: .88rem; color: var(--dim); }
@@ -401,6 +414,11 @@ h1 {
   .g-btns { grid-template-columns: repeat(2, 1fr); }
   .seg-bar { width: 6.5rem; }
   .sbar { grid-template-columns: 3.8rem minmax(0, 1fr) 2.6rem 2.6rem; }
+  /* three round buttons beside the vitals on a phone */
+  .hud-row { gap: 8px; }
+  .hud-btns { gap: 6px; flex-shrink: 0; }
+  .hud-btns .round-btn { width: 40px; height: 40px; font-size: 1.1rem; }
+  .vitals { gap: 6px 10px; padding: 8px 10px; min-width: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   #dockBtn, .toast { animation: none; }
@@ -414,6 +432,7 @@ h1 {
     <symbol id="i-hull" viewBox="0 0 24 24"><path d="M12 2.5l8.5 5v9L12 21.5l-8.5-5v-9z"/><path d="M8 12h8M12 8v8"/></symbol>
     <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7.5 3v6c0 4.5-3.2 7.6-7.5 9-4.3-1.4-7.5-4.5-7.5-9V6z"/></symbol>
     <symbol id="i-map" viewBox="0 0 24 24"><path d="M3 6.5l6-3 6 3 6-3v14l-6 3-6-3-6 3z"/><path d="M9 3.5v14M15 6.5v14"/></symbol>
+    <symbol id="i-log" viewBox="0 0 24 24"><path d="M5.5 3.5h11a2 2 0 0 1 2 2v15h-11a2 2 0 0 1-2-2z"/><path d="M5.5 18.5a2 2 0 0 1 2-2h11M9 7.5h6M9 11h6"/></symbol>
     <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 5v14M15.5 5v14"/></symbol>
     <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></symbol>
     <symbol id="i-market" viewBox="0 0 24 24"><path d="M3 20.5h18M6 16.5v-5M11 16.5V6M16 16.5V9M21 16.5v-3"/></symbol>
@@ -456,6 +475,7 @@ h1 {
         <div class="bar-line" title="Hull"><svg class="i"><use href="#i-hull"/></svg><div class="seg-bar" id="hHullBar"><i id="hHull"></i></div></div>
       </div>
       <div class="hud-btns">
+        <button class="round-btn glass" id="logBtn" type="button" aria-label="Logbook"><svg class="i"><use href="#i-log"/></svg></button>
         <button class="round-btn glass" id="mapBtn" type="button" aria-label="System map"><svg class="i"><use href="#i-map"/></svg></button>
         <button class="round-btn glass" id="menuBtn" type="button" aria-label="Pause menu"><svg class="i"><use href="#i-pause"/></svg></button>
       </div>
@@ -515,6 +535,7 @@ h1 {
         <div class="panel-body" id="panel" role="tabpanel"></div>
         <div class="launch-bar">
           <button class="ghost" id="stMapBtn" type="button"><svg class="i"><use href="#i-map"/></svg>Map</button>
+          <button class="ghost" id="stLogBtn" type="button" aria-label="Logbook"><svg class="i"><use href="#i-log"/></svg>Log</button>
           <button class="ghost" id="fullBtn" type="button" hidden aria-label="Full screen"><svg class="i"><use href="#i-expand"/></svg></button>
           <button class="primary" id="launchBtn" type="button">Launch</button>
         </div>
@@ -543,6 +564,25 @@ h1 {
       <p id="miLine2"></p>
       <div class="map-actions"><button class="primary" id="miCourse" type="button" hidden>Set course</button></div>
     </div>
+  </section>
+
+  <!-- logbook: contracts, ranks and assets, open from flight or a station -->
+  <section class="map-screen log-screen" id="logScreen" hidden aria-label="Logbook">
+    <div class="map-top gutter">
+      <div>
+        <p class="eyebrow" id="logEyebrow">Captain’s logbook</p>
+        <h2>Logbook</h2>
+      </div>
+      <div class="map-btns">
+        <button class="round-btn glass" id="logClose" type="button" aria-label="Close logbook"><svg class="i"><use href="#i-close"/></svg></button>
+      </div>
+    </div>
+    <div class="gutter"><div class="tabs log-tabs" role="tablist" aria-label="Logbook pages">
+      <button class="tab" role="tab" id="lt-missions" type="button"><svg class="i"><use href="#i-target"/></svg><span>Contracts</span></button>
+      <button class="tab" role="tab" id="lt-ranks" type="button"><svg class="i"><use href="#i-shield"/></svg><span>Ranks</span></button>
+      <button class="tab" role="tab" id="lt-assets" type="button"><svg class="i"><use href="#i-crate"/></svg><span>Assets</span></button>
+    </div></div>
+    <div class="log-body gutter" id="logBody" role="tabpanel"></div>
   </section>
 
   <!-- pause menu -->
@@ -927,6 +967,7 @@ h1 {
   // req: guild ranks needed to buy it. drills [x, y, length, width] and dish [x, y, radius] are drawn parts.
   // tur: turrets that track and fire at pirates on their own, in any direction (they sit on the drawn turrets).
   // bays: fighters carried in the hangar; they launch on their own when pirates come near.
+  // mounts: turret mounts the hull takes as a refit (only the fitted ones are drawn).
   const SHIPS = [
     { id: 'wren', name: 'Wren', role: 'Starter shuttle', price: 0, cargo: 10, hull: 6, speed: 250, thrust: 430, turn: 4.2, guns: 1, shield: 1, size: 12, color: 'ice', slots: 4,
       shape: [[1.25, 0], [0.8, 0.38], [-0.2, 0.48], [-0.85, 0.36], [-0.95, 0], [-0.85, -0.36], [-0.2, -0.48], [0.8, -0.38]],
@@ -1004,11 +1045,11 @@ h1 {
       shape: [[1.3, 0], [1.0, 0.16], [0.4, 0.32], [-0.2, 0.44], [-0.95, 0.44], [-1.1, 0.26], [-1.1, -0.26], [-0.95, -0.44], [-0.2, -0.44], [0.4, -0.32], [1.0, -0.16]],
       parts: { armor: [[0.55, 0.22, 0.4, 0.08], [-0.1, 0.33, 0.6, 0.09], [-0.65, 0.33, 0.4, 0.09]], turrets: [[0.85, 0, 0.06], [0.5, 0.13, 0.06], [0.1, 0, 0.07], [-0.25, 0.2, 0.065], [-0.6, 0, 0.07]],
                radiators: [[-0.8, 0.56, 0.22, 0.12]], engines: [[-1.1, 0.12, 0.08], [-1.1, 0.34, 0.07]], guns: [[1.2, 0.05, 0.12]], bridge: [-0.45, 0, 0.24, 0.2], stripe: 0.25 } },
-    { id: 'titan', name: 'Titan', role: 'Titan hauler', price: 1800000, req: { trade: 9 }, cargo: 600, hull: 70, speed: 210, thrust: 280, turn: 1.8, guns: 4, shield: 8, size: 84, color: '#5a6a5a', slots: 26,
+    { id: 'titan', name: 'Titan', role: 'Titan hauler', price: 1800000, req: { trade: 9 }, cargo: 1400, hull: 140, speed: 190, thrust: 220, turn: 1.2, guns: 4, shield: 8, size: 160, color: '#5a6a5a', slots: 30, mounts: 6,
       shape: [[1.15, -0.2], [1.2, 0], [1.15, 0.2], [0.9, 0.3], [-1.05, 0.3], [-1.15, 0.15], [-1.15, -0.15], [-1.05, -0.3], [0.9, -0.3]],
       parts: { pods: [[0.6, 0.42, 0.36, 0.22, 0], [0.2, 0.42, 0.36, 0.22, 1], [-0.2, 0.42, 0.36, 0.22, 2], [-0.6, 0.42, 0.36, 0.22, 3],
                       [0.4, 0.66, 0.36, 0.22, 4], [0.0, 0.66, 0.36, 0.22, 0], [-0.4, 0.66, 0.36, 0.22, 1]],
-               turrets: [[0.95, 0, 0.06], [0.0, 0, 0.06], [-0.9, 0, 0.06]], radiators: [[-0.95, 0.62, 0.14, 0.2]], engines: [[-1.15, 0.08, 0.07], [-1.15, 0.22, 0.07]],
+               turrets: [[0.7, 0.17, 0.05], [0.1, 0.17, 0.05], [-0.5, 0.17, 0.05]], radiators: [[-0.95, 0.62, 0.14, 0.2]], engines: [[-1.15, 0.08, 0.07], [-1.15, 0.22, 0.07]],
                bridge: [1.05, 0, 0.12, 0.2], stripe: 0.8 } },
     { id: 'sovereign', name: 'Sovereign', tur: 4, role: 'Flagship', price: 4000000, rig: 1, scan: 2, req: { combat: 9, trade: 7, mining: 5, survey: 5 }, cargo: 260, hull: 110, speed: 300, thrust: 460, turn: 2.6, guns: 8, shield: 9, size: 78, color: '#c8a040', slots: 26,
       shape: [[1.4, 0], [1.1, 0.12], [0.6, 0.22], [0.2, 0.34], [-0.8, 0.34], [-1.05, 0.2], [-1.05, -0.2], [-0.8, -0.34], [0.2, -0.34], [0.6, -0.22], [1.1, -0.12]],
@@ -1059,6 +1100,7 @@ h1 {
     if (d.rig) out.push(`Mining rig grade ${d.rig}: cuts ${ROCK_NAME.slice(1, d.rig + 1).join(', ')} asteroids`);
     if (d.scan) out.push(`Survey drive grade ${d.scan}: reads signals and crosses uncharted rifts up to depth ${d.scan}`);
     if (d.tur) out.push(`${d.tur} turret${d.tur > 1 ? 's' : ''} that track and fire at pirates on ${d.tur > 1 ? 'their' : 'its'} own, in any direction`);
+    if (d.mounts) out.push(`Takes up to ${d.mounts} turret mounts as a refit`);
     if (d.bays) out.push(`Hangar of ${d.bays} fighters that launch when pirates come near and return when it is clear`);
     return out;
   }
@@ -1104,9 +1146,12 @@ h1 {
     { id: 'weapons', name: 'Weapon tuning', max: 8, base: 1500, grow: 1.9, mat: 'tech', fx: l => `${(1 + 0.3 * l).toFixed(1)}× damage` },
     { id: 'engines', name: 'Engine tuning', max: 6, base: 1800, grow: 1.95, mat: 'fuel', fx: l => `+${7 * l}% speed and thrust` },
     { id: 'racks', name: 'Cargo racks', max: 6, base: 1500, grow: 1.95, mat: 'alloys', fx: l => `+${12 * l}% hold space` },
-    { id: 'plating', name: 'Hull plating', max: 6, base: 1700, grow: 1.9, mat: 'alloys', fx: l => `+${15 * l}% hull` }
+    { id: 'plating', name: 'Hull plating', max: 6, base: 1700, grow: 1.9, mat: 'alloys', fx: l => `+${15 * l}% hull` },
+    { id: 'turrets', name: 'Turret mounts', max: 6, base: 12000, grow: 1.55, mat: 'tech', fx: l => l ? `${l} turret${l > 1 ? 's' : ''} that fire on their own` : 'No turrets' }
   ];
   const upgCost = (u, l) => Math.round(u.base * Math.pow(u.grow, l) / 10) * 10;
+  // turret mounts fit only hulls built for them (mounts), up to that many
+  const upgMax = (u, def) => u.id === 'turrets' ? (def && def.mounts) || 0 : u.max;
   const upgMat = l => l * 2;
 
   // Fittings: one gun type and one module, bought once and swapped for free at any shipyard of the grade they need.
@@ -1182,9 +1227,9 @@ h1 {
     set(k, v) { try { localStorage.setItem(k, v); } catch {} }
   };
   function freshSave() {
-    return { v: 2, credits: 1000, ship: 'wren', hull: 6, upg: { weapons: 0, engines: 0, racks: 0, plating: 0 },
+    return { v: 2, credits: 1000, ship: 'wren', hull: 6, upg: { weapons: 0, engines: 0, racks: 0, plating: 0, turrets: 0 },
       look: { paint: 'stock', trim: 'brass', pattern: 'band', flame: 'brass', canopy: 'blue', name: '' }, gear: { gun: 'pulse', mod: 'none' }, owned: ['pulse', 'none'],
-      cargo: {}, cost: {}, at: 'meridian', known: {}, market: {}, events: [], nextEventAt: 0, board: {}, missions: [],
+      cargo: {}, cost: {}, stash: {}, at: 'meridian', known: {}, market: {}, events: [], nextEventAt: 0, board: {}, missions: [],
       stats: { trades: 0, profit: 0, bounties: 0, kills: 0, mined: 0, dist: 0, ships: 1, tows: 0, missions: 0, visited: ['meridian'] },
       guild: { trade: 0, combat: 0, mining: 0, survey: 0 }, found: [], charted: [], scanned: [], data: 0, seen: 3, fleet: [],
       migrated: false, ws: 2, updatedAt: 0 };
@@ -1195,7 +1240,7 @@ h1 {
     const num = (v, d, min = 0) => (typeof v === 'number' && isFinite(v) && v >= min ? v : d);
     f.credits = num(s.credits, 1000);
     f.ship = SH[s.ship] ? s.ship : 'wren';
-    for (const u of UPG) f.upg[u.id] = clamp(Math.floor(num(s.upg && s.upg[u.id], 0)), 0, u.max);
+    for (const u of UPG) f.upg[u.id] = clamp(Math.floor(num(s.upg && s.upg[u.id], 0)), 0, upgMax(u, SH[f.ship]));
     if (s.look && typeof s.look === 'object') {
       for (const k in LOOK_OPTS) if (LOOK_OPTS[k].some(o => o[0] === s.look[k])) f.look[k] = s.look[k];
       if (typeof s.look.name === 'string') f.look.name = s.look.name.replace(/[^\p{L}\p{N} '’.-]/gu, '').slice(0, 20);
@@ -1214,10 +1259,10 @@ h1 {
     if (Array.isArray(s.fleet)) for (const r of s.fleet) {
       if (!r || typeof r !== 'object' || !SH[r.ship] || f.fleet.length >= MAX_FLEET) continue;
       const e = { uid: typeof r.uid === 'string' && r.uid ? r.uid.replace(/[^a-z0-9]/gi, '').slice(0, 16) : newUid(), ship: r.ship, upg: {}, look: { ...f.look, name: '' }, gear: { gun: 'pulse', mod: 'none' }, at: portOk(r.at) ? r.at : 'meridian', hull: 0 };
-      for (const u of UPG) e.upg[u.id] = clamp(Math.floor(num(r.upg && r.upg[u.id], 0)), 0, u.max);
+      for (const u of UPG) e.upg[u.id] = clamp(Math.floor(num(r.upg && r.upg[u.id], 0)), 0, upgMax(u, SH[r.ship]));
       if (r.look && typeof r.look === 'object') {
         for (const k in LOOK_OPTS) if (LOOK_OPTS[k].some(o => o[0] === r.look[k])) e.look[k] = r.look[k];
-        if (typeof r.look.name === 'string') e.look.name = r.look.name.replace(/[^p{L}p{N} '’.-]/gu, '').slice(0, 20);
+        if (typeof r.look.name === 'string') e.look.name = r.look.name.replace(/[^\p{L}\p{N} '’.-]/gu, '').slice(0, 20);
       }
       if (r.gear && GUNS[r.gear.gun] && f.owned.includes(r.gear.gun)) e.gear.gun = r.gear.gun;
       if (r.gear && MODS[r.gear.mod] && f.owned.includes(r.gear.mod)) e.gear.mod = r.gear.mod;
@@ -1227,6 +1272,14 @@ h1 {
     for (const g of GOODS) {
       const q = Math.floor(num(s.cargo && s.cargo[g.id], 0));
       if (q > 0) { f.cargo[g.id] = q; f.cost[g.id] = num(s.cost && s.cost[g.id], 0); }
+    }
+    // goods left in storage: { station: { good: { q: units, c: average price paid } } }
+    if (s.stash && typeof s.stash === 'object') for (const [id, box] of Object.entries(s.stash)) {
+      if (!ST[id] || !box || typeof box !== 'object') continue;
+      for (const g of GOODS) {
+        const e = box[g.id], q = e && Math.floor(num(e.q, 0));
+        if (q > 0) (f.stash[id] = f.stash[id] || {})[g.id] = { q, c: num(e.c, 0) };
+      }
     }
     for (const st of ALL_STATIONS) {
       const k = s.known && s.known[st.id];
@@ -1277,7 +1330,7 @@ h1 {
     const s = SH[sv.ship], u = sv.upg, mod = sv.gear ? sv.gear.mod : 'none';
     return { ...s, cargo: Math.floor(s.cargo * (1 + 0.12 * u.racks)), hull: Math.round(s.hull * (1 + 0.15 * u.plating)),
              speed: s.speed * (1 + 0.07 * u.engines), thrust: s.thrust * (1 + 0.07 * u.engines), dmg: 1 + 0.3 * u.weapons,
-             shield: s.shield + (mod === 'capacitor' ? 2 : 0), mod, gun: GUNS[sv.gear ? sv.gear.gun : 'pulse'] || GUNS.pulse, rig: s.rig || 0, scan: s.scan || 0,
+             shield: s.shield + (mod === 'capacitor' ? 2 : 0), mod, tur: (s.tur || 0) + (u.turrets || 0), gun: GUNS[sv.gear ? sv.gear.gun : 'pulse'] || GUNS.pulse, rig: s.rig || 0, scan: s.scan || 0,
              cruiseMax: 4 + (s.perk === 'swift' ? 1 : 0) + (mod === 'afterburner' ? 1.5 : 0) };
   }
   let save = (() => { try { return normalize(JSON.parse(local.get(SAVE_KEY))); } catch { return freshSave(); } })();
@@ -1405,7 +1458,9 @@ h1 {
   }
 
   // ======================================================= market and news
-  const PRESS = 0.006, FADE_S = 300;
+  // PRESS: how far one unit traded moves a price (0.05%), so a full 1,000-unit load moves it about 50%;
+  // the move fades over FADE_S seconds
+  const PRESS = 0.0005, FADE_S = 300;
   function pressure(stId, gid) {
     const m = save.market[stId] && save.market[stId][gid];
     return m ? m.p * Math.exp(-Math.max(0, Date.now() - m.t) / 1000 / FADE_S) : 0;
@@ -3352,7 +3407,8 @@ h1 {
       g.fillStyle = lit('#7c8189'); g.fillRect(gx * s, (gy - 0.055) * s, gl * 0.35 * s, 0.11 * s);
     }
     // turrets: domes with twin barrels
-    for (const [tx, ty, tr] of mirrored(P.turrets)) {
+    const turs = mirrored(P.turrets);
+    for (const [tx, ty, tr] of M.mounts ? turs.slice(0, o.tur || 0) : turs) {
       if (opts.aim != null) {
         g.save(); g.translate(tx * s, ty * s); g.rotate(opts.aim); g.fillStyle = '#23252a';
         g.fillRect(0, -tr * 0.42 * s, tr * 2.1 * s, tr * 0.22 * s); g.fillRect(0, tr * 0.2 * s, tr * 2.1 * s, tr * 0.22 * s); g.restore();
@@ -4567,7 +4623,7 @@ h1 {
     }
     if (F && !F.dead) {
       const sd = ship(), blink = F.inv > 0 && F.inv < 0.3 && Math.floor(pt * 30) % 2;
-      if (!blink) drawShip(ctx, F.x, F.y, F.a, sd.shape, sd.size * 1.2, look.base, { ...look, thrust: F.thrusting, pt, lights: true, bank: bankOf(F, sd.turn, dt), model: sd, aim: sd.tur ? F.aim : null });
+      if (!blink) drawShip(ctx, F.x, F.y, F.a, sd.shape, sd.size * 1.2, look.base, { ...look, thrust: F.thrusting, pt, lights: true, bank: bankOf(F, sd.turn, dt), model: sd, aim: sd.tur ? F.aim : null, tur: sd.tur });
       for (const w of wing) if (w.out) drawShip(ctx, w.x, w.y, w.a, PIRATE_MODELS.fighter.shape, 10, look.base, { ...look, thrust: 0.8, pt, lights: true, model: PIRATE_MODELS.fighter });
       if (F.mending > 0) drawDrones(sd, pt, Z);
       if (F.barrier > 0) {
@@ -4896,7 +4952,8 @@ h1 {
   }
   function netWorth() {
     let cargo = 0; for (const [g, q] of Object.entries(save.cargo)) cargo += G[g].base * q;
-    return save.credits + SH[save.ship].price * 0.6 + cargo;
+    for (const box of Object.values(save.stash)) for (const [g, e] of Object.entries(box)) cargo += G[g].base * e.q;
+    return save.credits + SH[save.ship].price * 0.6 + save.fleet.reduce((a, r) => a + SH[r.ship].price * 0.6, 0) + cargo;
   }
   const TABS = ['market', 'yard', 'hangar', 'missions', 'services', 'news'];
   const TAB_ICON = { market: 'i-market', yard: 'i-ship', hangar: 'i-brush', missions: 'i-target', services: 'i-wrench', news: 'i-news' };
@@ -4955,6 +5012,7 @@ h1 {
     }
     if (!used) legend.appendChild(el('span', '', 'Empty. Buy something cheap here and sell it where it is in demand.'));
     hold.append(top, meter, legend); panel.appendChild(hold);
+    renderStorage(panel, st);
 
     for (const g of GOODS) {
       const buy = buyPrice(st, g.id), sell = sellPrice(st, g.id), have = save.cargo[g.id] || 0;
@@ -5005,6 +5063,46 @@ h1 {
     }
   }
 
+  // Storage: leave goods at a station and collect them on a later visit. Free, with no limit; what you paid
+  // travels with the goods, so profit on a later sale is still counted.
+  const stashUnits = id => Object.values(save.stash[id] || {}).reduce((a, e) => a + e.q, 0);
+  function renderStorage(panel, st) {
+    const box = save.stash[st.id] || {}, here = stashUnits(st.id), room = ship().cargo - holdUsed();
+    const card = el('div', 'store-card card-s'), top = el('div', 'hold-top');
+    top.append(el('span', 'eyebrow', 'Storage here'), el('span', 'num', here ? `${fmt(here)} unit${here > 1 ? 's' : ''}` : 'Empty'));
+    card.appendChild(top);
+    const goods = GOODS.filter(g => save.cargo[g.id] || box[g.id]);
+    if (!goods.length) card.appendChild(el('p', 'muted', 'Leave goods here and pick them up on a later visit. Storage is free, and the logbook lists what you keep where.'));
+    for (const g of goods) {
+      const inHold = save.cargo[g.id] || 0, kept = box[g.id] ? box[g.id].q : 0, row = el('div', 'store-row');
+      const txt = el('div'); txt.append(el('div', 'g-name', g.name), el('div', 'g-hint', `${fmt(inHold)} in hold · ${fmt(kept)} stored`));
+      const sb = el('button', 'tbtn sell', 'Store'); sb.type = 'button'; sb.id = 'st-' + g.id; sb.disabled = !ready || !inHold;
+      sb.setAttribute('aria-label', `Store all ${g.name} here`); sb.addEventListener('click', () => stashGood(st, g.id, true));
+      const tb = el('button', 'tbtn buy', 'Take'); tb.type = 'button'; tb.id = 'tk-' + g.id; tb.disabled = !ready || !kept || room <= 0;
+      tb.setAttribute('aria-label', `Take ${g.name} into the hold`); tb.addEventListener('click', () => stashGood(st, g.id, false));
+      row.append(goodIcon(g.id), txt, sb, tb); card.appendChild(row);
+    }
+    panel.appendChild(card);
+  }
+  function stashGood(st, gid, store) {
+    if (!ready) return;
+    const box = save.stash[st.id] = save.stash[st.id] || {}, g = G[gid];
+    if (store) {
+      const q = save.cargo[gid] || 0; if (!q) return;
+      const e = box[gid] || { q: 0, c: 0 };
+      e.c = (e.c * e.q + (save.cost[gid] || 0) * q) / (e.q + q); e.q += q; box[gid] = e;
+      delete save.cargo[gid]; delete save.cost[gid];
+      flash = { text: `Stored ${fmt(q)} ${g.name} at ${st.name}.` };
+    } else {
+      const e = box[gid], q = e ? Math.min(e.q, ship().cargo - holdUsed()) : 0; if (q <= 0) return;
+      const have = save.cargo[gid] || 0;
+      save.cost[gid] = ((save.cost[gid] || 0) * have + e.c * q) / (have + q); save.cargo[gid] = have + q;
+      e.q -= q; if (!e.q) delete box[gid];
+      flash = { text: `Took ${fmt(q)} ${g.name} into the hold.` + (e.q ? ` ${fmt(e.q)} still stored here.` : '') };
+    }
+    if (!Object.keys(box).length) delete save.stash[st.id];
+    sfx.scoop(); persist(); renderStation();
+  }
   function trade(st, gid, n) {
     if (!ready) return;
     unlockAudio();
@@ -5148,12 +5246,14 @@ h1 {
                                   : 'Refits are fitted at shipyards. Each level past the first also uses goods from your hold.'));
     panel.appendChild(slots);
     for (const u of UPG) {
-      const lvl = save.upg[u.id], maxed = lvl >= u.max, cost = upgCost(u, lvl), need = upgMat(lvl), have = save.cargo[u.mat] || 0;
+      const umax = upgMax(u, cur);
+      if (!umax) continue;
+      const lvl = save.upg[u.id], maxed = lvl >= umax, cost = upgCost(u, lvl), need = upgMat(lvl), have = save.cargo[u.mat] || 0;
       const row = el('div', 'upg card-s'), left = el('div');
       left.appendChild(el('div', 'upg-name', u.name));
       const fx = el('div', 'upg-fx', u.fx(lvl));
       if (!maxed) { fx.append(' → '); fx.appendChild(el('span', '', u.fx(lvl + 1))); }
-      const pips = el('div', 'lvl'); for (let i = 0; i < u.max; i++) { const p = el('i'); if (i < lvl) p.className = 'on'; else if (st.yard && i >= grade) p.className = 'cap'; pips.appendChild(p); }
+      const pips = el('div', 'lvl'); for (let i = 0; i < umax; i++) { const p = el('i'); if (i < lvl) p.className = 'on'; else if (st.yard && i >= grade) p.className = 'cap'; pips.appendChild(p); }
       left.append(fx, pips);
       let why = '';
       if (!maxed) {
@@ -5188,6 +5288,7 @@ h1 {
     }
     save.credits -= net; save.ship = id; save.stats.ships++;
     let stripped = 0;
+    if (save.upg.turrets > (def.mounts || 0)) { stripped += save.upg.turrets - (def.mounts || 0); save.upg.turrets = def.mounts || 0; }
     while (slotsUsed() > def.slots) { const u = UPG.reduce((a, b) => save.upg[b.id] > save.upg[a.id] ? b : a); save.upg[u.id]--; stripped++; }
     save.hull = ship().hull;
     flash = { text: `The ${def.name} is yours. Your ${cur.name} went in as trade.` + (stripped ? ` ${stripped} refit level${stripped > 1 ? 's' : ''} didn’t fit the new hull.` : '') };
@@ -5258,7 +5359,7 @@ h1 {
   }
   function buyUpgrade(id) {
     const u = UPG.find(x => x.id === id), lvl = save.upg[id], cost = upgCost(u, lvl), need = upgMat(lvl), st = ST[save.at];
-    if (!ready || !st.yard || lvl >= u.max || gradeOf(st) < lvl + 1 || slotsUsed() >= SH[save.ship].slots || save.credits < cost || (save.cargo[u.mat] || 0) < need) return;
+    if (!ready || !st.yard || lvl >= upgMax(u, SH[save.ship]) || gradeOf(st) < lvl + 1 || slotsUsed() >= SH[save.ship].slots || save.credits < cost || (save.cargo[u.mat] || 0) < need) return;
     unlockAudio();
     const frac = save.hull / ship().hull;
     save.credits -= cost; save.upg[id] = lvl + 1;
@@ -5384,6 +5485,10 @@ h1 {
     }
     row.appendChild(b); panel.appendChild(row);
 
+    renderRanks(panel);
+    renderServicesFoot(panel);
+  }
+  function renderRanks(panel) {
     const worth = netWorth(), rk = rankFor(worth), ss = save.stats;
     panel.appendChild(el('h3', 'subhead', 'Captain’s log'));
     const rc = el('div', 'rank-card card-s');
@@ -5415,6 +5520,8 @@ h1 {
       ['Deep systems charted', `${save.charted.length} of ${SYSTEMS.filter(S => S.deep).length}`]];
     for (const [k, v] of rows) { const d = el('div'); d.append(el('dt', '', k), el('dd', '', v)); log.appendChild(d); }
     panel.appendChild(log);
+  }
+  function renderServicesFoot(panel) {
 
     const foot = el('div', 'foot');
     const status = el('span'); const dot = el('i', 'save-dot'); dot.id = 'saveDot'; const txt = el('span'); txt.id = 'saveStatus';
@@ -5522,7 +5629,93 @@ h1 {
     mapC.setAttribute('aria-label', chart ? 'Star chart of the known systems and the gates and rifts between them. Tap a system.' : `Map of the ${SY[mapSys].name} system. Tap a station, gate or signal.`);
     mapDirty = true;
   }
+  let logTab = 'missions', logWasFlying = false;
+  function openLog(page) {
+    if (!$('mapScreen').hidden) closeMap();
+    logWasFlying = mode === 'flying' && !paused;
+    if (mode === 'flying') paused = true;
+    stick.id = null; stick.x = stick.y = 0; fireHeld = false; pinch = null; flightPtr.clear();
+    if (page) logTab = page;
+    $('logScreen').hidden = false; renderLog();
+    $('logClose').focus({ preventScroll: true });
+  }
+  function closeLog() {
+    $('logScreen').hidden = true;
+    if (mode === 'flying' && logWasFlying) paused = false;
+    if (mode === 'docked') renderStation();
+  }
+  const where = id => `${ST[id].name}${ST[id].sys !== SYS.id ? ' · ' + SY[ST[id].sys].name : ''}`;
+  // set a course from the logbook and go back to flying (or to the station)
+  function logCourse(dest, name) { navTarget = dest; toast(`Course set for ${name}.`, 'good', 1800); closeLog(); }
+  function renderLog() {
+    for (const id of ['missions', 'ranks', 'assets']) { const b = $('lt-' + id); b.setAttribute('aria-selected', logTab === id ? 'true' : 'false'); b.tabIndex = logTab === id ? 0 : -1; }
+    $('logEyebrow').textContent = mode === 'docked' ? `Docked at ${ST[save.at].name}` : `In flight · ${SYS.name}`;
+    const body = $('logBody'); body.textContent = ''; body.scrollTop = 0;
+    if (logTab === 'ranks') { renderRanks(body); return; }
+    if (logTab === 'missions') {
+      body.appendChild(el('h3', 'subhead', `Your contracts · ${save.missions.length} of ${MAX_ACTIVE}`));
+      if (!save.missions.length) body.appendChild(el('p', 'muted', 'No contracts. Every station’s Missions tab posts work for the four guilds.'));
+      const here = mode === 'docked' ? ST[save.at] : { sys: SYS.id }, [hx, hy] = mode === 'docked' ? stationPos(ST[save.at], nowS()) : [F.x, F.y];
+      for (const m of save.missions) {
+        const c = el('div', 'mission card-s'), head = el('div', 'm-head'), ic = el('span', 'm-ic ' + m.kind);
+        ic.innerHTML = icon(M_ICON[m.kind]);
+        const tt = el('div'); tt.append(el('div', 'm-title', missionTitle(m)), el('div', 'm-sub', missionSub(here, m, true, hx, hy)));
+        head.append(ic, tt, el('span', 'tier t' + m.tier, TIERS[m.tier].name));
+        c.append(head, el('p', '', missionText(m)));
+        if (m.kind === 'patrol') { const pr = el('div', 'progress'), pf = el('i'); pf.style.width = (m.got / m.need * 100) + '%'; pr.appendChild(pf); c.append(pr); }
+        const foot = el('div', 'm-foot'), acts = el('div', 'm-actions');
+        foot.appendChild(el('span', 'm-reward', fmt(m.reward) + ' cr'));
+        const dest = marked(m) ? 'm:' + m.id : m.kind === 'deliver' ? m.to : m.kind === 'mine' ? m.giver : null;
+        if (dest && !(mode === 'docked' && dest === save.at)) {
+          const on = navTarget === dest, cb = el('button', 'ghost sm', on ? 'Course set' : 'Set course'); cb.type = 'button'; cb.disabled = on;
+          cb.addEventListener('click', () => logCourse(dest, marked(m) ? markName(m) : ST[dest].name)); acts.appendChild(cb);
+        }
+        foot.appendChild(acts); c.appendChild(foot); body.appendChild(c);
+      }
+      return;
+    }
+    // assets: credits, the ship you fly and its hold, stored ships, and goods in storage
+    const goodsLine = list => { const d = el('div', 'a-goods'); for (const [gid, q] of list) { const s = el('span'), sw = el('i'); sw.style.background = GOOD_COLOR[gid]; s.append(sw, `${G[gid].name} ${fmt(q)}`); d.appendChild(s); } return d; };
+    const sum = el('dl', 'log card-s');
+    let units = 0, value = 0;
+    for (const box of Object.values(save.stash)) for (const [g, e] of Object.entries(box)) { units += e.q; value += G[g].base * e.q; }
+    for (const [k, v] of [['Credits', fmt(save.credits) + ' cr'], ['Net worth', fmt(netWorth()) + ' cr'], ['Ships', fmt(save.fleet.length + 1)], ['Goods in storage', `${fmt(units)} units · about ${fmt(value)} cr`]]) {
+      const d = el('div'); d.append(el('dt', '', k), el('dd', '', v)); sum.appendChild(d);
+    }
+    body.appendChild(sum);
+    body.appendChild(el('h3', 'subhead', 'Flying'));
+    const s = ship(), cur = el('div', 'asset card-s'), ct = el('div');
+    ct.append(el('div', 'a-name', save.look.name || SH[save.ship].name), el('div', 'a-sub', `${SH[save.ship].name} · ${mode === 'docked' ? 'docked at ' + where(save.at) : 'in flight in ' + SYS.name} · hull ${save.hull}/${s.hull} · hold ${holdUsed()}/${s.cargo}`));
+    cur.appendChild(ct);
+    const held = Object.entries(save.cargo).filter(([, q]) => q > 0);
+    cur.appendChild(held.length ? goodsLine(held) : el('div', 'a-goods', 'Hold empty'));
+    body.appendChild(cur);
+    if (save.fleet.length) {
+      body.appendChild(el('h3', 'subhead', `Stored ships · ${save.fleet.length}`));
+      for (const r of save.fleet) {
+        const c = el('div', 'asset card-s'), t = el('div'), def = SH[r.ship];
+        t.append(el('div', 'a-name', fleetName(r)), el('div', 'a-sub', `${def.role} · at ${where(r.at)} · hull ${Math.round(r.hull)}/${statsFor(r).hull}`));
+        c.appendChild(t);
+        if (!(mode === 'docked' && r.at === save.at)) { const b = el('button', 'ghost sm', navTarget === r.at ? 'Course set' : 'Set course'); b.type = 'button'; b.disabled = navTarget === r.at; b.addEventListener('click', () => logCourse(r.at, ST[r.at].name)); c.appendChild(b); }
+        body.appendChild(c);
+      }
+    }
+    body.appendChild(el('h3', 'subhead', 'Station storage'));
+    const ids = Object.keys(save.stash).filter(id => stashUnits(id));
+    if (!ids.length) body.appendChild(el('p', 'muted', 'Nothing stored. Any station’s Market tab can keep goods for you.'));
+    ids.sort((a, b) => (ST[a].sys === SYS.id ? 0 : 1) - (ST[b].sys === SYS.id ? 0 : 1) || ST[a].name.localeCompare(ST[b].name));
+    for (const id of ids) {
+      const c = el('div', 'asset card-s'), t = el('div');
+      t.append(el('div', 'a-name', ST[id].name), el('div', 'a-sub', `${SY[ST[id].sys].name} · ${fmt(stashUnits(id))} units`));
+      c.appendChild(t);
+      if (!(mode === 'docked' && id === save.at)) { const b = el('button', 'ghost sm', navTarget === id ? 'Course set' : 'Set course'); b.type = 'button'; b.disabled = navTarget === id; b.addEventListener('click', () => logCourse(id, ST[id].name)); c.appendChild(b); }
+      else c.appendChild(el('span', 'badge', 'Here'));
+      c.appendChild(goodsLine(Object.entries(save.stash[id]).map(([g, e]) => [g, e.q])));
+      body.appendChild(c);
+    }
+  }
   function openMap() {
+    if (!$('logScreen').hidden) closeLog();
     mapWasFlying = mode === 'flying' && !paused;
     if (mode === 'flying') paused = true;
     stick.id = null; stick.x = stick.y = 0; fireHeld = false; pinch = null; flightPtr.clear(); wheelOut = 0;
@@ -5870,7 +6063,7 @@ h1 {
   // screen as a small one does at twice its length. zoomUser is the player's own zoom on top, from 1 (the default)
   // in to zoomInMax(); pinching in below 1 shrinks the view toward the map instead.
   let zoomUser = 1;
-  const sizeZoom = () => clamp(Math.pow(18 / ship().size, 0.55), 0.4, 1.1);
+  const sizeZoom = () => clamp(Math.pow(18 / ship().size, 0.55), 0.3, 1.1);
   const zoomInMax = () => clamp(1.3 / sizeZoom(), 1.5, 2.6);
   cvs.addEventListener('pointerdown', e => {
     if (mode !== 'flying' || paused) return;
@@ -5940,7 +6133,8 @@ h1 {
     }
     if ((e.key === 'e' || e.key === 'E') && dockable && !paused) useDockable();
     if (e.key === 'm' || e.key === 'M') { $('mapScreen').hidden ? openMap() : closeMap(); }
-    if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') { if (!$('mapScreen').hidden) closeMap(); else paused ? resume() : pause(); }
+    if (e.key === 'l' || e.key === 'L') { $('logScreen').hidden ? openLog() : closeLog(); }
+    if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') { if (!$('logScreen').hidden) closeLog(); else if (!$('mapScreen').hidden) closeMap(); else paused ? resume() : pause(); }
   });
   window.addEventListener('keyup', e => { keys[e.key] = false; if (e.key === ' ') fireHeld = false; });
 
@@ -6002,13 +6196,17 @@ h1 {
   }
   function resume() {
     $('menu').hidden = true;
-    if (mode === 'flying' && $('mapScreen').hidden && $('coach').hidden) paused = false;
+    if (mode === 'flying' && $('mapScreen').hidden && $('logScreen').hidden && $('coach').hidden) paused = false;
     unlockAudio();
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   }
 
   $('launchBtn').addEventListener('click', launch);
   $('stMapBtn').addEventListener('click', openMap);
+  $('stLogBtn').addEventListener('click', () => openLog());
+  $('logBtn').addEventListener('click', () => openLog());
+  $('logClose').addEventListener('click', closeLog);
+  for (const id of ['missions', 'ranks', 'assets']) $('lt-' + id).addEventListener('click', () => { logTab = id; renderLog(); });
   $('mapBtn').addEventListener('click', openMap);
   $('menuBtn').addEventListener('click', pause);
   $('resumeBtn').addEventListener('click', resume);
