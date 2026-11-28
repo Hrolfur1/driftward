@@ -55,6 +55,11 @@ Then open http://127.0.0.1:5175. Locally the game saves to the browser's localSt
   - Unsafe (Hollow, Carrion, Gloam, Nadir, Verge): pirates turn up often, in groups, with gunships, frigates and carriers, and packs roam as well.
   - `zoneDz()` gives pirate strength at a point; `dangerAt()` is the same where random pirates appear, and 0 elsewhere.
 - **Pirates:** `PIRATE_KIND` holds raiders, gunships (twin guns, about three times the hull), frigates (turrets that fire in any direction), carriers (turrets, and up to four fighters out at once) and fighters. Heavy ships drop more cargo and pay larger bounties.
+  - Interceptors are fast darts that fly through you instead of circling (`dart`). Bombers fire slow homing torpedoes (`torp`, 3 damage) that your guns can shoot down. Marauders are heavy brawlers with a fan of three guns (`spread`). Stalkers stay cloaked (`cloak`, `p.vis`) until you are within 480 units, they fire or they are hit; cloaked ships are left off the radar, edge arrows, auto-aim, turrets and fighters.
+  - Each security level's `mix` sets how often wingmen are interceptors, bombers or stalkers, and how often a raider lead is a marauder (`groupKinds()`). High security has none.
+  - Bosses (`boss: true`) are met only through warlord hunts and adventures: the Dreadmaw (pirate dreadnought, 140 units), Basilisk (lance cruiser, 110), Hydra (supercarrier, 210) and Red Throne (flagship, 270). Their hull comes from `bossHp()`, and shots hit anywhere on the long hull (`hitsPirate()`, an ellipse); the hull is solid and shoves you aside.
+  - At two thirds and one third of its hull (`BOSS_PHASES`) a boss raises a shield for `BOSS_SHIELD_S` seconds, fires faster and calls the escorts listed in its `escorts`. A `beam` boss charges a lance (a red line for `BEAM_CHARGE` seconds that swings slowly after you), then fires it for `BEAM_FIRE` seconds. Bosses keep their distance and turn broadside. A boss dies in a string of blasts (`blasts`) and drops rare ores.
+  - The nearest boss's name and hull show in a bar low on the screen (`drawBossBar()`), and the camera pulls back when one is within reach.
   - Fly into a gate's ring and tap the gate button. You come out at the paired gate in the next system.
   - A course set for a station in another system leads to the next gate on the way, then carries on after you arrive.
   - The map has a Star chart view of every known system and can show any system's map. The chart shows each system as a small star with its name and security level. Where labels would overlap, a label drops its security line, then hides until you zoom in.
@@ -133,13 +138,18 @@ Then open http://127.0.0.1:5175. Locally the game saves to the browser's localSt
   - Shipyards sell fittings: one gun type (pulse, scatter, lance, storm) and one module (tractor beam, scanner, shield capacitor, afterburner, repair drones). Repair drones (id `nanites`) weld 5% of the hull back every `DRONE_STEP` seconds, once `DRONE_WAIT` seconds pass without a hit, and show at work beside the ship. Each is bought once and swapped for free.
   - Mining heads (`HEADS`) fit only hulls with a `rig`: Standard, Tungsten, Diamond, Plasma bore and Resonance lattice. Each makes rocks break faster (`cut`). From Diamond up, a head also cuts one grade harder (`rig`), and Plasma and Resonance add units to every ore canister (`yield`). The better heads need Miners' Union ranks and higher-grade yards. A head is bought once like a fitting and tints the drills, cutter or nose lens in its colour.
 - **Missions:** each board posts four contracts, one per guild. You can hold up to five (`MAX_ACTIVE`).
-  - Militia: a bounty (a named ace and their wing at a marked position) or a patrol (destroy N pirates).
-  - Traders' Guild: deliver N units of a good to a station, up to two jumps away.
+  - Militia: a bounty (a named ace and their wing at a marked position), a patrol (destroy N pirates), or at Elite and Legend stations a warlord hunt (`hunt`: a boss from `HUNT_BOSSES` at a marked position).
+  - Traders' Guild: deliver N units of a good to a station, up to two jumps away, or escort a freighter (`escort`) to another station in the same system. The freighter (`convoys`) sets off once you are near, cruises while the lane is clear, waits when you fall behind and is ambushed twice on the way. Pirates of the mission go for it first. If it is destroyed the contract fails.
   - Miners' Union: bring N units of ore or a rare ore back to the station that posted it.
-  - Survey Corps: scan a marked survey point. It needs a survey hull or the long-range scanner module.
+  - Survey Corps: scan a marked survey point (it needs a survey hull or the long-range scanner module), or a rescue (`rescue`): pirates wait by a wreck, you hold still beside it to take the survivors aboard (any ship can), and docking at the station that posted it completes it. Being towed puts the survivors back at the wreck.
+  - A board posts one contract per guild slot: patrol, bounty or hunt; delivery or escort; mining order; survey or rescue (`missionBoard()`).
   - Deliveries and mining orders are handed over on the Missions tab at the right station.
   - There are five difficulty tiers. The fifth, Legend, is posted at Blackdock and the deep outposts. Pay rises in the outer and deep systems.
   - When a combat mission is done, the rest of the wing breaks off. Pirates show up far less often for two minutes (`CALM_S`).
+- **Adventures** (`STORIES`): six chains of steps, each posted once by one station and listed under Adventure on its Missions tab. `after` names an adventure to finish first, and `req` the guild ranks needed. An adventure takes one contract slot and can be dropped and begun again.
+  - Steps (`stepGoal()`): `go` to a point (with an optional `wave` to destroy), `scan` a point by holding still, destroy a `boss`, `dock` at a station, `bring` goods to a station, or `escort` a freighter. A step's `text` is the briefing; `arrive` and `say` are shown on reaching a point or docking; `pay` is paid when the step is done. A lost freighter restarts its step.
+  - The Silent Convoy (Port Meridian), Ashes of the Kiln (Rubble Yard), The Lantern Signal (Vesper High), Ghost Lights (Spire), Blood Tithe (Crown Station) and The Red Throne (Last Refuge, after Blood Tithe).
+  - Finishing one pays its `pay` and `xp`, and five give a unique fitting (`unique: true`, never sold, shown only once owned): the Deepcore bore head, the Basilisk fang and Hellfire cannon guns, the Ghost veil module (random pirates find you half as often and packs spot you from half as far) and the Throne reactor module (three shield levels and 15% more damage).
 
 ## Saving
 
@@ -150,6 +160,7 @@ The artifact declares the `db` and `user` capabilities. Each player's save is on
 - Bounty missions carry a `sys`; older saves default to their giver's system.
 - `look`, `gear` and `owned` hold the paint job, fitted gun, module and mining head (`gear.head`, default `stock`), and fittings bought.
 - `guild` holds experience per guild. `found`, `charted` and `scanned` record exploration, and `data` holds unsold survey data. `seen` marks that the player has seen the notice about these features.
+- `stories` lists the adventures finished. An adventure in progress is a mission of kind `story` with its `step`; hunts, escorts (with the freighter's `hp` and `waves` done) and rescues (`aboard`, `sprung`) are missions too, all checked by `cleanMission()`.
 - `stash` holds stored goods: `{ station: { good: { q, c } } }`, units and average price paid. `normalize()` drops unknown stations and goods.
 - `upg.turrets` is the Turret mounts refit, capped at the hull's `mounts`.
 - `fleet` holds the stored ships: each has a `uid`, `ship`, `hull`, `upg`, `look`, `gear` and `at` (the station where it waits). The ship you fly stays in the top-level fields. `normalize()` drops unknown hulls and sends ships at unknown or closed stations to Port Meridian.

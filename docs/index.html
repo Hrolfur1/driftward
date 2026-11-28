@@ -348,6 +348,11 @@ h1 {
 .m-ic.deliver { color: var(--brass); background: rgba(227, 180, 103, .14); }
 .m-ic.mine { color: var(--g-ore); background: rgba(194, 169, 138, .16); }
 .m-ic.survey { color: var(--ice); background: rgba(205, 222, 235, .12); }
+.m-ic.hunt { color: #ff8a7a; background: rgba(233, 120, 106, .22); box-shadow: inset 0 0 0 1px rgba(233, 120, 106, .45); }
+.m-ic.escort, .m-ic.rescue { color: var(--mend); background: rgba(134, 207, 162, .14); }
+.m-ic.story { color: #f2a65a; background: rgba(242, 166, 90, .16); }
+.mission.story { box-shadow: inset 0 0 0 1px rgba(242, 166, 90, .35); }
+.mission.story .progress i { background: linear-gradient(90deg, #c8783a, #f2a65a); }
 .guilds { display: grid; gap: 12px; }
 .guild { display: grid; gap: 5px; }
 .guild-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
@@ -762,14 +767,17 @@ h1 {
   // Security: how well each system is policed (sec). The busiest systems are high security.
   // spawn: pirates turn up near you at random · packs: roaming pirate packs at a time · floor: least pirate strength
   // rate: how often random pirates turn up · group: [fewest, most] in a group · heavy: the share of gunships, frigates, carriers
+  // mix: the chance that a wingman is an interceptor, bomber or stalker, and that a lone raider lead is a marauder (or stalker)
   const SEC = {
-    high: { name: 'High security', short: 'High sec', color: '#7fc8a0', spawn: false, packs: 0, floor: 0, rate: 0, group: [1, 1], heavy: [0, 0, 0],
+    high: { name: 'High security', short: 'High sec', color: '#7fc8a0', spawn: false, packs: 0, floor: 0, rate: 0, group: [1, 1], heavy: [0, 0, 0], mix: {},
             about: 'Militia patrols keep the lanes clear. The only pirates here are contract targets.' },
-    med: { name: 'Medium security', short: 'Medium sec', color: '#e3c067', spawn: false, packs: 3, floor: 0.3, rate: 0, group: [2, 3], heavy: [0.15, 0, 0],
+    med: { name: 'Medium security', short: 'Medium sec', color: '#e3c067', spawn: false, packs: 3, floor: 0.3, rate: 0, group: [2, 3], heavy: [0.15, 0, 0], mix: { interceptor: 0.2, marauder: 0.1 },
            about: 'Pirate packs roam the system and show on your radar. Keep clear of them, or go hunting.' },
     low: { name: 'Low security', short: 'Low sec', color: '#f0a060', spawn: true, packs: 0, floor: 0.35, rate: 1, group: [1, 2], heavy: [0.18, 0, 0],
+          mix: { interceptor: 0.2, bomber: 0.1, stalker: 0.1, marauder: 0.15 },
            about: 'Pirates turn up anywhere away from stations and gates.' },
     none: { name: 'Unsafe', short: 'Unsafe', color: '#ff6a5e', spawn: true, packs: 2, floor: 0.65, rate: 1.7, group: [2, 3], heavy: [0.35, 0.15, 0.05],
+           mix: { interceptor: 0.25, bomber: 0.15, stalker: 0.12, marauder: 0.3 },
             about: 'Lawless space. Pirates hunt in groups and fly gunships, frigates and carriers.' }
   };
   const ALL_BODIES = [
@@ -1363,13 +1371,33 @@ h1 {
   const PIRATE_SHAPE = [[1.25, 0], [0.3, 0.22], [-0.1, 0.6], [-0.4, 0.3], [-0.95, 0.45], [-0.7, 0], [-0.95, -0.45], [-0.4, -0.3], [-0.1, -0.6], [0.3, -0.22]];
   // pirate kinds: size and hit radius in world units; hp, spd and bounty multiply a raider's; tur: turrets that fire
   // in any direction; bays: fighters a carrier keeps out at once; loot: [fewest, most] canisters dropped
+  // spread: the fan between a volley's guns · torp: torpedo tubes, firing every torpInt seconds · dart: flies through
+  // you instead of circling · cloak: hidden until close, or while it fires or is hit
+  // Bosses (boss) are warships met only through warlord hunts and adventures: cls names their class, beam fires a
+  // charged lance every that many seconds, and at two thirds and one third of their hull they raise a shield for a few
+  // seconds and call in the escorts listed for that phase.
   const PIRATE_KIND = {
     raider: { name: 'Pirate', size: 15, r: 13, hp: 1, spd: 1, turn: 3, bounty: 1, xp: 3, guns: 1, tur: 0, loot: [0, 1], col: '#6a2a32', flame: '#ffb08a' },
     gunship: { name: 'Pirate gunship', size: 26, r: 21, hp: 3.2, spd: 0.85, turn: 2.2, bounty: 3, xp: 6, guns: 2, tur: 0, loot: [1, 2], col: '#5e2a2a', flame: '#ffb08a' },
     frigate: { name: 'Pirate frigate', size: 46, r: 34, hp: 9, spd: 0.62, turn: 1.2, bounty: 8, xp: 12, guns: 2, tur: 2, loot: [2, 3], col: '#4e3030', flame: '#ff9a6a' },
     carrier: { name: 'Pirate carrier', size: 92, r: 66, hp: 16, spd: 0.48, turn: 0.8, bounty: 15, xp: 25, guns: 0, tur: 3, bays: 4, loot: [3, 5], col: '#3e2c32', flame: '#ff9a6a' },
-    fighter: { name: 'Pirate fighter', size: 9, r: 8, hp: 0.3, spd: 1.45, turn: 4.5, bounty: 0.2, xp: 1, guns: 1, tur: 0, loot: [0, 0], col: '#6a2a32', flame: '#ffb08a' }
+    fighter: { name: 'Pirate fighter', size: 9, r: 8, hp: 0.3, spd: 1.45, turn: 4.5, bounty: 0.2, xp: 1, guns: 1, tur: 0, loot: [0, 0], col: '#6a2a32', flame: '#ffb08a' },
+    interceptor: { name: 'Pirate interceptor', size: 12, r: 10, hp: 0.6, spd: 1.4, turn: 4.2, bounty: 0.8, xp: 3, guns: 2, tur: 0, dart: true, loot: [0, 1], col: '#74283c', flame: '#ffc07a' },
+    bomber: { name: 'Pirate bomber', size: 24, r: 18, hp: 2.4, spd: 0.75, turn: 1.8, bounty: 3, xp: 6, guns: 0, tur: 0, torp: 1, torpInt: 4.5, loot: [1, 2], col: '#5a3424', flame: '#ff9a5a' },
+    marauder: { name: 'Pirate marauder', size: 34, r: 26, hp: 5.5, spd: 0.8, turn: 1.9, bounty: 5, xp: 9, guns: 3, spread: 0.16, tur: 0, loot: [2, 3], col: '#5a2630', flame: '#ffa070' },
+    stalker: { name: 'Pirate stalker', size: 20, r: 15, hp: 1.6, spd: 1.15, turn: 3.2, bounty: 3.5, xp: 7, guns: 2, tur: 0, cloak: true, loot: [1, 2], col: '#2c2c3e', flame: '#9a8aff' },
+    dreadmaw: { name: 'Dreadmaw', cls: 'pirate dreadnought', boss: true, size: 140, r: 92, hp: 70, spd: 0.4, turn: 0.55, bounty: 40, xp: 120, guns: 4, spread: 0.1, tur: 6, torp: 2, torpInt: 5,
+                loot: [6, 9], col: '#4a2a2e', flame: '#ff8a5a', escorts: [['gunship', 'gunship', 'raider'], ['marauder', 'bomber', 'gunship']] },
+    basilisk: { name: 'Basilisk', cls: 'lance cruiser', boss: true, size: 110, r: 70, hp: 50, spd: 0.62, turn: 0.9, bounty: 34, xp: 100, guns: 2, tur: 3, torp: 1, torpInt: 6, beam: 7,
+                loot: [5, 8], col: '#2e2a44', flame: '#b08aff', escorts: [['stalker', 'stalker'], ['interceptor', 'interceptor', 'interceptor', 'stalker']] },
+    hydra: { name: 'Hydra', cls: 'pirate supercarrier', boss: true, size: 210, r: 140, hp: 90, spd: 0.34, turn: 0.4, bounty: 55, xp: 160, guns: 0, tur: 5, bays: 8,
+             loot: [8, 12], col: '#3a2c30', flame: '#ff9a6a', escorts: [['interceptor', 'interceptor', 'bomber'], ['carrier', 'marauder']] },
+    throne: { name: 'Red Throne', cls: 'pirate flagship', boss: true, size: 270, r: 180, hp: 160, spd: 0.3, turn: 0.35, bounty: 90, xp: 300, guns: 6, spread: 0.08, tur: 8, bays: 6, torp: 3, torpInt: 4.5, beam: 8,
+              loot: [12, 16], col: '#4a1a22', flame: '#ff6a4a', escorts: [['marauder', 'marauder', 'bomber'], ['frigate', 'stalker', 'stalker', 'bomber']] }
   };
+  const BOSS_PHASES = [0.66, 0.33], BOSS_SHIELD_S = 4;
+  // a boss's hull: tier 3 or 4 for warlord hunts; adventures set their own
+  const bossHp = (kind, tier, k = 1) => Math.round(PIRATE_KIND[kind].hp * 10 * (0.6 + 0.25 * tier) * k);
   const PIRATE_MODELS = {
     gunship: { shape: [[1.3, 0], [0.7, 0.28], [0.1, 0.42], [-0.6, 0.5], [-1, 0.32], [-0.9, 0], [-1, -0.32], [-0.6, -0.5], [0.1, -0.42], [0.7, -0.28]],
                parts: { guns: [[0.3, 0.36, 0.7]], armor: [[0.1, 0.22, 0.6, 0.12]], engines: [[-1.0, 0.18, 0.13]], bridge: [0.6, 0, 0.3, 0.16], fins: [[-0.5, 0.45], [-1.05, 0.8], [-0.85, 0.4]] } },
@@ -1383,6 +1411,37 @@ h1 {
     fighter: { shape: [[1.2, 0], [0.2, 0.25], [-0.6, 0.6], [-0.9, 0.5], [-0.6, 0], [-0.9, -0.5], [-0.6, -0.6], [0.2, -0.25]],
                parts: { engines: [[-0.7, 0, 0.15]], bridge: [0.4, 0, 0.3, 0.14] } },
     raider: { parts: { guns: [[0.15, 0.4, 0.55]], engines: [[-0.75, 0.18, 0.12]], bridge: [0.6, 0, 0.32, 0.13], fins: [[-0.35, 0.3], [-0.8, 0.75], [-0.6, 0.3]] } },
+    interceptor: { shape: [[1.4, 0], [0.4, 0.14], [-0.2, 0.2], [-0.9, 0.16], [-1.0, 0], [-0.9, -0.16], [-0.2, -0.2], [0.4, -0.14]],
+                   parts: { wings: [[0.1, 0.18], [0.5, 0.75], [0.25, 0.8], [-0.5, 0.2]], engines: [[-0.95, 0, 0.14]], guns: [[0.45, 0.6, 0.35]], bridge: [0.55, 0, 0.3, 0.1] } },
+    bomber: { shape: [[1.05, 0], [0.8, 0.3], [0.1, 0.45], [-0.8, 0.45], [-1.0, 0.25], [-1.0, -0.25], [-0.8, -0.45], [0.1, -0.45], [0.8, -0.3]],
+              parts: { pods: [[0.1, 0.62, 0.7, 0.16, 2]], armor: [[0.2, 0.25, 0.6, 0.1]], engines: [[-1.0, 0.2, 0.12]], bridge: [0.6, 0, 0.3, 0.2], fins: [[-0.5, 0.45], [-1.0, 0.75], [-0.95, 0.42]] } },
+    marauder: { shape: [[1.2, 0], [1.1, 0.25], [0.6, 0.35], [-0.3, 0.5], [-0.95, 0.42], [-1.1, 0.2], [-1.1, -0.2], [-0.95, -0.42], [-0.3, -0.5], [0.6, -0.35], [1.1, -0.25]],
+                parts: { hulls: [[[1.35, -0.3], [1.45, 0], [1.35, 0.3], [1.1, 0.38], [1.0, 0], [1.1, -0.38]]], armor: [[0.4, 0.3, 0.5, 0.1], [-0.4, 0.38, 0.5, 0.1]],
+                         guns: [[0.9, 0.3, 0.35], [0.4, 0.45, 0.3]], engines: [[-1.1, 0.12, 0.1], [-1.1, 0.32, 0.08]], bridge: [-0.3, 0, 0.3, 0.2], spars: [[-0.6, 0.45, -0.8, 0.72, 0.07]] } },
+    stalker: { shape: [[1.4, 0], [0.6, 0.12], [-0.2, 0.28], [-0.95, 0.5], [-0.7, 0.12], [-1.0, 0], [-0.7, -0.12], [-0.95, -0.5], [-0.2, -0.28], [0.6, -0.12]],
+               parts: { fins: [[-0.3, 0.26], [-0.9, 0.9], [-0.7, 0.3]], engines: [[-0.95, 0, 0.1]], guns: [[0.4, 0.2, 0.5]], bridge: [0.65, 0, 0.35, 0.09], radiators: [[-0.4, 0.42, 0.3, 0.06]] } },
+    // bosses
+    dreadmaw: { shape: [[1.0, 0], [0.9, 0.2], [0.5, 0.3], [0.1, 0.42], [-0.8, 0.42], [-1.05, 0.28], [-1.1, 0], [-1.05, -0.28], [-0.8, -0.42], [0.1, -0.42], [0.5, -0.3], [0.9, -0.2]],
+                parts: { hulls: [[[1.45, 0.07], [1.25, 0.3], [0.7, 0.34], [0.75, 0.14], [1.1, 0.09]], [[0.2, 0.42], [0.0, 0.66], [-0.75, 0.66], [-0.9, 0.44]]],
+                         armor: [[0.55, 0.22, 0.5, 0.08], [-0.25, 0.33, 0.7, 0.09], [-0.35, 0.58, 0.5, 0.06]],
+                         turrets: [[0.6, 0, 0.055], [0.2, 0.18, 0.05], [-0.2, 0, 0.06], [-0.1, 0.56, 0.05], [-0.55, 0.56, 0.05], [-0.6, 0.18, 0.05]],
+                         guns: [[1.3, 0.18, 0.2], [0.3, 0.6, 0.25]], engines: [[-1.1, 0.12, 0.07], [-1.08, 0.3, 0.06], [-0.9, 0.58, 0.06]],
+                         radiators: [[-0.65, 0.78, 0.3, 0.08]], bridge: [-0.65, 0, 0.22, 0.18], stripe: 0.3 } },
+    basilisk: { shape: [[1.55, 0], [1.2, 0.08], [0.6, 0.16], [0.0, 0.3], [-0.7, 0.34], [-1.05, 0.2], [-1.05, -0.2], [-0.7, -0.34], [0.0, -0.3], [0.6, -0.16], [1.2, -0.08]],
+                parts: { wings: [[-0.1, 0.3], [-0.6, 0.85], [-0.9, 0.85], [-0.75, 0.32]], spars: [[0.2, 0, 1.55, 0, 0.05]], armor: [[0.3, 0.16, 0.6, 0.06]],
+                         turrets: [[0.1, 0.12, 0.06], [-0.45, 0.2, 0.06], [-0.65, 0.7, 0.05]], radiators: [[-0.4, 0.5, 0.3, 0.08]], engines: [[-1.05, 0.1, 0.08], [-1.02, 0.26, 0.06]],
+                         dish: [-0.2, 0, 0.12], bridge: [-0.6, 0, 0.24, 0.16], stripe: -0.2 } },
+    hydra: { shape: [[1.1, 0], [1.0, 0.24], [0.4, 0.34], [-0.9, 0.34], [-1.1, 0.2], [-1.1, -0.2], [-0.9, -0.34], [0.4, -0.34], [1.0, -0.24]],
+             parts: { hulls: [[[0.9, 0.36], [0.95, 0.62], [-0.95, 0.62], [-1.05, 0.38]]], decks: [[-0.9, 0.95, 0.09, 0.5, 0]], hangars: [[0.0, 0.18, 0.4, 0.05], [-0.5, 0.18, 0.3, 0.05]],
+                      armor: [[0.5, 0.26, 0.5, 0.06]], turrets: [[0.7, 0, 0.05], [0.1, 0, 0.05], [-0.5, 0, 0.055], [0.6, 0.7, 0.04], [-0.6, 0.7, 0.04]],
+                      engines: [[-1.1, 0.1, 0.06], [-1.1, 0.26, 0.06], [-1.05, 0.5, 0.06]], radiators: [[-0.3, 0.75, 0.4, 0.07]], bridge: [-0.75, 0, 0.18, 0.14], stripe: 0.6 } },
+    throne: { shape: [[1.4, 0], [1.15, 0.14], [0.6, 0.24], [0.1, 0.36], [-0.8, 0.36], [-1.08, 0.22], [-1.12, 0], [-1.08, -0.22], [-0.8, -0.36], [0.1, -0.36], [0.6, -0.24], [1.15, -0.14]],
+              parts: { hulls: [[[0.7, 0.62], [0.55, 0.8], [-0.85, 0.8], [-0.97, 0.67], [-0.85, 0.55], [0.5, 0.55]]],
+                       spars: [[0.2, 0.34, 0.2, 0.57, 0.07], [-0.5, 0.34, -0.5, 0.57, 0.07]], decks: [[-0.8, 0.6, 0.06, 0.675, 0]],
+                       hangars: [[-0.2, 0.2, 0.3, 0.05]], armor: [[0.7, 0.16, 0.5, 0.06], [-0.2, 0.28, 0.8, 0.07]],
+                       turrets: [[1.0, 0, 0.045], [0.6, 0.12, 0.045], [0.25, 0, 0.05], [-0.15, 0.15, 0.045], [-0.55, 0, 0.05], [0.45, 0.68, 0.04], [-0.9, 0.68, 0.04]],
+                       guns: [[1.3, 0.06, 0.12], [0.6, 0.76, 0.2]], engines: [[-1.12, 0.1, 0.06], [-1.1, 0.26, 0.05], [-0.95, 0.72, 0.05]],
+                       radiators: [[-0.7, 0.92, 0.3, 0.06]], ring: [-0.35, 0.2, 0.03, 6], bridge: [-0.75, 0, 0.18, 0.16], stripe: 0.15 } },
     ace: { shape: [[1.35, 0], [0.45, 0.3], [-0.2, 0.36], [-0.9, 0.26], [-1.02, 0], [-0.9, -0.26], [-0.2, -0.36], [0.45, -0.3]],
            parts: { wings: [[0.25, 0.32], [-0.3, 1.12], [-0.58, 0.95], [-0.62, 0.3]], fins: [[-0.55, 0.26], [-1.05, 0.66], [-1.0, 0.3]],
                     guns: [[0.05, 0.95, 0.6], [0.4, 0.42, 0.5]], turrets: [[-0.15, 0, 0.15]], engines: [[-1.0, 0.15, 0.13]], bridge: [0.72, 0, 0.36, 0.15] } }
@@ -1407,7 +1466,10 @@ h1 {
     pulse: { name: 'Pulse cannon', price: 0, grade: 0, speed: 720, life: 0.75, dmg: 1, rate: 0.2, pellets: 1, spread: 0, color: 'ice', about: 'Balanced bolts at a steady rate. The standard fit.' },
     scatter: { name: 'Scatter gun', price: 6500, grade: 2, speed: 640, life: 0.5, dmg: 0.5, rate: 0.28, pellets: 3, spread: 0.12, color: 'brass', about: 'Three pellets per barrel in a fan. Brutal up close, weak at range.' },
     lance: { name: 'Lance driver', price: 18000, grade: 4, speed: 1150, life: 0.72, dmg: 2.5, rate: 0.55, pellets: 1, spread: 0, color: 'violet', about: 'Slow, heavy slugs that fly far and hit hard.' },
-    storm: { name: 'Storm repeater', price: 42000, grade: 6, speed: 820, life: 0.7, dmg: 0.75, rate: 0.1, pellets: 1, spread: 0, jitter: 0.05, color: 'mend', about: 'Twice the rate of fire of a pulse cannon.' }
+    storm: { name: 'Storm repeater', price: 42000, grade: 6, speed: 820, life: 0.7, dmg: 0.75, rate: 0.1, pellets: 1, spread: 0, jitter: 0.05, color: 'mend', about: 'Twice the rate of fire of a pulse cannon.' },
+    // unique: never sold; won by finishing an adventure, then fitted for free at any shipyard
+    hellfire: { name: 'Hellfire cannon', unique: true, price: 0, grade: 0, speed: 900, life: 0.72, dmg: 1.8, rate: 0.22, pellets: 1, spread: 0, color: 'coral', about: 'Baron Skarn’s own guns: heavy bolts at nearly a pulse cannon’s rate.' },
+    fang: { name: 'Basilisk fang', unique: true, price: 0, grade: 0, speed: 1500, life: 0.75, dmg: 4.2, rate: 0.6, pellets: 1, spread: 0, color: 'violet', about: 'A lance driver cut from the Listener’s spine. Very fast, very heavy slugs.' }
   };
   const MODS = {
     none: { name: 'Empty bay', price: 0, grade: 0, about: 'Nothing fitted.' },
@@ -1415,7 +1477,9 @@ h1 {
     scanner: { name: 'Long-range scanner', price: 5000, grade: 3, about: 'Doubles radar range, so pirates show up sooner.' },
     capacitor: { name: 'Shield capacitor', price: 9000, grade: 3, about: 'Two extra shield levels: it lasts longer and recharges faster.' },
     afterburner: { name: 'Afterburner', price: 14000, grade: 4, about: 'Cruise climbs 1.5 steps higher and spools up twice as fast.' },
-    nanites: { name: 'Repair drones', price: 22000, grade: 5, about: 'Two drones weld 5% of the hull back every 3 seconds in flight, once 4 seconds pass without a hit.' }
+    nanites: { name: 'Repair drones', price: 22000, grade: 5, about: 'Two drones weld 5% of the hull back every 3 seconds in flight, once 4 seconds pass without a hit.' },
+    veil: { name: 'Ghost veil', unique: true, price: 0, grade: 0, about: 'Stalker cloth over your drive: random pirates find you half as often, and packs spot you from half as far.' },
+    reactor: { name: 'Throne reactor', unique: true, price: 0, grade: 0, about: 'The Red Throne’s heart: three extra shield levels and 15% more damage from every gun.' }
   };
   // Mining heads: the cutting head on a mining hull's rig (only hulls with a rig take one). cut: how much faster rocks
   // break · rig: grades added to the hull's rig, to 3 at most · yield: extra units in every ore canister.
@@ -1425,7 +1489,8 @@ h1 {
     tungsten: { name: 'Tungsten head', price: 9000, grade: 2, cut: 1.5, rig: 0, yield: 0, color: '#9aa4b4', about: 'Hardened teeth. Rocks break 1.5× faster.' },
     diamond: { name: 'Diamond head', price: 32000, grade: 3, req: { mining: 3 }, cut: 1.8, rig: 1, yield: 0, color: '#bfe6ff', about: 'Rocks break 1.8× faster, and it cuts one grade harder than the hull’s rig.' },
     plasma: { name: 'Plasma bore', price: 90000, grade: 5, req: { mining: 5 }, cut: 2.4, rig: 1, yield: 1, color: '#ff8a4a', glow: true, about: 'Rocks break 2.4× faster, it cuts one grade harder, and every ore canister holds one more unit.' },
-    resonance: { name: 'Resonance lattice', price: 240000, grade: 6, req: { mining: 7 }, cut: 3.2, rig: 1, yield: 2, color: '#b06aff', glow: true, about: 'Rocks break 3.2× faster, it cuts one grade harder, and every ore canister holds two more units.' }
+    resonance: { name: 'Resonance lattice', price: 240000, grade: 6, req: { mining: 7 }, cut: 3.2, rig: 1, yield: 2, color: '#b06aff', glow: true, about: 'Rocks break 3.2× faster, it cuts one grade harder, and every ore canister holds two more units.' },
+    deepcore: { name: 'Deepcore bore', unique: true, price: 0, grade: 0, cut: 2.8, rig: 1, yield: 1, color: '#ffc85a', glow: true, about: 'The Union’s thanks for Ashes of the Kiln. Rocks break 2.8× faster, it cuts one grade harder, and every ore canister holds one more unit.' }
   };
   const GEAR = { gun: GUNS, mod: MODS, head: HEADS };
   // Paint shop: any station repaints your ship
@@ -1459,6 +1524,77 @@ h1 {
     { name: 'Legend', bounty: 18000, patrol: 12000, kills: 16, ring: [0.78, 0.97], qty: 48, bonus: 8000, survey: 12000, mine: [['voidm', 8], ['crys', 16]], xp: 400 }
   ];
   const ACES = ['Vex Marrow', 'Ilsa Crane', 'Red Okafor', 'Doc Halloran', 'Juno Sable', 'Teague Rook', 'Mara Venn', 'Old Pike', 'Sister Ash', 'Cato Brandt', 'Nyx Calder', 'Rhett Lowe'];
+  const WARLORDS = ['Countess Vray', 'Iron Hesper', 'Ravel the Red', 'Captain Gall', 'Widow Thrace', 'Count Mordaunt', 'The Ashen Duke', 'Old Man Quill'];
+  const FREIGHTERS = ['Patience', 'Saltwind', 'Good Hope', 'Mabel Rae', 'Slow Thunder', 'Tin Lantern', 'Brightwater', 'Old Faithful'];
+  // which bosses a warlord hunt may send, by tier
+  const HUNT_BOSSES = { 3: ['dreadmaw', 'basilisk'], 4: ['dreadmaw', 'basilisk', 'hydra'] };
+
+  // Adventures: chains of steps posted by one station (from), once each. after: an adventure to finish first ·
+  // req: guild ranks · tier: how hard the fights are · pay: credits at the end · gift: a unique fitting at the end.
+  // Each step has a text (the briefing) and one goal:
+  //   go: fly to a point in that system (ring: where, as a share of its size; same: the last step's point), and if it
+  //       has a wave, destroy every ship in it · scan: hold still at a point for a few seconds (any ship can)
+  //   boss: destroy a boss (a PIRATE_KIND id) named name · dock: dock at a station · bring: hand over goods at a
+  //   station · escort: see a freighter safely from one station to another in the same system
+  // arrive is shown when you reach a point, say when you dock or hand over, and pay (credits) when the step is done.
+  const STORIES = {
+    convoy: { name: 'The Silent Convoy', from: 'meridian', tier: 1, req: { combat: 1 }, pay: 6000, xp: { combat: 120, trade: 40 },
+      intro: 'A grain convoy bound for Calyx went quiet past Tamsin’s belt three days ago. The harbourmaster wants to know why.',
+      steps: [
+        { scan: 'tamsin', ring: [0.55, 0.68], text: 'Find the convoy’s last beacon beyond the belt and hold still while your sensors read it.', arrive: 'The beacon is scorched. Its log shows the freighters being boarded and towed outward.' },
+        { go: 'tamsin', ring: [0.72, 0.86], wave: ['gunship', 'raider', 'raider'], text: 'Follow the tow trail to the edge of the system.', arrive: 'Stripped hulls drift here, and the raiders who did it are still picking them over!', pay: 1200 },
+        { dock: 'kiln', text: 'A raider’s nav core names a fence at Kiln Works in Calyx. Dock there and ask around.', say: 'The fence talks, for a price: the convoy’s grain is being loaded aboard pirate gunships in Calyx’s outer reaches.' },
+        { go: 'calyx', ring: [0.7, 0.88], wave: ['gunship', 'gunship', 'interceptor'], text: 'Catch the pirate gunships before they slip away with the stolen grain.', arrive: 'There they are, holds bulging. They turn to fight!' },
+        { dock: 'meridian', text: 'Report back to Port Meridian.', say: 'The harbourmaster reads your report twice, then pays in full. “The convoy crews will hear who found them.”' }
+      ] },
+    kiln: { name: 'Ashes of the Kiln', from: 'rubble', tier: 1, req: { mining: 2 }, pay: 12000, xp: { mining: 220 }, gift: 'deepcore',
+      intro: 'Claim jumpers are hitting the Miners’ Union rigs in the Calyx belt, and the Union strongbox has been emptied.',
+      steps: [
+        { go: 'calyx', ring: [0.44, 0.52], wave: ['raider', 'raider', 'interceptor'], text: 'Drive the claim jumpers off the Union rigs in the belt.', arrive: 'Jumpers, cutting into a Union rig. They break off to come for you!' },
+        { scan: 'calyx', same: true, text: 'Scan the wrecked jumper for its ledger.', arrive: 'The ledger lists every rock they stole, and a buyer in Marrow.' },
+        { bring: 'rubble', good: 'plat', qty: 6, text: 'The stolen platinum is gone for good. Mine 6 Platinum to refill the Union strongbox and hand it over at Rubble Yard.', say: 'The Union clerk weighs every unit and stamps your book.' },
+        { escort: 'kiln', from: 'rubble', ship: 'Steady Bess', text: 'Escort the ore barge Steady Bess from Rubble Yard to Kiln Works. The jumpers will try for her.' },
+        { dock: 'rubble', text: 'Return to Rubble Yard for the Union’s thanks.', say: 'The Union presents you with a Deepcore bore, cut for the rig of whoever earned it.' }
+      ] },
+    lantern: { name: 'The Lantern Signal', from: 'vhigh', tier: 2, req: { survey: 2, combat: 2 }, pay: 26000, xp: { survey: 300, combat: 120 }, gift: 'fang',
+      intro: 'Vesper High’s listening array keeps catching a signal that repeats every eleven minutes. Nobody knows who sends it.',
+      steps: [
+        { scan: 'vesper', ring: [0.5, 0.66], text: 'Fly to where the signal is strongest and let your sensors sweep it.', arrive: 'It is a relay buoy, and it is talking to something in Tarn.' },
+        { scan: 'tarn', ring: [0.4, 0.55], text: 'Trace the relay to its twin in Tarn and read it.', arrive: 'The twin buoy is pirate work. It points to a hidden post further out.' },
+        { go: 'tarn', ring: [0.68, 0.82], wave: ['stalker', 'stalker', 'raider'], text: 'Find the hidden listening post.', arrive: 'Stalkers! They drop their cloaks as you close in.', pay: 3000 },
+        { boss: 'basilisk', name: 'The Listener', hp: 0.7, sys: 'tarn', ring: [0.8, 0.94], text: 'The post was only a sentry. Something huge is broadcasting from the edge of Tarn.', arrive: 'The Listener, a lance cruiser, powers up its spine.' },
+        { dock: 'vhigh', text: 'Bring what is left of the Listener’s spine to Vesper High.', say: 'The array engineers fit the Listener’s lance to a gun mount for you: the Basilisk fang.' }
+      ] },
+    ghost: { name: 'Ghost Lights', from: 'spire', tier: 2, req: { trade: 3 }, pay: 30000, xp: { trade: 300, combat: 80 }, gift: 'veil',
+      intro: 'Scrap Cove in Hollow is cut off and running out of medicine. Nobody honest will fly there.',
+      steps: [
+        { bring: 'scrap', good: 'meds', qty: 15, text: 'Carry 15 Medical to Scrap Cove in Hollow and hand them over.', say: 'The Cove doctor almost weeps. “There is a tender full of children who need passage to Last Refuge.”' },
+        { escort: 'refuge', from: 'scrap', ship: 'Lark', text: 'Escort the tender Lark from Scrap Cove to Last Refuge. Stalkers hunt these lanes.' },
+        { go: 'hollow', ring: [0.55, 0.75], wave: ['stalker', 'stalker', 'interceptor', 'interceptor'], text: 'The Refuge wants the stalkers that hunted the Lark gone for good. Their nest is marked.', arrive: 'Ghost lights flicker on and off around you.', pay: 4000 },
+        { dock: 'spire', text: 'Return to Spire in Vesper.', say: 'Spire’s brokers gift you a bolt of stalker cloth from the nest: a Ghost veil.' }
+      ] },
+    tithe: { name: 'Blood Tithe', from: 'crownport', tier: 3, req: { combat: 4 }, pay: 70000, xp: { combat: 600 }, gift: 'hellfire',
+      intro: 'The warlords of Hollow have started taxing Aurum’s shipping, and the Crown wants it ended.',
+      steps: [
+        { go: 'hollow', ring: [0.45, 0.65], wave: ['marauder', 'marauder', 'raider', 'raider'], text: 'Hit the tithe collectors waiting off Hollow’s gates.', arrive: 'Marauders, flying the Baron’s red tally marks!', pay: 6000 },
+        { dock: 'refuge', text: 'The Militia’s informant waits at Last Refuge in Hollow.', say: 'The informant names the man behind the tithe: Baron Skarn, whose dreadnought Dreadmaw refits in Carrion.' },
+        { bring: 'refuge', good: 'tech', qty: 12, text: 'The informant needs 12 Electronics to build a beacon that will draw the Dreadmaw out.', say: 'The beacon is ready. It will call the Dreadmaw to a quiet spot in Carrion.' },
+        { boss: 'dreadmaw', name: 'Baron Skarn', hp: 1, sys: 'carrion', ring: [0.5, 0.7], text: 'Fly to the beacon in Carrion and finish the Baron.', arrive: 'Baron Skarn’s Dreadmaw opens its jaws.' },
+        { dock: 'crownport', text: 'Report to Crown Station in Aurum.', say: 'The Crown pays the bounty in gold and hands you the Baron’s own guns: the Hellfire cannon.' }
+      ] },
+    throne: { name: 'The Red Throne', from: 'refuge', after: 'tithe', tier: 4, req: { combat: 7 }, pay: 260000, xp: { combat: 1500 }, gift: 'reactor',
+      intro: 'With Skarn dead, the pirate lords crown a king. His flagship, the Red Throne, gathers every gun in Carrion and Hollow.',
+      steps: [
+        { go: 'carrion', ring: [0.4, 0.6], wave: ['bomber', 'bomber', 'interceptor', 'interceptor', 'marauder'], text: 'Break the strike group gathering in Carrion.', arrive: 'Bombers on the run. Shoot the torpedoes before they reach you!', pay: 12000 },
+        { boss: 'hydra', name: 'Mother Corvid', hp: 0.9, sys: 'hollow', ring: [0.6, 0.8], text: 'Mother Corvid’s supercarrier Hydra guards the way to the King. Find her in Hollow.', arrive: 'Mother Corvid’s Hydra fills its decks with fighters.', pay: 30000 },
+        { scan: 'carrion', ring: [0.78, 0.92], text: 'Read the Throne’s jump wake in deep Carrion to learn where it will surface.', arrive: 'The wake points to the edge of the system. It is coming to you.' },
+        { boss: 'throne', name: 'King Ashgrave', hp: 1, sys: 'carrion', ring: [0.84, 0.95], text: 'Meet the Red Throne at the edge of Carrion and end the pirate king.', arrive: 'King Ashgrave’s Red Throne. Every gun aboard turns your way.' },
+        { dock: 'refuge', text: 'Return to Last Refuge.', say: 'Last Refuge cheers you in. They pull the Throne reactor from the wreck and fit it to your ship.' }
+      ] }
+  };
+  const stepOf = m => m.kind === 'story' && STORIES[m.story] ? STORIES[m.story].steps[m.step] : null;
+  // what a story step asks you to do
+  const stepGoal = d => d.boss ? 'boss' : d.scan ? 'scan' : d.go ? 'go' : d.dock ? 'dock' : d.bring ? 'bring' : 'escort';
   const TIER_RANGE = { foundry: [0, 1], ring: [0, 1], meridian: [0, 2], shoal: [1, 2], skimmer: [1, 3], outpost: [2, 3], cinder: [0, 1], haven: [0, 1], tidewater: [0, 2], frost: [2, 3],
     kiln: [1, 2], dustport: [1, 2], rubble: [1, 2], deep: [1, 3], vhigh: [1, 2], spire: [1, 3], hold: [2, 3], blackdock: [2, 4], scrap: [2, 3], refuge: [2, 3],
     mereport: [2, 3], cinderhold: [2, 3], pearlgate: [3, 4], gloamhaven: [3, 4], lastlight: [3, 4], vergepost: [3, 4],
@@ -1468,7 +1604,8 @@ h1 {
     dunerest: [2, 3], scourclaims: [2, 3], gallows: [3, 4] };
   for (const s of ALL_STATIONS) if (s.tiers) TIER_RANGE[s.id] = s.tiers;
   const BOARD_MS = 15 * 60000, MAX_ACTIVE = 5, BOARD_N = 4;
-  const MISSION_GUILD = { bounty: 'combat', patrol: 'combat', deliver: 'trade', mine: 'mining', survey: 'survey' };
+  const MISSION_GUILD = { bounty: 'combat', patrol: 'combat', hunt: 'combat', deliver: 'trade', escort: 'trade', mine: 'mining', survey: 'survey', rescue: 'survey' };
+  const num0 = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d);
   function cleanMission(m) {
     if (!m || typeof m !== 'object' || typeof m.id !== 'string' || !TIERS[m.tier] || !ST[m.giver] || typeof m.reward !== 'number' || !isFinite(m.reward)) return null;
     const base = { id: m.id.slice(0, 40), tier: m.tier, giver: m.giver, reward: Math.max(0, Math.round(m.reward)) };
@@ -1477,6 +1614,16 @@ h1 {
     if (m.kind === 'deliver' && TRADE_GOODS.includes(G[m.good]) && ST[m.to] && isFinite(m.qty)) return { ...base, kind: 'deliver', good: m.good, to: m.to, qty: clamp(Math.floor(m.qty), 1, 200) };
     if (m.kind === 'mine' && G[m.good] && isFinite(m.qty)) return { ...base, kind: 'mine', good: m.good, qty: clamp(Math.floor(m.qty), 1, 200) };
     if (m.kind === 'survey' && isFinite(m.x) && isFinite(m.y) && SY[m.sys] && typeof m.code === 'string') return { ...base, kind: 'survey', x: +m.x, y: +m.y, sys: m.sys, code: m.code.slice(0, 8) };
+    const pos = isFinite(m.x) && isFinite(m.y) && SY[m.sys];
+    if (m.kind === 'hunt' && pos && PIRATE_KIND[m.boss] && PIRATE_KIND[m.boss].boss && typeof m.name === 'string') return { ...base, kind: 'hunt', boss: m.boss, name: m.name.slice(0, 40), x: +m.x, y: +m.y, sys: m.sys };
+    if (m.kind === 'escort' && pos && ST[m.to] && ST[m.to].sys === m.sys && typeof m.ship === 'string' && isFinite(m.hp))
+      return { ...base, kind: 'escort', to: m.to, ship: m.ship.slice(0, 30), x: +m.x, y: +m.y, sys: m.sys, hp: clamp(+m.hp, 1, 999), waves: clamp(Math.floor(m.waves) || 0, 0, 2) };
+    if (m.kind === 'rescue' && pos) return { ...base, kind: 'rescue', x: +m.x, y: +m.y, sys: m.sys, aboard: !!m.aboard, sprung: !!m.sprung };
+    if (m.kind === 'story' && STORIES[m.story] && Number.isInteger(m.step) && m.step >= 0 && m.step < STORIES[m.story].steps.length) {
+      const e = { ...base, kind: 'story', story: m.story, step: m.step, sys: SY[m.sys] ? m.sys : ST[m.giver].sys, x: isFinite(m.x) ? +m.x : 0, y: isFinite(m.y) ? +m.y : 0, cleared: !!m.cleared };
+      if (stepGoal(stepOf(e)) === 'escort') { e.to = stepOf(e).escort; e.ship = typeof m.ship === 'string' ? m.ship.slice(0, 30) : stepOf(e).ship || FREIGHTERS[0]; e.hp = clamp(num0(m.hp, 60), 1, 999); e.waves = clamp(Math.floor(m.waves) || 0, 0, 2); }
+      return e;
+    }
     return null;
   }
 
@@ -1491,7 +1638,7 @@ h1 {
       look: { paint: 'stock', trim: 'brass', pattern: 'band', flame: 'brass', canopy: 'blue', name: '' }, gear: { gun: 'pulse', mod: 'none', head: 'stock' }, owned: ['pulse', 'none', 'stock'],
       cargo: {}, cost: {}, stash: {}, at: 'meridian', known: {}, market: {}, events: [], nextEventAt: 0, board: {}, missions: [],
       stats: { trades: 0, profit: 0, bounties: 0, kills: 0, mined: 0, dist: 0, ships: 1, tows: 0, missions: 0, visited: ['meridian'] },
-      guild: { trade: 0, combat: 0, mining: 0, survey: 0 }, found: [], charted: [], scanned: [], data: 0, seen: 3, fleet: [],
+      guild: { trade: 0, combat: 0, mining: 0, survey: 0 }, found: [], charted: [], scanned: [], data: 0, seen: 3, fleet: [], stories: [],
       migrated: false, ws: 2, updatedAt: 0 };
   }
   function normalize(s) {
@@ -1513,6 +1660,8 @@ h1 {
     if (Array.isArray(s.found)) f.found = [...new Set(s.found.filter(id => SY[id] && SY[id].deep))];
     if (Array.isArray(s.charted)) f.charted = [...new Set(s.charted.filter(id => f.found.includes(id)))];
     if (Array.isArray(s.scanned)) f.scanned = [...new Set(s.scanned.filter(id => SIG[id]))];
+    // adventures finished, each once
+    if (Array.isArray(s.stories)) f.stories = [...new Set(s.stories.filter(id => STORIES[id]))];
     f.data = Math.floor(num(s.data, 0));
     const portOk = id => ST[id] && (!ST[id].outpost || f.charted.includes(ST[id].sys));
     f.at = portOk(s.at) ? s.at : 'meridian';
@@ -1591,8 +1740,8 @@ h1 {
   function statsFor(sv) {
     const s = SH[sv.ship], u = sv.upg, mod = sv.gear ? sv.gear.mod : 'none', hd = s.rig ? HEADS[sv.gear && sv.gear.head] || HEADS.stock : null;
     return { ...s, cargo: Math.floor(s.cargo * (1 + 0.12 * u.racks)), hull: Math.round(s.hull * (1 + 0.15 * u.plating)),
-             speed: s.speed * (1 + 0.07 * u.engines), thrust: s.thrust * (1 + 0.07 * u.engines), dmg: 1 + 0.3 * u.weapons,
-             shield: s.shield + (mod === 'capacitor' ? 2 : 0), mod, tur: (s.tur || 0) + (u.turrets || 0), gun: GUNS[sv.gear ? sv.gear.gun : 'pulse'] || GUNS.pulse,
+             speed: s.speed * (1 + 0.07 * u.engines), thrust: s.thrust * (1 + 0.07 * u.engines), dmg: (1 + 0.3 * u.weapons) * (mod === 'reactor' ? 1.15 : 1),
+             shield: s.shield + (mod === 'capacitor' ? 2 : mod === 'reactor' ? 3 : 0), mod, tur: (s.tur || 0) + (u.turrets || 0), gun: GUNS[sv.gear ? sv.gear.gun : 'pulse'] || GUNS.pulse,
              rig: hd ? Math.min(3, s.rig + hd.rig) : 0, head: hd, cut: hd ? hd.cut : 1, yld: hd ? hd.yield : 0, scan: s.scan || 0,
              cruiseMax: 4 + (s.perk === 'swift' ? 1 : 0) + (mod === 'afterburner' ? 1.5 : 0) };
   }
@@ -1788,11 +1937,38 @@ h1 {
   // ======================================================= missions
   // A course (navTarget) is a station id, a gate id, "m:<mission id>" for a bounty's or survey's marked position,
   // or "s:<signal id>". A course into another system leads to the next gate on the way there.
-  // Five kinds of work: bounty and patrol (Militia), deliver (Traders' Guild), mine (Miners' Union), survey (Survey Corps).
+  // Contracts: bounty, patrol and hunt (Militia), deliver and escort (Traders' Guild), mine (Miners' Union), survey and
+  // rescue (Survey Corps); and adventures (story), chains of steps from STORIES.
   const activeMission = id => save.missions.find(m => m.id === id) || null;
-  const marked = m => m.kind === 'bounty' || m.kind === 'survey';
-  const markName = m => m.kind === 'bounty' ? m.ace : `Survey point ${m.code}`;
-  const markColor = m => m.kind === 'bounty' ? C.violet : C.ice;
+  // escorts: a freighter to see from one station to another (a contract, or a step of an adventure)
+  const isEscort = m => m.kind === 'escort' || (m.kind === 'story' && stepGoal(stepOf(m)) === 'escort');
+  const escortHp = m => (m.kind === 'story' ? 60 : 40) + 30 * m.tier;
+  // missions with a marked position you fly to: for an escort, the freighter
+  function marked(m) {
+    if (m.kind === 'bounty' || m.kind === 'survey' || m.kind === 'hunt' || m.kind === 'escort') return true;
+    if (m.kind === 'rescue') return !m.aboard;
+    const d = stepOf(m);
+    return !!d && ['go', 'scan', 'boss', 'escort'].includes(stepGoal(d));
+  }
+  function markName(m) {
+    if (m.kind === 'bounty') return m.ace;
+    if (m.kind === 'survey') return `Survey point ${m.code}`;
+    if (m.kind === 'hunt') return `${m.name} · ${PIRATE_KIND[m.boss].name}`;
+    if (m.kind === 'rescue') return 'Wreck with survivors';
+    if (isEscort(m)) return `Freighter ${m.ship}`;
+    const d = stepOf(m);
+    return d && d.boss ? `${d.name} · ${PIRATE_KIND[d.boss].name}` : STORIES[m.story].name;
+  }
+  const STORY_COLOR = '#f2a65a';
+  const markColor = m => m.kind === 'bounty' ? C.violet : m.kind === 'survey' ? C.ice : m.kind === 'hunt' ? C.coral : m.kind === 'story' && !isEscort(m) ? STORY_COLOR : C.mend;
+  // where a mission's course leads: its marked position, or a station
+  function missionDest(m) {
+    if (marked(m)) return 'm:' + m.id;
+    if (m.kind === 'deliver') return m.to;
+    if (m.kind === 'mine' || m.kind === 'rescue') return m.giver;
+    const d = stepOf(m);
+    return d ? d.dock || d.bring || null : null;
+  }
   function navMission() { return navTarget && navTarget.startsWith('m:') ? activeMission(navTarget.slice(2)) : null; }
   function navGoal(t) {
     if (!navTarget) return null;
@@ -1813,21 +1989,43 @@ h1 {
     if (m.kind === 'patrol') return `Patrol sweep · ${m.need} pirates`;
     if (m.kind === 'deliver') return `Deliver ${m.qty} ${G[m.good].name}`;
     if (m.kind === 'mine') return `Mining order · ${m.qty} ${G[m.good].name}`;
+    if (m.kind === 'hunt') return `Warlord hunt · ${m.name}`;
+    if (m.kind === 'escort') return `Escort the ${m.ship}`;
+    if (m.kind === 'rescue') return m.aboard ? 'Rescue · survivors aboard' : 'Rescue at a wreck';
+    if (m.kind === 'story') { const S = STORIES[m.story]; return m.step < S.steps.length ? `${S.name} · ${m.step + 1} of ${S.steps.length}` : S.name; }
     return `Survey scan · ${m.code}`;
   }
   const MINE_HOW = { ore: 'Shoot asteroids in any belt, or buy ore at a mining camp.', plat: 'Platinum comes from dense, steel-blue asteroids. Only a ship with a mining rig can crack them.',
     crys: 'Star crystals grow in pink-glowing core asteroids, which need a grade 2 mining rig.', voidm: 'Void matter lies in the violet asteroids of the deeper uncharted systems. Only a grade 3 rig cuts it.' };
+  // how to fight a boss
+  function bossTips(kind) {
+    const K = PIRATE_KIND[kind], t = [];
+    if (K.torp) t.push('shoot down its torpedoes');
+    if (K.beam) t.push('swerve when its lance glows red');
+    if (K.bays) t.push('expect fighters off its decks');
+    return `Twice it raises a shield and calls escorts${t.length ? '; ' + t.join(', ') : ''}.`;
+  }
   function missionText(m) {
     if (m.kind === 'bounty') return `${m.ace} runs a raiding wing from the marked position${inSys(m.sys)}. Fly there, destroy ${m.ace}'s ship and the bounty is yours.`;
     if (m.kind === 'patrol') return `Destroy ${m.need} pirates in any system below high security. Packs roam medium-security systems; low-security and unsafe systems are thick with them.`;
     if (m.kind === 'deliver') return `Bring ${m.qty} ${G[m.good].name} to ${ST[m.to].name}${inSys(ST[m.to].sys)}. Buy them wherever they are cheap, then hand them over on the Missions tab there.`;
     if (m.kind === 'mine') return `${ST[m.giver].name} wants ${m.qty} ${G[m.good].name}. ${MINE_HOW[m.good]} Bring them back here and hand them over on the Missions tab.`;
+    if (m.kind === 'hunt') { const K = PIRATE_KIND[m.boss]; return `${m.name} commands the ${K.name}, a ${K.cls}, from the marked position${inSys(m.sys)}. ${bossTips(m.boss)} Destroy it and the bounty is yours.`; }
+    if (m.kind === 'escort') return `The freighter ${m.ship} waits by ${ST[m.giver].name}. Fly to it and it sets off for ${ST[m.to].name}. Pirates will try to take it on the way; if it is destroyed, the contract fails.`;
+    if (m.kind === 'rescue') return m.aboard ? `The survivors are aboard. Dock at ${ST[m.giver].name} to bring them home.`
+      : `A ship broke up at the marked point${inSys(m.sys)}. Slow down beside the wreck and hold still while the survivors cross over, then bring them to ${ST[m.giver].name}. Whoever wrecked it may still be close.`;
+    if (m.kind === 'story') {
+      const d = stepOf(m);
+      if (!d) return '';
+      if (stepGoal(d) === 'escort') return `${d.text} If the ${m.ship} is lost, the step starts again.`;
+      return d.text;
+    }
     return `Fly to the marked point${inSys(m.sys)} and slow down while your scanner sweeps it. Needs a survey hull or a long-range scanner module.`;
   }
 
   const missionId = i => Date.now().toString(36) + i + Math.floor(Math.random() * 1e6).toString(36);
   const round10 = v => Math.round(v / 10) * 10;
-  // a marked position in a tier's ring, away from stations
+  // a marked position in a ring of the system (a share of its size), away from stations
   function markSpot(T, S, t) {
     const here = ALL_STATIONS.filter(x => x.sys === S.id);
     let x = 0, y = 0;
@@ -1838,31 +2036,51 @@ h1 {
     }
     return [x, y];
   }
-  // each board posts one of every kind of work but patrols and bounties share a slot
+  // the pirates that come for a rescue or an escort, by tier
+  const WAVES = [['raider', 'raider'], ['raider', 'raider', 'interceptor'], ['gunship', 'raider', 'interceptor', 'raider'],
+    ['marauder', 'bomber', 'interceptor', 'interceptor'], ['marauder', 'marauder', 'bomber', 'stalker', 'interceptor']];
+  // each board posts one of every kind of work, but some kinds share a slot: patrols, bounties and warlord hunts;
+  // deliveries and escorts; surveys and rescues
   function missionBoard(st) {
     const b = save.board[st.id];
     if (b && Date.now() - b.t < BOARD_MS) return b.list;
     const [lo, hi] = TIER_RANGE[st.id] || [0, 1], list = [], t = nowS(), S = SY[st.sys];
     const tierOf = () => lo + Math.floor(Math.random() * (hi - lo + 1));
     let tier = tierOf(), T = TIERS[tier];
-    if (Math.random() < 0.4) list.push({ id: missionId(0), kind: 'patrol', tier, giver: st.id, need: T.kills, got: 0, reward: round10(T.patrol * S.pay * rand(0.9, 1.2)) });
+    if (hi >= 3 && Math.random() < 0.35) {
+      tier = Math.max(3, tier); T = TIERS[tier];
+      const [x, y] = markSpot(T, S, t);
+      list.push({ id: missionId(0), kind: 'hunt', tier, giver: st.id, sys: st.sys, boss: pick(HUNT_BOSSES[tier]), name: pick(WARLORDS), x, y, reward: round10(T.bounty * 2.8 * S.pay * rand(0.95, 1.2)) });
+    }
+    else if (Math.random() < 0.4) list.push({ id: missionId(0), kind: 'patrol', tier, giver: st.id, need: T.kills, got: 0, reward: round10(T.patrol * S.pay * rand(0.9, 1.2)) });
     else { const [x, y] = markSpot(T, S, t); list.push({ id: missionId(0), kind: 'bounty', tier, giver: st.id, sys: st.sys, ace: pick(ACES), x, y, reward: round10(T.bounty * S.pay * rand(0.9, 1.25)) }); }
-    // delivery: harder ones go further, up to two jumps
+    // delivery: harder ones go further, up to two jumps; or an escort to another station in this system
     tier = tierOf(); T = TIERS[tier];
-    const reach = Math.min(2, Math.max(0, tier - 1)), open = ALL_STATIONS.filter(x => x.id !== st.id && stationOpen(x));
-    let pool = open.filter(x => hops(st.sys, x.sys) <= reach);
-    if (!pool.length) pool = open.filter(x => hops(st.sys, x.sys) <= reach + 1);
-    if (pool.length) {
-      const to = pick(pool), want = TRADE_GOODS.filter(g => to.prof[g.id] === 'C'), good = pick(want.length ? want : TRADE_GOODS), h = hops(st.sys, to.sys);
-      list.push({ id: missionId(1), kind: 'deliver', tier, giver: st.id, good: good.id, to: to.id, qty: T.qty,
-                  reward: round10((T.qty * good.base * 1.5 + T.bonus * (1 + 0.6 * h)) * S.pay * rand(0.95, 1.15)) });
+    const open = ALL_STATIONS.filter(x => x.id !== st.id && stationOpen(x)), local = open.filter(x => x.sys === st.sys);
+    if (local.length && Math.random() < 0.4) {
+      const to = pick(local), [sx, sy] = stationPos(st, t);
+      list.push({ id: missionId(1), kind: 'escort', tier, giver: st.id, to: to.id, sys: st.sys, ship: pick(FREIGHTERS), x: Math.round(sx + 260), y: Math.round(sy + 260), hp: 40 + 30 * tier, waves: 0,
+                  reward: round10((T.patrol * 1.2 + T.bonus) * S.pay * rand(0.95, 1.15)) });
+    } else {
+      const reach = Math.min(2, Math.max(0, tier - 1));
+      let pool = open.filter(x => hops(st.sys, x.sys) <= reach);
+      if (!pool.length) pool = open.filter(x => hops(st.sys, x.sys) <= reach + 1);
+      if (pool.length) {
+        const to = pick(pool), want = TRADE_GOODS.filter(g => to.prof[g.id] === 'C'), good = pick(want.length ? want : TRADE_GOODS), h = hops(st.sys, to.sys);
+        list.push({ id: missionId(1), kind: 'deliver', tier, giver: st.id, good: good.id, to: to.id, qty: T.qty,
+                    reward: round10((T.qty * good.base * 1.5 + T.bonus * (1 + 0.6 * h)) * S.pay * rand(0.95, 1.15)) });
+      }
     }
     tier = tierOf(); T = TIERS[tier];
     const [good, qty] = pick(T.mine);
     list.push({ id: missionId(2), kind: 'mine', tier, giver: st.id, good, qty, reward: round10((qty * G[good].base * 1.7 + T.bonus) * S.pay * rand(0.95, 1.15)) });
     tier = tierOf(); T = TIERS[tier];
-    const [sx, sy] = markSpot(T, S, t), code = String.fromCharCode(65 + Math.floor(Math.random() * 26), 65 + Math.floor(Math.random() * 26)) + '-' + (10 + Math.floor(Math.random() * 90));
-    list.push({ id: missionId(3), kind: 'survey', tier, giver: st.id, sys: st.sys, x: sx, y: sy, code, reward: round10(T.survey * S.pay * rand(0.9, 1.2)) });
+    const [sx, sy] = markSpot(T, S, t);
+    if (Math.random() < 0.35) list.push({ id: missionId(3), kind: 'rescue', tier, giver: st.id, sys: st.sys, x: sx, y: sy, aboard: false, sprung: false, reward: round10(T.survey * 1.3 * S.pay * rand(0.9, 1.2)) });
+    else {
+      const code = String.fromCharCode(65 + Math.floor(Math.random() * 26), 65 + Math.floor(Math.random() * 26)) + '-' + (10 + Math.floor(Math.random() * 90));
+      list.push({ id: missionId(3), kind: 'survey', tier, giver: st.id, sys: st.sys, x: sx, y: sy, code, reward: round10(T.survey * S.pay * rand(0.9, 1.2)) });
+    }
     save.board[st.id] = { t: Date.now(), list };
     persist();
     return list;
@@ -1874,11 +2092,60 @@ h1 {
     if (marked(m)) navTarget = 'm:' + m.id;
     else if (m.kind === 'deliver') navTarget = m.to;
     flash = { text: m.kind === 'bounty' ? `Contract accepted. Course set for ${m.ace}'s position; tap Autopilot after launch.`
+      : m.kind === 'hunt' ? `Contract accepted. Course set for ${m.name}'s ${PIRATE_KIND[m.boss].name}. Bring your heaviest guns.`
+      : m.kind === 'escort' ? `Contract accepted. The ${m.ship} waits for you just outside ${st.name}.`
+      : m.kind === 'rescue' ? 'Contract accepted. Course set for the wreck.'
       : m.kind === 'survey' ? `Contract accepted. Course set for survey point ${m.code}.`
       : m.kind === 'deliver' ? `Contract accepted. Course set for ${ST[m.to].name}. Load ${m.qty} ${G[m.good].name} before you go.`
       : m.kind === 'mine' ? `Contract accepted. Bring ${m.qty} ${G[m.good].name} back here.` : 'Contract accepted. Every pirate you destroy now counts.' };
     sfx.buy(); persist(); renderStation();
   }
+  // Adventures: the station that posts one offers it until it is done, once its `after` is done
+  const storyOpen = id => { const S = STORIES[id]; return !save.stories.includes(id) && (!S.after || save.stories.includes(S.after)) && !save.missions.some(m => m.story === id); };
+  function acceptStory(st, id) {
+    const S = STORIES[id];
+    if (!ready || save.missions.length >= MAX_ACTIVE || !storyOpen(id) || !reqMet(S)) return;
+    const m = { id: missionId(9), kind: 'story', story: id, step: 0, tier: S.tier, giver: st.id, reward: S.pay, sys: st.sys, x: 0, y: 0, cleared: false };
+    save.missions.push(m); beginStep(m, true);
+    flash = { text: `Adventure begun: ${S.name}. ${stepOf(m).text}` };
+    sfx.buy(); persist(); renderStation();
+  }
+  // set up a story step: where it happens and where your course leads
+  function beginStep(m, quiet) {
+    const d = stepOf(m), goal = stepGoal(d), t = nowS();
+    m.spawned = false; m.cleared = false; m.left = 0;
+    if (goal === 'go' || goal === 'scan' || goal === 'boss') {
+      if (!d.same) { m.sys = d.go || d.scan || d.sys; [m.x, m.y] = markSpot(d, SY[m.sys], t); }
+      navTarget = 'm:' + m.id;
+    } else if (goal === 'escort') {
+      const from = ST[d.from], [sx, sy] = stationPos(from, t);
+      m.sys = from.sys; m.to = d.escort; m.ship = d.ship || pick(FREIGHTERS); m.hp = escortHp(m); m.waves = 0;
+      m.x = Math.round(sx + 260); m.y = Math.round(sy + 260);
+      navTarget = 'm:' + m.id;
+    } else { const at = d.dock || d.bring; m.sys = ST[at].sys; if (!(mode === 'docked' && save.at === at)) navTarget = at; }
+    if (!quiet && F) setTimeout(() => { if (F && stepOf(m) === d && save.missions.includes(m)) toast(`${STORIES[m.story].name}: ${d.text}`, '', 6000); }, 1400);
+  }
+  function advanceStory(m) {
+    const d = stepOf(m), S = STORIES[m.story];
+    if (!d) return;
+    if (d.pay) { save.credits += d.pay; if (F) toast(`+${fmt(d.pay)} credits`, 'good', 2400); }
+    if (F) {
+      for (const p of pirates) if (p.hp > 0 && p.mission === m.id) p.flee = true;
+      if (stepGoal(d) === 'boss' || d.wave) calmUntil = nowS() + CALM_S;
+    }
+    m.step++;
+    if (m.step < S.steps.length) { beginStep(m); persist(); return; }
+    // the end of the road: pay, the guilds' thanks, and a gift
+    save.stories.push(m.story);
+    for (const [k, v] of Object.entries(S.xp || {})) addXP(k, v);
+    let gift = '';
+    if (S.gift) { const f = GUNS[S.gift] || MODS[S.gift] || HEADS[S.gift]; if (!save.owned.includes(S.gift)) save.owned.push(S.gift); gift = ` You now own the ${f.name}: fit it at any shipyard.`; }
+    completeMission(m);
+    const end = `Adventure complete: ${S.name}! +${fmt(m.reward)} credits.${gift}`;
+    if (F) setTimeout(() => toast(end, 'good', 7000), 600); else storyNote = end;
+    persist();
+  }
+  let storyNote = null;
   let abandonArmed = null;
   function abandonMission(m) {
     if (abandonArmed !== m.id) {
@@ -1889,38 +2156,77 @@ h1 {
     abandonArmed = null;
     save.missions = save.missions.filter(x => x.id !== m.id);
     if (navTarget === 'm:' + m.id) navTarget = null;
-    flash = { text: `Contract dropped: ${missionTitle(m)}.` };
+    flash = { text: m.kind === 'story' ? `Adventure dropped: ${STORIES[m.story].name}. ${ST[STORIES[m.story].from].name} will offer it again.` : `Contract dropped: ${missionTitle(m)}.` };
     persist(); renderStation();
   }
   function completeMission(m) {
     save.missions = save.missions.filter(x => x.id !== m.id);
     save.credits += m.reward; save.stats.missions++;
     if (navTarget === 'm:' + m.id) { navTarget = null; if (F) F.auto = false; }
-    addXP(MISSION_GUILD[m.kind], TIERS[m.tier].xp);
+    if (MISSION_GUILD[m.kind]) addXP(MISSION_GUILD[m.kind], TIERS[m.tier].xp * (m.kind === 'hunt' ? 2.5 : 1));
     sfx.buy(); buzz([30, 40, 60]);
     if (!F) return;
-    toast(`Mission complete: ${missionTitle(m)}. +${fmt(m.reward)} credits`, 'good', 4200);
-    if (m.kind !== 'bounty' && m.kind !== 'patrol') return;
-    calmUntil = nowS() + CALM_S;
+    if (m.kind !== 'story') toast(`Mission complete: ${missionTitle(m)}. +${fmt(m.reward)} credits`, 'good', 4200);
+    const fight = m.kind === 'bounty' || m.kind === 'patrol' || m.kind === 'hunt';
     let fled = 0;
     for (const p of pirates) if (p.hp > 0 && (p.mission === m.id || m.kind === 'patrol')) { p.flee = true; fled++; }
-    setTimeout(() => toast((fled ? (m.kind === 'bounty' ? 'The rest of the wing breaks off. ' : 'The pirates nearby break off. ') : '') + 'Pirate traffic thins out for a couple of minutes.', '', 3400), 900);
+    if (!fight) return;
+    calmUntil = nowS() + CALM_S;
+    setTimeout(() => toast((fled ? (m.kind !== 'patrol' ? 'The rest of the wing breaks off. ' : 'The pirates nearby break off. ') : '') + 'Pirate traffic thins out for a couple of minutes.', '', 3400), 900);
   }
-  // deliveries and mining orders are handed over at a station, from the hold
-  const canHandOver = (m, st) => ((m.kind === 'deliver' && m.to === st.id) || (m.kind === 'mine' && m.giver === st.id)) && (save.cargo[m.good] || 0) >= m.qty;
+  // a mission whose escort or rescue fails
+  function failMission(m, why) {
+    save.missions = save.missions.filter(x => x.id !== m.id);
+    if (navTarget === 'm:' + m.id) navTarget = null;
+    toast(why, 'bad', 5000); sfx.warn(); buzz([60, 40, 60]); persist();
+  }
+  // deliveries, mining orders and adventure steps that need goods are handed over at a station, from the hold
+  function handGood(m) {
+    if (m.kind === 'deliver' || m.kind === 'mine') return [m.good, m.qty];
+    const d = stepOf(m);
+    return d && d.bring ? [d.good, d.qty] : null;
+  }
+  function canHandOver(m, st) {
+    const hg = handGood(m);
+    if (!hg) return false;
+    const here = m.kind === 'deliver' ? m.to === st.id : m.kind === 'mine' ? m.giver === st.id : stepOf(m).bring === st.id;
+    return here && (save.cargo[hg[0]] || 0) >= hg[1];
+  }
   function handOver(m) {
     const st = ST[save.at];
     if (!ready || mode !== 'docked' || !canHandOver(m, st)) return;
-    save.cargo[m.good] -= m.qty;
-    if (!save.cargo[m.good]) { delete save.cargo[m.good]; delete save.cost[m.good]; }
-    completeMission(m);
-    flash = { text: `Handed over ${m.qty} ${G[m.good].name}. Contract complete: +${fmt(m.reward)} credits.` };
+    const [good, qty] = handGood(m), d = stepOf(m);
+    save.cargo[good] -= qty;
+    if (!save.cargo[good]) { delete save.cargo[good]; delete save.cost[good]; }
+    if (m.kind === 'story') {
+      advanceStory(m);
+      flash = { text: `Handed over ${qty} ${G[good].name}. ${d.say || ''}${storyNote ? ' ' + storyNote : stepOf(m) ? ' Next: ' + stepOf(m).text : ''}` }; storyNote = null;
+    } else {
+      completeMission(m);
+      flash = { text: `Handed over ${qty} ${G[good].name}. Contract complete: +${fmt(m.reward)} credits.` };
+    }
     persist(); renderStation();
+  }
+  // docking finishes rescues brought home and adventure steps that wait at this station; returns notes to show
+  function dockMissions(st) {
+    const notes = [];
+    for (const m of [...save.missions]) {
+      if (m.kind === 'rescue' && m.aboard && m.giver === st.id) { completeMission(m); notes.push(`The survivors step off to cheers. Rescue complete: +${fmt(m.reward)} credits.`); }
+      const d = stepOf(m);
+      if (d && d.dock === st.id) { advanceStory(m); notes.push(d.say || ''); if (storyNote) { notes.push(storyNote); storyNote = null; } else if (stepOf(m)) notes.push(`Next: ${stepOf(m).text}`); }
+    }
+    return notes;
   }
   function missionKill(p) {
     let changed = false;
     for (const m of [...save.missions]) {
       if (m.kind === 'bounty' && p.ace && p.mission === m.id) { completeMission(m); changed = true; }
+      else if (m.kind === 'hunt' && p.boss && p.mission === m.id) { completeMission(m); changed = true; }
+      else if (m.kind === 'story' && p.mission === m.id) {
+        const d = stepOf(m), goal = stepGoal(d);
+        if (goal === 'boss' && p.boss) { advanceStory(m); changed = true; }
+        else if (goal === 'go' && p.wave && --m.left <= 0) { toast('The last of them is down.', 'good', 2200); advanceStory(m); changed = true; }
+      }
       else if (m.kind === 'patrol') {
         m.got = Math.min(m.need, m.got + 1); changed = true;
         if (m.got >= m.need) completeMission(m); else toast(`Patrol: ${m.got} of ${m.need} pirates`, '', 1600);
@@ -1941,17 +2247,105 @@ h1 {
     for (let i = 0; i <= T; i++) { const a = i / (T + 1) * TAU; mk(m.x + Math.cos(a) * 170, m.y + Math.sin(a) * 170, false); }
     toast(`${m.ace}'s wing is here. Raise your shield!`, 'bad', 3200); sfx.warn(); buzz(60);
   }
-  // Wings appear when you reach the marker and regroup there if you fly off and come back.
+  // a mission's pirates, in a loose ring around a point, turned towards you
+  function spawnWave(m, kinds, x, y) {
+    const dz = clamp(0.25 + 0.25 * m.tier, 0, 1), a0 = Math.atan2(F.y - y, F.x - x);
+    kinds.forEach((k, i) => { const a = a0 + Math.PI + (i - (kinds.length - 1) / 2) * 0.7, r = 140 + 60 * i; const p = makePirate(k, x + Math.cos(a) * r, y + Math.sin(a) * r, dz, { mission: m.id, wave: true }); p.a = a0; });
+    m.left = kinds.length;
+    sfx.warn(); buzz(60);
+  }
+  // a boss: a named warship far bigger than a carrier
+  function spawnBoss(m, kind, name, hp, say) {
+    const K = PIRATE_KIND[kind], dz = clamp(0.25 + 0.25 * m.tier, 0, 1);
+    const p = makePirate(kind, m.x, m.y, dz, { mission: m.id, boss: name, phase: 0, shieldT: 0, beamT: K.beam ? K.beam * 0.6 : 0, torpT: 2.5 });
+    p.hp = p.maxHp = hp; p.a = Math.atan2(F.y - p.y, F.x - p.x);
+    p.bounty = Math.round(p.bounty * (0.8 + 0.2 * m.tier));
+    toast(`${say || `${name} in the ${K.name}, a ${K.cls}!`} ${bossTips(kind)}`, 'bad', 5600); sfx.warn(); buzz([80, 60, 120]);
+  }
+  // Wings, waves and bosses appear when you reach the marker and regroup there if you fly off and come back.
   function updateMissions() {
     if (F.dead) return;
     for (const m of save.missions) {
-      if (m.kind !== 'bounty' || m.sys !== SYS.id) continue;
-      if (m.spawned && !pirates.some(p => p.mission === m.id && p.ace)) m.spawned = false;
-      if (!m.spawned && Math.hypot(m.x - F.x, m.y - F.y) < 1150) spawnWing(m);
+      if (m.sys !== SYS.id || !marked(m)) continue;
+      const d = Math.hypot(m.x - F.x, m.y - F.y);
+      if (m.kind === 'bounty') {
+        if (m.spawned && !pirates.some(p => p.mission === m.id && p.ace)) m.spawned = false;
+        if (!m.spawned && d < 1150) spawnWing(m);
+      } else if (m.kind === 'hunt') {
+        if (m.spawned && !pirates.some(p => p.mission === m.id && p.boss)) m.spawned = false;
+        if (!m.spawned && d < 1700) { m.spawned = true; spawnBoss(m, m.boss, m.name, bossHp(m.boss, m.tier)); }
+      } else if (m.kind === 'rescue') {
+        if (!m.sprung && d < 1000) { m.sprung = true; spawnWave(m, WAVES[m.tier], m.x, m.y); toast('Pirates were lying in wait by the wreck!', 'bad', 3200); persist(); }
+      } else if (m.kind === 'story') {
+        const s = stepOf(m), goal = stepGoal(s);
+        if (goal === 'go') {
+          if (m.spawned && m.left > 0 && !pirates.some(p => p.mission === m.id && p.hp > 0)) m.spawned = false;
+          if (!m.spawned && d < 900) {
+            m.spawned = true;
+            if (s.arrive) toast(s.arrive, s.wave ? 'bad' : 'good', 4200);
+            if (s.wave) spawnWave(m, s.wave, m.x, m.y); else { advanceStory(m); persist(); }
+          }
+        } else if (goal === 'boss') {
+          if (m.spawned && !pirates.some(p => p.mission === m.id && p.boss)) m.spawned = false;
+          if (!m.spawned && d < 1700) { m.spawned = true; spawnBoss(m, s.boss, s.name, bossHp(s.boss, m.tier, s.hp || 1), s.arrive); }
+        }
+      }
     }
+  }
+  // Escorts: the freighter sets off once you are near, waits whenever you fall far behind, and draws two pirate
+  // attacks on the way. It is drawn and hit like a ship; its hull is kept in the mission.
+  let convoys = [];
+  const CONVOY_SPEED = 170, CONVOY_CRUISE = 600, CONVOY_R = 34;
+  function updateConvoys(t, dt) {
+    for (const m of save.missions) {
+      if (!isEscort(m) || m.sys !== SYS.id) continue;
+      let c = convoys.find(c => c.m === m);
+      const to = ST[m.to], [tx, ty] = stationPos(to, t);
+      if (!c) {
+        if (F.dead || Math.hypot(m.x - F.x, m.y - F.y) > 2200) continue;
+        c = { m, x: m.x, y: m.y, vx: 0, vy: 0, a: Math.atan2(ty - m.y, tx - m.x), flash: 0, d0: Math.max(1, Math.hypot(tx - m.x, ty - m.y)) };
+        convoys.push(c);
+        if (!m.started) { m.started = true; toast(`The ${m.ship} falls in beside you and sets course for ${to.name}.`, 'good', 3200); }
+      }
+      c.flash = Math.max(0, c.flash - dt);
+      const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy), far = Math.hypot(F.x - c.x, F.y - c.y) > 2600;
+      if (far && throttle('convoywait', 9000)) toast(`The ${m.ship} holds position until you catch up.`, '', 2400);
+      const ta = Math.atan2(dy, dx); c.a += clamp(angDiff(ta, c.a), -0.9 * dt, 0.9 * dt);
+      // it cruises when the lane is clear and slows to fight speed while pirates are near
+      const threat = pirates.some(p => p.hp > 0 && !p.flee && Math.hypot(p.x - c.x, p.y - c.y) < 2600);
+      const sp = far || F.dead ? 0 : threat ? CONVOY_SPEED : CONVOY_CRUISE, k = Math.min(1, dt * 0.8);
+      c.vx += (Math.cos(c.a) * sp - c.vx) * k; c.vy += (Math.sin(c.a) * sp - c.vy) * k;
+      c.x += c.vx * dt; c.y += c.vy * dt; m.x = c.x; m.y = c.y;
+      // ambushes at a quarter and at three fifths of the way
+      const prog = 1 - d / c.d0;
+      if (m.waves < 2 && prog > [0.25, 0.6][m.waves]) {
+        m.waves++;
+        const ax = c.x + Math.cos(c.a) * 1000 + Math.cos(c.a + Math.PI / 2) * rand(-400, 400), ay = c.y + Math.sin(c.a) * 1000 + Math.sin(c.a + Math.PI / 2) * rand(-400, 400);
+        spawnWave(m, WAVES[Math.min(4, m.tier + m.waves - 1)], ax, ay);
+        toast(`Pirates are moving on the ${m.ship}!`, 'bad', 3000);
+      }
+      if (d < 650) {
+        convoys = convoys.filter(x => x !== c);
+        toast(`The ${m.ship} docks safely at ${to.name}.`, 'good', 3200);
+        if (m.kind === 'escort') completeMission(m); else { const s = stepOf(m); if (s.say) setTimeout(() => toast(s.say, 'good', 5000), 3400); advanceStory(m); }
+        persist();
+      }
+    }
+    convoys = convoys.filter(c => save.missions.includes(c.m) && isEscort(c.m) && c.m.sys === SYS.id);
+  }
+  function hitConvoy(c, n) {
+    const m = c.m;
+    m.hp -= n; c.flash = 0.08;
+    if (m.hp > 0) { if (m.hp < escortHp(m) * 0.35 && throttle('convoyhurt', 6000)) toast(`The ${m.ship} is badly hurt!`, 'bad', 2000); return; }
+    boom(c.x, c.y, 40, C.coral); boom(c.x, c.y, 28, C.brass); sfx.bigBoom();
+    convoys = convoys.filter(x => x !== c);
+    for (const p of pirates) if (p.mission === m.id) p.flee = true;
+    if (m.kind === 'escort') failMission(m, `The ${m.ship} is lost with all hands. Contract failed.`);
+    else { const name = m.ship; m.step = m.step; beginStep(m, true); m.started = false; toast(`The ${name} is lost. Another freighter waits at ${ST[stepOf(m).from].name}: try again.`, 'bad', 5000); persist(); }
   }
 
   // Scanning: slow down near a survey point or (in a survey hull) an unscanned signal, and the scanner sweeps it.
+  // Adventure scans and taking survivors off a wreck need no scanner, just holding still.
   const SCAN_R = 480, SCAN_TIME = 4;
   let scanT = 0, scanOn = null;
   function updateScans(dt) {
@@ -1959,23 +2353,30 @@ h1 {
     let tgt = null;
     if (!F.dead && !F.jump) {
       for (const m of save.missions) {
-        if (m.kind !== 'survey' || m.sys !== SYS.id || Math.hypot(m.x - F.x, m.y - F.y) > SCAN_R) continue;
-        if (s.scan || s.mod === 'scanner') tgt = { id: 'm:' + m.id, x: m.x, y: m.y, m };
+        if (m.sys !== SYS.id || Math.hypot(m.x - F.x, m.y - F.y) > SCAN_R) continue;
+        if (m.kind === 'story' && stepGoal(stepOf(m)) === 'scan') { tgt = { id: 'm:' + m.id, x: m.x, y: m.y, m, say: 'Sensors sweeping…' }; break; }
+        if (m.kind === 'rescue' && !m.aboard) { tgt = { id: 'm:' + m.id, x: m.x, y: m.y, m, say: 'Taking the survivors aboard…' }; break; }
+        if (m.kind !== 'survey') continue;
+        if (s.scan || s.mod === 'scanner') tgt = { id: 'm:' + m.id, x: m.x, y: m.y, m, say: `Scanning survey point ${m.code}…` };
         else if (throttle('noscan', 6000)) toast('Your ship has no scanner. Fit a long-range scanner module or fly a survey hull.', 'bad', 3200);
         break;
       }
       if (!tgt && s.scan) for (const sg of SYS_SIGNALS) if (!save.scanned.includes(sg.id) && Math.hypot(sg.pos[0] - F.x, sg.pos[1] - F.y) < SCAN_R) { tgt = { id: 's:' + sg.id, x: sg.pos[0], y: sg.pos[1], sg }; break; }
     }
     if (!tgt || !scanOn || scanOn.id !== tgt.id) scanT = 0;
-    if (tgt && (!scanOn || scanOn.id !== tgt.id)) toast(tgt.m ? `Scanning survey point ${tgt.m.code}…` : `Scanning: ${sigName(tgt.sg)}…`, '', 1800);
+    if (tgt && (!scanOn || scanOn.id !== tgt.id)) toast(tgt.m ? tgt.say : `Scanning: ${sigName(tgt.sg)}…`, '', 1800);
     scanOn = tgt;
     if (!tgt) return;
-    if (Math.hypot(F.vx, F.vy) > 160) { if (throttle('scanslow', 5000)) toast('Slow down to let the scanner lock on.', '', 1800); return; }
+    if (Math.hypot(F.vx, F.vy) > 160) { if (throttle('scanslow', 5000)) toast(tgt.m && tgt.m.kind === 'rescue' ? 'Slow down so the survivors can cross over.' : 'Slow down to let the scanner lock on.', '', 1800); return; }
     scanT += dt * (1 + 0.3 * Math.max(0, s.scan - 1));
     if (scanT < SCAN_TIME) return;
     scanT = 0; scanOn = null;
     unlockAudio(); tone(880, 0.3, 'sine', 0.06, 1320);
-    if (tgt.m) completeMission(tgt.m); else finishSignal(tgt.sg);
+    const m = tgt.m;
+    if (!m) finishSignal(tgt.sg);
+    else if (m.kind === 'survey') completeMission(m);
+    else if (m.kind === 'rescue') { m.aboard = true; if (navTarget === 'm:' + m.id) navTarget = m.giver; toast(`Survivors aboard! Bring them to ${ST[m.giver].name}.`, 'good', 3600); }
+    else { const d = stepOf(m); if (d.arrive) toast(d.arrive, 'good', 4600); advanceStory(m); }
     persist();
   }
   function finishSignal(sg) {
@@ -2011,27 +2412,60 @@ h1 {
 
   function renderMissions(panel, st) {
     const [hx, hy] = stationPos(st, nowS());
-    panel.appendChild(el('p', 'about', 'Work for every guild: bounties and patrols for the Militia, deliveries for the Traders’ Guild, mining orders for the Miners’ Union and survey scans for the Survey Corps. Contracts raise your rank with the guild.'));
+    panel.appendChild(el('p', 'about', 'Work for every guild: bounties, patrols and warlord hunts for the Militia, deliveries and escorts for the Traders’ Guild, mining orders for the Miners’ Union, and survey scans and rescues for the Survey Corps. Contracts raise your rank with the guild.'));
     if (save.missions.length) {
       panel.appendChild(el('h3', 'subhead', `Your contracts · ${save.missions.length} of ${MAX_ACTIVE}`));
       for (const m of save.missions) panel.appendChild(missionCard(st, m, true, hx, hy));
+    }
+    // adventures this station offers
+    const tales = Object.keys(STORIES).filter(id => STORIES[id].from === st.id && storyOpen(id));
+    if (tales.length) {
+      panel.appendChild(el('h3', 'subhead', 'Adventure'));
+      for (const id of tales) panel.appendChild(storyCard(st, id));
     }
     panel.appendChild(el('h3', 'subhead', `Posted at ${st.name}`));
     const list = missionBoard(st);
     if (!list.length) panel.appendChild(el('p', 'muted', 'No contracts left here. New ones are posted every 15 minutes.'));
     for (const m of list) panel.appendChild(missionCard(st, m, false, hx, hy));
-    panel.appendChild(el('p', 'muted', 'Boards refresh every 15 minutes. Outer stations and the deep systems post harder, better-paid work.'));
+    panel.appendChild(el('p', 'muted', `Boards refresh every 15 minutes. Outer stations and the deep systems post harder, better-paid work. Adventures finished: ${save.stories.length} of ${Object.keys(STORIES).length}.`));
   }
-  const M_ICON = { bounty: 'i-target', patrol: 'i-shield', deliver: 'i-crate', mine: 'g-ore', survey: 'i-news' };
+  function storyCard(st, id) {
+    const S = STORIES[id], c = el('div', 'mission card-s story'), head = el('div', 'm-head'), ic = el('span', 'm-ic story');
+    ic.innerHTML = icon('i-log');
+    const tt = el('div');
+    tt.append(el('div', 'm-title', S.name), el('div', 'm-sub', `Adventure · ${S.steps.length} steps · ${[...new Set(S.steps.map(d => d.go || d.scan || d.sys || (ST[d.dock || d.bring || d.from] || {}).sys).filter(Boolean))].map(s => SY[s].name).join(', ')}`));
+    head.append(ic, tt, el('span', 'tier t' + S.tier, TIERS[S.tier].name));
+    c.append(head, el('p', '', S.intro));
+    if (S.req) c.appendChild(el('div', 'upg-req' + (reqMet(S) ? '' : ' bad'), `Needs ${reqText(S)}${reqMet(S) ? ' ✓' : ''}`));
+    const foot = el('div', 'm-foot'), acts = el('div', 'm-actions'), gift = S.gift ? GUNS[S.gift] || MODS[S.gift] || HEADS[S.gift] : null;
+    foot.appendChild(el('span', 'm-reward', fmt(S.pay) + ' cr' + (gift ? ' + ' + gift.name : '')));
+    const full = save.missions.length >= MAX_ACTIVE, ok = reqMet(S), b = el('button', 'pbtn', !ok ? 'Guild rank too low' : full ? 'Contracts full' : 'Begin');
+    b.type = 'button'; b.id = 'sa-' + id; b.disabled = !ready || full || !ok;
+    b.addEventListener('click', () => acceptStory(st, id));
+    acts.appendChild(b); foot.appendChild(acts); c.appendChild(foot);
+    return c;
+  }
+  const M_ICON = { bounty: 'i-target', patrol: 'i-shield', deliver: 'i-crate', mine: 'g-ore', survey: 'i-news', hunt: 'i-target', escort: 'i-ship', rescue: 'i-hull', story: 'i-log' };
   function missionSub(st, m, active, hx, hy) {
-    if (m.kind === 'bounty') return `${m.sys === st.sys ? gm(Math.hypot(m.x - hx, m.y - hy)) + ' from here' : 'In ' + SY[m.sys].name} · ${m.tier + 1} ${m.tier ? 'escorts' : 'escort'}`;
+    const far = () => m.sys === st.sys ? gm(Math.hypot(m.x - hx, m.y - hy)) + ' from here' : 'In ' + SY[m.sys].name;
+    if (m.kind === 'bounty') return `${far()} · ${m.tier + 1} ${m.tier ? 'escorts' : 'escort'}`;
     if (m.kind === 'patrol') return active ? `Posted by ${ST[m.giver].name}` : 'Any pirates, anywhere';
     if (m.kind === 'deliver') { const to = ST[m.to]; return `To ${to.name}${to.sys !== st.sys ? ' (' + SY[to.sys].name + ')' : ''} · ${save.cargo[m.good] || 0} of ${m.qty} in hold`; }
     if (m.kind === 'mine') return `For ${ST[m.giver].name} · ${save.cargo[m.good] || 0} of ${m.qty} in hold`;
-    return `${m.sys === st.sys ? gm(Math.hypot(m.x - hx, m.y - hy)) + ' from here' : 'In ' + SY[m.sys].name} · ${GUILDS.survey.name}`;
+    if (m.kind === 'hunt') return `${far()} · ${PIRATE_KIND[m.boss].name}, ${PIRATE_KIND[m.boss].cls}`;
+    if (m.kind === 'escort') return `${ST[m.giver].name} to ${ST[m.to].name} · freighter hull ${Math.max(0, Math.round(m.hp))} of ${escortHp(m)}`;
+    if (m.kind === 'rescue') return m.aboard ? `Survivors aboard · for ${ST[m.giver].name}` : `${far()} · ${GUILDS.survey.name}`;
+    if (m.kind === 'story') {
+      const d = stepOf(m), goal = stepGoal(d);
+      if (goal === 'bring') return `Hand over at ${ST[d.bring].name} · ${save.cargo[d.good] || 0} of ${d.qty} ${G[d.good].name} in hold`;
+      if (goal === 'dock') return `Dock at ${ST[d.dock].name}${ST[d.dock].sys !== st.sys ? ' (' + SY[ST[d.dock].sys].name + ')' : ''}`;
+      if (goal === 'escort') return `${ST[d.from].name} to ${ST[d.escort].name} · freighter hull ${Math.max(0, Math.round(m.hp))} of ${escortHp(m)}`;
+      return `${far()} · ${goal === 'boss' ? PIRATE_KIND[d.boss].name : goal === 'scan' ? 'scan' : d.wave ? 'expect a fight' : 'waypoint'}`;
+    }
+    return `${far()} · ${GUILDS.survey.name}`;
   }
   function missionCard(st, m, active, hx, hy) {
-    const c = el('div', 'mission card-s'), head = el('div', 'm-head'), ic = el('span', 'm-ic ' + m.kind);
+    const c = el('div', 'mission card-s' + (m.kind === 'story' ? ' story' : '')), head = el('div', 'm-head'), ic = el('span', 'm-ic ' + m.kind);
     ic.innerHTML = icon(M_ICON[m.kind]);
     const tt = el('div');
     tt.append(el('div', 'm-title', missionTitle(m)), el('div', 'm-sub', missionSub(st, m, active, hx, hy)));
@@ -2041,16 +2475,20 @@ h1 {
       const pr = el('div', 'progress'), pf = el('i'); pf.style.width = (m.got / m.need * 100) + '%'; pr.appendChild(pf);
       c.append(pr, el('div', 'm-sub', `${m.got} of ${m.need} destroyed`));
     }
+    if (m.kind === 'story') {
+      const pr = el('div', 'progress'), pf = el('i'); pf.style.width = (m.step / STORIES[m.story].steps.length * 100) + '%'; pr.appendChild(pf); c.append(pr);
+    }
     const foot = el('div', 'm-foot'), acts = el('div', 'm-actions');
     foot.appendChild(el('span', 'm-reward', fmt(m.reward) + ' cr'));
     if (active) {
+      const dest = missionDest(m);
       if (canHandOver(m, st)) {
         const hb = el('button', 'pbtn', 'Hand over'); hb.type = 'button'; hb.id = 'mh-' + m.id; hb.disabled = !ready;
         hb.addEventListener('click', () => handOver(m)); acts.appendChild(hb);
-      } else if (marked(m) || (m.kind === 'deliver' && m.to !== st.id)) {
-        const dest = marked(m) ? 'm:' + m.id : m.to, on = navTarget === dest, cb = el('button', 'ghost sm', on ? 'Course set' : 'Set course');
+      } else if (dest && dest !== st.id) {
+        const on = navTarget === dest, cb = el('button', 'ghost sm', on ? 'Course set' : 'Set course');
         cb.type = 'button'; cb.id = 'mc-' + m.id; cb.disabled = on;
-        cb.addEventListener('click', () => { navTarget = dest; flash = { text: `Course set for ${marked(m) ? markName(m) : ST[m.to].name}.` }; renderStation(); });
+        cb.addEventListener('click', () => { navTarget = dest; flash = { text: `Course set for ${dest.startsWith('m:') ? markName(m) : ST[dest].name}.` }; renderStation(); });
         acts.appendChild(cb);
       }
       const ab = el('button', 'link danger', abandonArmed === m.id ? 'Tap again to drop' : 'Drop'); ab.type = 'button'; ab.id = 'md-' + m.id;
@@ -2211,6 +2649,8 @@ h1 {
     flash = null; tab = 'market'; lookDraft = null;
     const notes = [];
     if (save.data > 0) { const d = Math.round(save.data); save.credits += d; save.data = 0; notes.push(`The cartographers here bought your survey data for ${fmt(d)} credits.`); }
+    const told = dockMissions(st).filter(Boolean);
+    if (told.length) { notes.push(...told); tab = 'missions'; }
     const ho = save.missions.filter(m => canHandOver(m, st));
     if (ho.length) notes.push(`You can hand over ${ho.length > 1 ? ho.length + ' contracts' : 'a contract'} here on the Missions tab.`);
     if (notes.length) { flash = { text: notes.join(' ') }; persist(); }
@@ -2237,10 +2677,14 @@ h1 {
     const lost = holdUsed();
     const lostData = Math.round(save.data);
     save.credits -= fee; save.cargo = {}; save.cost = {}; save.hull = ship().hull; save.stats.tows++; save.data = 0;
+    // survivors you carried go back to their pods at the wreck, and its ambush waits again
+    const pods = save.missions.filter(m => m.kind === 'rescue' && m.aboard).length;
+    for (const m of save.missions) if (m.kind === 'rescue') { m.aboard = false; m.sprung = false; }
     persist();
     $('hud').hidden = true; $('flightCtrls').hidden = true; $('dockBtn').hidden = true; $('coach').hidden = true;
     $('towText').textContent = `A salvage tug hauled ${save.look.name || 'your ' + SH[save.ship].name} back to ${ST[save.at].name} and patched the hull. ` +
-      (lost ? `Your ${fmt(lost)} units of cargo were lost. ` : '') + (lostData ? `Unsold survey data worth ${fmt(lostData)} credits was lost too. ` : '') + `Tow fee: ${fmt(fee)} credits.`;
+      (lost ? `Your ${fmt(lost)} units of cargo were lost. ` : '') + (lostData ? `Unsold survey data worth ${fmt(lostData)} credits was lost too. ` : '') +
+      (pods ? 'The survivors you carried had to go back into their pods at the wreck. ' : '') + `Tow fee: ${fmt(fee)} credits.`;
     $('tow').hidden = false;
     $('towOk').focus({ preventScroll: true });
   }
@@ -2260,14 +2704,23 @@ h1 {
     const K = PIRATE_KIND[kind], deep = SYS.deep || 0, hp = (3 + 7 * dz) * (1 + 0.3 * deep) * K.hp;
     const p = { kind, x, y, vx: 0, vy: 0, a: rand(0, TAU), hp, maxHp: hp, speed: (250 + 110 * dz + 15 * deep) * K.spd, thrust: 420 * Math.sqrt(K.spd),
                 side: Math.random() < 0.5 ? 1 : -1, fireT: rand(0.8, 1.6), fireInt: (1.3 - 0.55 * dz) / (1 + 0.15 * deep) * (kind === 'fighter' ? 1.4 : 1),
-                turT: rand(0.6, 1.4), bayT: 2.5, aim: 0, bounty: Math.max(10, Math.round((80 + 320 * dz) * SYS.pay * K.bounty)), flash: 0, r: K.r, ...extra };
+                turT: rand(0.6, 1.4), bayT: 2.5, aim: 0, bounty: Math.max(10, Math.round((80 + 320 * dz) * SYS.pay * K.bounty)), flash: 0, r: K.r, dz,
+                torpT: K.torp ? rand(1.5, 3) : 0, ...(K.cloak ? { vis: 0.1, unveil: 0 } : {}), ...extra };
     pirates.push(p);
     return p;
   }
   // a group's lead ship may be a heavy one, by the system's shares; the rest are raiders, with the odd gunship
+  // and the system's mix turns some wingmen into interceptors, bombers or stalkers, and some raider leads into marauders
   function groupKinds(n, sec) {
-    const [g, f, c] = sec.heavy, u = Math.random(), lead = u < c ? 'carrier' : u < c + f ? 'frigate' : u < c + f + g ? 'gunship' : 'raider';
-    return [lead, ...Array.from({ length: n - 1 }, () => Math.random() < g * 0.5 ? 'gunship' : 'raider')];
+    const [g, f, c] = sec.heavy, mx = sec.mix || {}, u = Math.random();
+    let lead = u < c ? 'carrier' : u < c + f ? 'frigate' : u < c + f + g ? 'gunship' : 'raider';
+    if (lead === 'raider') { const v = Math.random(); if (v < (mx.marauder || 0)) lead = 'marauder'; else if (n === 1 && v < (mx.marauder || 0) + (mx.stalker || 0)) lead = 'stalker'; }
+    const wingman = () => {
+      let v = Math.random();
+      for (const k of ['interceptor', 'bomber', 'stalker']) { if (v < (mx[k] || 0)) return k; v -= mx[k] || 0; }
+      return Math.random() < g * 0.5 ? 'gunship' : 'raider';
+    };
+    return [lead, ...Array.from({ length: n - 1 }, wingman)];
   }
   function spawnPirate(dz, calm) {
     const sec = SEC[SYS.sec], [lo, hi] = sec.group, n = calm ? 1 : lo + Math.floor(Math.random() * (hi - lo + 1));
@@ -2276,7 +2729,7 @@ h1 {
       if (dangerAt(x, y, nowS()) <= 0) continue;
       const kinds = groupKinds(n, sec);
       kinds.forEach((k, i) => { const p = makePirate(k, x + Math.cos(i * 2.1) * 110 * i, y + Math.sin(i * 2.1) * 110 * i, dz); p.a = a + Math.PI; });
-      toast(kinds[0] === 'raider' ? (n > 1 ? `Pirate contact: ${n} ships` : 'Pirate contact') : `${PIRATE_KIND[kinds[0]].name} on radar${n > 1 ? ` with ${n - 1} escort${n > 2 ? 's' : ''}` : ''}`, 'bad'); sfx.warn();
+      toast(kinds[0] === 'stalker' ? 'Something is shadowing you…' : kinds[0] === 'raider' ? (n > 1 ? `Pirate contact: ${n} ships` : 'Pirate contact') : `${PIRATE_KIND[kinds[0]].name} on radar${n > 1 ? ` with ${n - 1} escort${n > 2 ? 's' : ''}` : ''}`, 'bad'); sfx.warn();
       return;
     }
   }
@@ -2308,7 +2761,7 @@ h1 {
     const n = s.tur || 0;
     if (!n) return;
     let best = null, bd = TUR_RANGE + s.size;
-    for (const p of pirates) { if (p.hp <= 0) continue; const d = Math.hypot(p.x - F.x, p.y - F.y); if (d < bd) { bd = d; best = p; } }
+    for (const p of pirates) { if (p.hp <= 0 || p.vis < 0.5) continue; const d = Math.hypot(p.x - F.x, p.y - F.y) - (p.boss ? p.r * 0.8 : 0); if (d < bd) { bd = d; best = p; } }
     const want = best ? Math.atan2(best.y - F.y, best.x - F.x) - F.a : 0;
     F.aim += clamp(angDiff(want, F.aim), -6 * dt, 6 * dt);
     F.turT -= dt;
@@ -2323,7 +2776,7 @@ h1 {
   }
   function updateWing(dt, s) {
     if (!wing.length) return;
-    const near = pirates.filter(p => p.hp > 0 && !p.flee && Math.hypot(p.x - F.x, p.y - F.y) < 1700 * viewK());
+    const near = pirates.filter(p => p.hp > 0 && !p.flee && !(p.vis < 0.5) && Math.hypot(p.x - F.x, p.y - F.y) < 1700 * viewK());
     F.bayT -= dt;
     if (near.length && !F.dead && !F.jump && F.bayT <= 0) {
       const w = wing.find(w => !w.out && !w.lost);
@@ -2359,7 +2812,7 @@ h1 {
   }
   function resetTraffic() {
     const t = nowS(), sec = SEC[SYS.sec];
-    packs = Array.from({ length: sec.packs }, () => newPack(t, true)); packT = 0;
+    packs = Array.from({ length: sec.packs }, () => newPack(t, true)); packT = 0; convoys = []; blasts = [];
     for (const w of wing) w.out = false;
     law = [];
     if (SYS.sec === 'high' && STATIONS.length > 1) for (let i = 0; i < 3; i++) {
@@ -2373,7 +2826,7 @@ h1 {
       const dx = pk.tx - pk.x, dy = pk.ty - pk.y, d = Math.hypot(dx, dy);
       if (d < 400) [pk.tx, pk.ty] = packSpot(t, false);
       else { pk.x += dx / d * 160 * dt; pk.y += dy / d * 160 * dt; }
-      if (!F.dead && !F.jump && !calm && Math.hypot(pk.x - F.x, pk.y - F.y) < 1300 * viewK()) {
+      if (!F.dead && !F.jump && !calm && Math.hypot(pk.x - F.x, pk.y - F.y) < 1300 * viewK() * (ship().mod === 'veil' ? 0.5 : 1)) {
         pk.gone = true;
         const dz = zoneDz(pk.x, pk.y, t), a = Math.atan2(F.y - pk.y, F.x - pk.x);
         pk.kinds.forEach((k, i) => { const p = makePirate(k, pk.x + Math.cos(i * 2.1) * 120 * i, pk.y + Math.sin(i * 2.1) * 120 * i, Math.max(0.3, dz), { pack: true }); p.a = a; });
@@ -2399,7 +2852,7 @@ h1 {
       if (Math.abs(angDiff(Math.atan2(dy, dx), F.a)) > cone) return;
       best = o; bd = d;
     };
-    for (const p of pirates) test(p, 0);
+    for (const p of pirates) if (!(p.vis < 0.5)) test(p, p.boss ? p.r * 0.8 : 0);
     if (withRocks) for (const r of nearRocks) test(r, r.r);
     return best;
   }
@@ -2641,7 +3094,7 @@ h1 {
     }
 
     updateTurrets(dt, s); updateWing(dt, s);
-    updateMissions();
+    updateMissions(); updateConvoys(t, dt);
     updateScans(dt);
 
     // pirates
@@ -2650,53 +3103,97 @@ h1 {
       spawnT = 1;
       const sec = SEC[SYS.sec], dz = dangerAt(F.x, F.y, t), calm = t < calmUntil;
       const maxP = dz > 0 ? (calm ? 1 : 1 + Math.floor(dz * 3.5) + (SYS.sec === 'none' ? 2 : 0)) : 0;
-      const chance = (0.05 + 0.2 * dz) * sec.rate * (calm ? 0.15 : 1) * (s.perk === 'stealth' ? 0.6 : 1);
+      const chance = (0.05 + 0.2 * dz) * sec.rate * (calm ? 0.15 : 1) * (s.perk === 'stealth' ? 0.6 : 1) * (s.mod === 'veil' ? 0.5 : 1);
       if (pirates.filter(p => !p.flee && !p.pack && !p.mission && p.kind !== 'fighter').length < maxP && Math.random() < chance) spawnPirate(dz, calm);
     }
     updateTraffic(t, dt);
     for (const p of pirates) {
       const K = PIRATE_KIND[p.kind || 'raider'];
       p.flash = Math.max(0, p.flash - dt);
-      // the target: you, or one of your fighters if it is closer and near
+      // the target: you, one of your fighters if it is closer and near, or a freighter you escort (a mission's
+      // raiders go for the freighter first, unless you are right on top of them)
       let tx = F.x, ty = F.y, tgt = null;
+      const dYou = Math.hypot(F.x - p.x, F.y - p.y);
       for (const w of wing) if (w.out && Math.hypot(w.x - p.x, w.y - p.y) < Math.min(450, Math.hypot(tx - p.x, ty - p.y))) { tx = w.x; ty = w.y; tgt = w; }
+      for (const c of convoys) {
+        const dc = Math.hypot(c.x - p.x, c.y - p.y);
+        if ((p.mission === c.m.id && dc < 2600 && dYou > 380) || dc < Math.min(700, Math.hypot(tx - p.x, ty - p.y))) { tx = c.x; ty = c.y; tgt = c; }
+      }
       const dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy);
       let ta = Math.atan2(dy, dx);
       const ns = nearestStation(t, p.x, p.y);
       if (p.flee) ta = Math.atan2(p.y - F.y, p.x - F.x);
-      else if (ns.d < 750 || F.dead) ta = Math.atan2(p.y - ns.y, p.x - ns.x) + (F.dead ? 0 : 0.6);
-      else if (d < 180 + K.r * 7) ta += 1.25 * p.side;
+      else if (ns.d < 750 + K.r || F.dead) ta = Math.atan2(p.y - ns.y, p.x - ns.x) + (F.dead ? 0 : 0.6);
+      else if (K.dart) { if (d < 160) p.side = -p.side; }
+      else if (K.boss && d < 250 + K.size * 1.3) { ta += 1.6 * p.side; const k = Math.max(0, 1 - dt * 1.2); p.vx *= k; p.vy *= k; }
+      else if (!K.boss && d < 180 + K.r * 7) ta += 1.25 * p.side;
       p.a += clamp(angDiff(ta, p.a), -K.turn * dt, K.turn * dt);
       p.vx += Math.cos(p.a) * p.thrust * dt; p.vy += Math.sin(p.a) * p.thrust * dt;
       const sp = Math.hypot(p.vx, p.vy); if (sp > p.speed) { p.vx *= p.speed / sp; p.vy *= p.speed / sp; }
       p.x += p.vx * dt; p.y += p.vy * dt;
+      // stalkers stay cloaked until you are close, or while they fire or are hit
+      if (K.cloak) { if (dYou < 480 || p.flash > 0) p.unveil = 1.6; p.unveil = Math.max(0, p.unveil - dt); p.vis += ((p.unveil > 0 ? 1 : 0.1) - p.vis) * Math.min(1, dt * 4); }
+      if (p.shieldT > 0) p.shieldT -= dt;
       p.fireT -= dt; p.turT -= dt;
-      const armed = !F.dead && !p.flee && ns.d > 750;
-      if (armed && K.guns && d < 580 && Math.abs(angDiff(Math.atan2(dy, dx), p.a)) < 0.35 && p.fireT <= 0) {
+      const armed = !F.dead && !p.flee && ns.d > 750 && (!K.cloak || p.unveil > 0);
+      if (armed && K.guns && d < 580 + K.r && Math.abs(angDiff(Math.atan2(dy, dx), p.a)) < 0.35 && p.fireT <= 0) {
         for (let gi = 0; gi < K.guns; gi++) {
-          const a = Math.atan2(dy, dx) + rand(-0.06, 0.06), o = K.guns > 1 ? (gi ? 1 : -1) * K.r * 0.4 : 0;
-          bolts.push({ x: p.x + Math.cos(p.a) * K.r - Math.sin(p.a) * o, y: p.y + Math.sin(p.a) * K.r + Math.cos(p.a) * o, vx: Math.cos(a) * 430 + p.vx * 0.4, vy: Math.sin(a) * 430 + p.vy * 0.4, life: 1.4 });
+          const k = gi - (K.guns - 1) / 2, a = Math.atan2(dy, dx) + k * (K.spread || 0) + rand(-0.06, 0.06), o = K.guns > 1 ? k * K.r * 0.8 / (K.guns - 1) : 0;
+          bolts.push({ x: p.x + Math.cos(p.a) * K.r - Math.sin(p.a) * o, y: p.y + Math.sin(p.a) * K.r + Math.cos(p.a) * o, vx: Math.cos(a) * 430 + p.vx * 0.4, vy: Math.sin(a) * 430 + p.vy * 0.4, life: 1.4 + K.r / 430 });
         }
         p.fireT = p.fireInt * rand(0.8, 1.25);
+      }
+      // torpedoes: slow, homing, and they can be shot down
+      if (K.torp && armed && d < 1300 + K.r && (p.torpT -= dt) <= 0) {
+        p.torpT = K.torpInt * rand(0.85, 1.2) * (p.phase ? 0.8 : 1);
+        for (let i = 0; i < K.torp; i++) {
+          const a = p.a + (i - (K.torp - 1) / 2) * 0.5 + rand(-0.1, 0.1);
+          bolts.push({ torp: true, x: p.x + Math.cos(a) * K.r * 0.6, y: p.y + Math.sin(a) * K.r * 0.6, vx: Math.cos(a) * 160 + p.vx * 0.5, vy: Math.sin(a) * 160 + p.vy * 0.5, life: 6.5, dmg: 3, tgt });
+        }
+        if (throttle('torpwarn', 5000)) toast('Torpedoes inbound! Shoot them down or raise your shield.', 'bad', 1800);
+        tone(220, 0.25, 'square', 0.03, 140);
+      }
+      // the lance: a red line while it charges (it swings slowly after you), then a beam that burns anything on it
+      if (K.beam && !p.flee) {
+        const B = p.beam;
+        if (B) {
+          B.t += dt;
+          if (B.t < BEAM_CHARGE) B.a += clamp(angDiff(Math.atan2(dy, dx), B.a), -0.3 * dt, 0.3 * dt);
+          else if (B.t < BEAM_CHARGE + BEAM_FIRE) {
+            if (!B.lit) { B.lit = true; noise(0.5, 0.08, 900); buzz(30); }
+            const x0 = p.x + Math.cos(B.a) * K.r * 0.7, y0 = p.y + Math.sin(B.a) * K.r * 0.7;
+            if (!F.dead && segDist(F.x, F.y, x0, y0, B.a, BEAM_LEN) < BEAM_W + s.size * 0.6) hit(4);
+            for (const c of [...convoys]) if (segDist(c.x, c.y, x0, y0, B.a, BEAM_LEN) < BEAM_W + CONVOY_R) hitConvoy(c, 10 * dt);
+          } else { p.beam = null; p.beamT = K.beam * rand(0.85, 1.15) * (p.phase ? 0.8 : 1); }
+        } else if (armed && d < 1500 && (p.beamT -= dt) <= 0) {
+          p.beam = { t: 0, a: Math.atan2(dy, dx) }; tone(160, BEAM_CHARGE, 'sawtooth', 0.025, 640);
+          if (throttle('beamwarn', 7000)) toast('Lance charging: get off the red line!', 'bad', 1600);
+        }
       }
       // turrets fire in any direction, leading the target a little
       if (K.tur) {
         p.aim += clamp(angDiff(Math.atan2(dy, dx) - p.a, p.aim), -4 * dt, 4 * dt);
-        if (armed && d < 650 && p.turT <= 0) {
+        if (armed && d < 650 + K.r * 0.6 && p.turT <= 0) {
           const lead = d / 520, a = Math.atan2(ty + (tgt ? tgt.vy : F.vy) * lead - p.y, tx + (tgt ? tgt.vx : F.vx) * lead - p.x) + rand(-0.05, 0.05);
-          bolts.push({ x: p.x + Math.cos(a) * K.r * 0.5, y: p.y + Math.sin(a) * K.r * 0.5, vx: Math.cos(a) * 520, vy: Math.sin(a) * 520, life: 1.3 });
-          p.turT = 1.1 / K.tur * rand(0.8, 1.2);
+          bolts.push({ x: p.x + Math.cos(a) * K.r * 0.5, y: p.y + Math.sin(a) * K.r * 0.5, vx: Math.cos(a) * 520, vy: Math.sin(a) * 520, life: 1.3 + K.r / 1000 });
+          p.turT = 1.1 / K.tur * rand(0.8, 1.2) * (K.boss ? 1.4 : 1);
         }
       }
       // carriers launch fighters while you are near
-      if (K.bays && armed && d < 2200 && (p.bayT -= dt) <= 0) {
-        p.bayT = 5;
+      if (K.bays && armed && d < 2200 + K.r && (p.bayT -= dt) <= 0) {
+        p.bayT = K.boss ? 3 : 5;
         if (pirates.filter(f => f.parent === p).length < K.bays) {
           const f = makePirate('fighter', p.x - Math.cos(p.a) * K.r * 0.5, p.y - Math.sin(p.a) * K.r * 0.5, 0.5, { parent: p, pack: p.pack, mission: p.mission && null });
           f.a = p.a + Math.PI * (Math.random() < 0.5 ? 0.6 : -0.6); f.vx = Math.cos(f.a) * 200; f.vy = Math.sin(f.a) * 200;
         }
       }
-      if (Math.hypot(F.x - p.x, F.y - p.y) > (p.flee ? 1700 : p.mission || p.pack ? 4500 : 3200) * viewK()) p.gone = true;
+      // a boss's hull is solid: it shoves you aside
+      if (p.boss && !F.dead && hitsPirate(p, F.x, F.y, s.size * 0.6)) {
+        const ux = (F.x - p.x) / (dYou || 1), uy = (F.y - p.y) / (dYou || 1), into = -(F.vx * ux + F.vy * uy);
+        F.x += ux * 700 * dt; F.y += uy * 700 * dt; if (into > 0) { F.vx += ux * into * 1.4; F.vy += uy * into * 1.4; }
+        if (into > 160) hit(1);
+      }
+      if (dYou > (p.boss ? 6500 : p.flee ? 1700 : p.mission || p.pack ? 4500 : 3200) * viewK()) p.gone = true;
     }
 
     // shots
@@ -2704,13 +3201,18 @@ h1 {
       b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
       if (b.life <= 0) continue;
       for (const p of pirates) {
-        if (p.hp <= 0) continue;
-        if (Math.hypot(p.x - b.x, p.y - b.y) < p.r + 3) {
-          b.life = 0; p.hp -= b.dmg; p.flash = 0.06;
-          if (p.hp <= 0) killPirate(p);
-          break;
-        }
+        if (p.hp <= 0 || !hitsPirate(p, b.x, b.y, 3)) continue;
+        b.life = 0; p.flash = 0.06;
+        // a boss's shield turns shots aside
+        if (p.shieldT > 0) { sparks.push({ x: b.x, y: b.y, vx: rand(-80, 80), vy: rand(-80, 80), life: 0, max: 0.3, r: 2.5, color: C.ice }); break; }
+        p.hp -= b.dmg;
+        if (p.boss) bossPhase(p);
+        if (p.hp <= 0) killPirate(p);
+        break;
       }
+      if (b.life <= 0) continue;
+      // torpedoes can be shot down
+      for (const o of bolts) if (o.torp && o.life > 0 && Math.hypot(o.x - b.x, o.y - b.y) < 16) { o.life = 0; b.life = 0; boom(o.x, o.y, 12, '#ff9a60'); sfx.boom(8); break; }
       if (b.life <= 0) continue;
       for (const r of nearRocks) {
         if (r.deadUntil > nowMs) continue;
@@ -2730,8 +3232,21 @@ h1 {
     }
     shots = shots.filter(b => b.life > 0);
     for (const b of bolts) {
+      if (b.torp) {
+        // home on the target: you, a fighter or a freighter, turning at most 1.5 radians a second
+        const T = b.tgt && (convoys.includes(b.tgt) || (wing.includes(b.tgt) && b.tgt.out)) ? b.tgt : F;
+        const ta = Math.atan2(T.y - b.y, T.x - b.x), va = Math.atan2(b.vy, b.vx), sp = Math.min(330, Math.hypot(b.vx, b.vy) + 90 * dt), na = va + clamp(angDiff(ta, va), -1.5 * dt, 1.5 * dt);
+        b.vx = Math.cos(na) * sp; b.vy = Math.sin(na) * sp;
+        if (!reduceMotion && Math.random() < 0.5) sparks.push({ x: b.x, y: b.y, vx: -b.vx * 0.2 + rand(-20, 20), vy: -b.vy * 0.2 + rand(-20, 20), life: 0, max: 0.45, r: 2.2, color: '#ff9a60' });
+      }
       b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
-      if (!F.dead && b.life > 0 && Math.hypot(b.x - F.x, b.y - F.y) < s.size * 0.8 + 4) { b.life = 0; hit(b.dmg || 1); }
+      if (!F.dead && b.life > 0 && Math.hypot(b.x - F.x, b.y - F.y) < s.size * 0.8 + 4 + (b.torp ? 6 : 0)) { b.life = 0; hit(b.dmg || 1); if (b.torp) boom(b.x, b.y, 18, '#ff9a60'); }
+      if (b.life > 0) for (const c of convoys) {
+        if (Math.hypot(b.x - c.x, b.y - c.y) > CONVOY_R) continue;
+        b.life = 0; if (b.torp) boom(b.x, b.y, 18, '#ff9a60');
+        hitConvoy(c, b.dmg || 1);
+        break;
+      }
       if (b.life > 0) for (const w of wing) {
         if (!w.out || Math.hypot(b.x - w.x, b.y - w.y) > 10) continue;
         b.life = 0; w.hp -= b.dmg || 1;
@@ -2756,17 +3271,48 @@ h1 {
     if (throttle('news', 5000)) tickEvents(true);
   }
 
+  // shots hit a boss anywhere on its long hull (an ellipse), and other ships within their radius
+  function hitsPirate(p, x, y, pad) {
+    const dx = x - p.x, dy = y - p.y;
+    if (!p.boss) return Math.hypot(dx, dy) < p.r + pad;
+    const K = PIRATE_KIND[p.kind], ca = Math.cos(p.a), sa = Math.sin(p.a), lx = dx * ca + dy * sa, ly = -dx * sa + dy * ca;
+    return (lx / (K.size * 1.25 + pad)) ** 2 + (ly / (K.r + pad)) ** 2 < 1;
+  }
+  // the beam's reach from a point along an angle
+  function segDist(px, py, x0, y0, a, len) {
+    const ux = Math.cos(a), uy = Math.sin(a), k = clamp((px - x0) * ux + (py - y0) * uy, 0, len);
+    return Math.hypot(px - x0 - ux * k, py - y0 - uy * k);
+  }
+  const BEAM_CHARGE = 1.5, BEAM_FIRE = 0.6, BEAM_LEN = 1800, BEAM_W = 22;
+  // at two thirds and one third of its hull a boss raises its shield, fires faster and calls in escorts
+  function bossPhase(p) {
+    const K = PIRATE_KIND[p.kind];
+    if (p.phase >= BOSS_PHASES.length || p.hp <= 0 || p.hp > p.maxHp * BOSS_PHASES[p.phase]) return;
+    const kinds = K.escorts[p.phase]; p.phase++;
+    p.shieldT = BOSS_SHIELD_S; p.fireInt *= 0.8;
+    kinds.forEach((k, i) => { const a = p.a + Math.PI * (0.6 + i * 0.8 / kinds.length) * (i % 2 ? 1 : -1), r = K.size * 1.4; const e = makePirate(k, p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, p.dz, { mission: p.mission }); e.a = a; });
+    toast(`${p.boss} raises the ${K.name}’s shields and calls for help!`, 'bad', 3000); sfx.warn(); buzz([40, 40, 80]);
+  }
+  // a boss dies in a string of blasts along its hull
+  let blasts = [];
   function killPirate(p) {
     const K = PIRATE_KIND[p.kind || 'raider'];
     boom(p.x, p.y, Math.max(22, K.size * 1.2), C.coral); if (K.size > 30) boom(p.x, p.y, K.size * 0.8, C.brass); sfx.boom(20); buzz(K.size > 30 ? [30, 30, 60] : 20);
+    if (K.boss) {
+      for (let i = 0; i < 9; i++) {
+        const u = rand(-1.1, 1.1), v = rand(-0.5, 0.5);
+        blasts.push({ x: p.x + (Math.cos(p.a) * u * K.size - Math.sin(p.a) * v * K.r), y: p.y + (Math.sin(p.a) * u * K.size + Math.cos(p.a) * v * K.r), t: 0.15 + i * 0.2 + rand(0, 0.1), r: K.size * rand(0.25, 0.5) });
+      }
+      sfx.bigBoom(); buzz([80, 40, 120, 40, 200]);
+    }
     save.credits += p.bounty; save.stats.bounties += p.bounty; save.stats.kills++;
     addXP('combat', p.ace ? 15 : K.xp);
+    toast(`${p.ace ? 'Pirate' : p.boss ? `${p.boss}’s ${K.name}` : K.name} destroyed. +${fmt(p.bounty)} credit bounty`, 'good');
     if (p.kind !== 'fighter') missionKill(p);
-    toast(`${p.ace ? 'Pirate' : K.name} destroyed. +${fmt(p.bounty)} credit bounty`, 'good');
     const [lo, hi] = K.loot, n = p.kind && p.kind !== 'raider' ? lo + Math.floor(Math.random() * (hi - lo + 1)) : Math.random() < 0.5 ? 1 : 0;
     for (let i = 0; i < n; i++) {
-      const g = pick(TRADE_GOODS.slice(2));
-      cans.push({ x: p.x + rand(-1, 1) * K.r, y: p.y + rand(-1, 1) * K.r, vx: rand(-40, 40), vy: rand(-40, 40), good: g.id, qty: Math.ceil(rand(0, 3)), life: 45 });
+      const rare = K.boss && Math.random() < 0.35, g = rare ? pick(['plat', 'crys', 'voidm']) : pick(TRADE_GOODS.slice(2)).id;
+      cans.push({ x: p.x + rand(-1, 1) * K.r, y: p.y + rand(-1, 1) * K.r, vx: rand(-40, 40), vy: rand(-40, 40), good: g, qty: Math.ceil(rand(K.boss ? 1 : 0, K.boss ? 4 : 3)), life: K.boss ? 90 : 45 });
     }
   }
   function breakRock(r) {
@@ -2786,6 +3332,8 @@ h1 {
   }
 
   function stepFx(dt) {
+    for (const b of blasts) if ((b.t -= dt) <= 0) { boom(b.x, b.y, b.r, Math.random() < 0.5 ? C.coral : C.brass); sfx.boom(b.r); }
+    if (blasts.length) blasts = blasts.filter(b => b.t > 0);
     for (const s of sparks) { s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= 0.95; s.vy *= 0.95; s.life += dt; }
     sparks = sparks.filter(s => s.life < s.max);
     if (sparks.length > 500) sparks.splice(0, sparks.length - 500);
@@ -4847,7 +5395,15 @@ h1 {
 
     // camera: follows the ship in flight, frames the station above the docked sheet
     if (F) {
-      const zBase = Math.min(W, H) / 450 * sizeZoom(), zT = zBase * zoomUser * (1 - 0.28 * (F.cruise - 1) / 3) * (F.jump && F.jump.phase === 'jump' ? 0.7 : 1);
+      const zBase = Math.min(W, H) / 450 * sizeZoom();
+      // pull back when a boss is close, so most of its hull fits on screen
+      let bossZ = 1;
+      for (const p of pirates) {
+        if (!p.boss) continue;
+        const K = PIRATE_KIND[p.kind], zb = Math.min(W, H) * 0.6 / (K.size * 2.6) / zBase, w = clamp((3400 - Math.hypot(p.x - F.x, p.y - F.y)) / 1400, 0, 1);
+        if (zb < 1) bossZ = Math.min(bossZ, 1 + (zb - 1) * w);
+      }
+      const zT = zBase * zoomUser * bossZ * (1 - 0.28 * (F.cruise - 1) / 3) * (F.jump && F.jump.phase === 'jump' ? 0.7 : 1);
       const pk = pinch ? Math.min(1, pinch.v) : 1;
       cam.z += (zT * pk - cam.z) * Math.min(1, dt * (pinch ? 14 : 3));
       const lead = F.jump ? 0.02 : 0.35, lx = F.x + F.vx * lead, ly = F.y + F.vy * lead, follow = F.jump ? 1 : Math.min(1, dt * 4);
@@ -4964,12 +5520,16 @@ h1 {
 
     for (const m of save.missions) {
       if (!marked(m) || m.sys !== SYS.id || !inView(m.x, m.y, 320)) continue;
+      if (isEscort(m) && convoys.some(c => c.m === m)) continue;
+      if (m.kind === 'rescue') drawShip(ctx, m.x, m.y, 0.7, SH.courier.shape, 30, '#4a4a58', { model: SH.courier, accent: '#7a5a3a', canopy: '#141826', pt, lights: !reduceMotion && (pt * 1.2) % 1 < 0.5 });
+      if (isEscort(m)) drawShip(ctx, m.x, m.y, 0, SH.mule.shape, 30, '#8a8678', { model: SH.mule, accent: C.mend, canopy: '#1a2a40', pt, lights: true });
       const pulse = reduceMotion ? 0.5 : (pt * 0.6) % 1, mc = markColor(m);
       ctx.strokeStyle = rgba(mc, 0.45 * (1 - pulse)); ctx.lineWidth = 1.5 / Z; ctx.beginPath(); ctx.arc(m.x, m.y, 120 + pulse * 140, 0, TAU); ctx.stroke();
       ctx.strokeStyle = rgba(mc, 0.8); ctx.lineWidth = 2 / Z;
       for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + Math.PI / 4; ctx.beginPath(); ctx.moveTo(m.x + Math.cos(a) * 40, m.y + Math.sin(a) * 40); ctx.lineTo(m.x + Math.cos(a) * 80, m.y + Math.sin(a) * 80); ctx.stroke(); }
       ctx.font = `700 ${12 / Z}px Oxanium, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-      ctx.fillStyle = mc; ctx.fillText(m.kind === 'bounty' ? `BOUNTY · ${m.ace.toUpperCase()}` : `SURVEY POINT · ${m.code}`, m.x, m.y + 92);
+      ctx.fillStyle = mc; ctx.fillText(m.kind === 'bounty' ? `BOUNTY · ${m.ace.toUpperCase()}` : m.kind === 'survey' ? `SURVEY POINT · ${m.code}` : m.kind === 'hunt' ? `WARLORD · ${m.name.toUpperCase()}`
+        : m.kind === 'story' && !isEscort(m) ? `${STORIES[m.story].name.toUpperCase()}${stepGoal(stepOf(m)) === 'scan' ? ' · SCAN HERE' : ''}` : markName(m).toUpperCase(), m.x, m.y + 92);
     }
     // signals, seen only by a survey drive: a turning frame, a pulse, and a wreck for derelicts
     if (F && ship().scan) for (const sg of SYS_SIGNALS) {
@@ -5014,14 +5574,31 @@ h1 {
       if (!inView(c.x, c.y, 200)) continue;
       drawShip(ctx, c.x, c.y, c.a, SH.lancer.shape, 18, '#c8ccd4', { thrust: 0.6, pt, lights: true, model: SH.lancer, accent: '#3060c0', flame: '#9ec8ff', canopy: '#1a2a40' });
     }
+    // freighters under escort, with their hull bars
+    for (const c of convoys) {
+      c._trail = c._trail || [];
+      if (dt > 0) pushTrail(c._trail, c.x - Math.cos(c.a) * 30, c.y - Math.sin(c.a) * 30, pt, 0.5);
+      drawTrail(ctx, c._trail, pt, 16, '#9ec8ff');
+      drawShip(ctx, c.x, c.y, c.a, SH.mule.shape, 30, c.flash > 0 ? '#ffffff' : '#8a8678', { thrust: Math.hypot(c.vx, c.vy) > 40 ? 0.6 : 0.1, pt, lights: true, model: SH.mule, accent: C.mend, flame: '#9ec8ff', canopy: '#1a2a40' });
+      const w = 64, frac = clamp(c.m.hp / escortHp(c.m), 0, 1);
+      ctx.fillStyle = 'rgba(5,7,12,0.75)'; ctx.fillRect(c.x - w / 2, c.y - 52, w, 6);
+      ctx.fillStyle = frac > 0.35 ? C.mend : C.coral; ctx.fillRect(c.x - w / 2, c.y - 52, w * frac, 6);
+      ctx.font = `700 ${11 / Z}px Oxanium, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      ctx.fillStyle = C.mend; ctx.fillText(c.m.ship.toUpperCase(), c.x, c.y - 56);
+    }
     for (const p of pirates) {
       const K = PIRATE_KIND[p.kind || 'raider'], kind = p.kind || 'raider', model = p.ace ? PIRATE_MODELS.ace : PIRATE_MODELS[kind];
       p._trail = p._trail || [];
       if (dt > 0) pushTrail(p._trail, p.x - Math.cos(p.a) * K.size * 0.8, p.y - Math.sin(p.a) * K.size * 0.8, pt, 0.7);
+      // a cloaked stalker is only a faint shimmer
+      const cloaked = p.vis !== undefined && p.vis < 0.98;
+      if (cloaked) ctx.globalAlpha = Math.max(0.06, p.vis) * (reduceMotion ? 1 : 0.8 + 0.2 * Math.sin(pt * 9 + p.x));
       drawTrail(ctx, p._trail, pt, K.size * 0.55, K.flame);
       const pb = p.ace ? '#4a3060' : K.col;
       drawShip(ctx, p.x, p.y, p.a, model.shape || PIRATE_SHAPE, p.ace ? 22 : K.size, p.flash > 0 ? mixHex(pb, '#ffffff', 0.45) : pb,
-               { thrust: 0.7, pt, bank: bankOf(p, K.turn, dt), model, accent: p.ace ? '#8a7aa8' : '#b0786a', flame: p.ace ? '#b6a8ff' : K.flame, canopy: '#5a1a14', aim: K.tur ? p.aim : null, lights: K.size > 30 });
+               { thrust: 0.7, pt, bank: bankOf(p, K.turn, dt), model, accent: p.ace ? '#8a7aa8' : K.boss ? '#c84a3a' : '#b0786a', flame: p.ace ? '#b6a8ff' : K.flame, canopy: '#5a1a14', aim: K.tur ? p.aim : null, lights: K.size > 30 });
+      if (cloaked) ctx.globalAlpha = 1;
+      if (K.boss) { drawBossFx(p, K, pt); continue; }
       if (!p.ace && K.size > 30 && p.hp < p.maxHp) {
         const w = K.size * 1.4, frac = Math.max(0, p.hp / p.maxHp);
         ctx.fillStyle = 'rgba(5,7,12,0.75)'; ctx.fillRect(p.x - w / 2, p.y - K.size * 1.3, w, 5 / Z);
@@ -5064,9 +5641,9 @@ h1 {
     ctx.strokeStyle = '#fffaf0'; ctx.lineWidth = 1.5; ctx.beginPath();
     for (const b of shots) { ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - b.vx * 0.016, b.y - b.vy * 0.016); }
     ctx.stroke();
-    for (const b of bolts) { glow(ctx, b.x, b.y, 13, '#ff9a60', 0.6); }
+    for (const b of bolts) { if (b.torp) { glow(ctx, b.x, b.y, 30, '#ff5a3a', 0.55); glow(ctx, b.x, b.y, 12, '#ffd0a0', 0.9); } else glow(ctx, b.x, b.y, 13, '#ff9a60', 0.6); }
     ctx.globalCompositeOperation = 'source-over';
-    ctx.fillStyle = '#fff6e8'; for (const b of bolts) circle(ctx, b.x, b.y, 2);
+    ctx.fillStyle = '#fff6e8'; for (const b of bolts) circle(ctx, b.x, b.y, b.torp ? 3.5 : 2);
 
     // explosions: flash, smoke, sparks, shockwave
     for (const r of rings) {
@@ -5141,6 +5718,7 @@ h1 {
       }
       drawIndicators(t);
       drawRadar(t, pt);
+      drawBossBar();
       // steering pad: rests bottom-left, follows the thumb while held; the brass mark shows where the nose points
       if (!F.dead) {
         const held = stick.id !== null, R = 58;
@@ -5180,6 +5758,54 @@ h1 {
     ctx.globalCompositeOperation = 'source-over';
   }
 
+  // a boss's shield bubble while it is up, and its lance: a thin red line as it charges, then the beam
+  function drawBossFx(p, K, pt) {
+    const Z = cam.z;
+    if (p.shieldT > 0) {
+      const fade = p.shieldT < 0.8 && !reduceMotion ? (Math.floor(pt * 14) % 2 ? 0.4 : 1) : 1;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.scale(1, K.r * 1.25 / (K.size * 1.45));
+      ctx.globalCompositeOperation = 'lighter';
+      const R = K.size * 1.45, bg = ctx.createRadialGradient(0, 0, R * 0.6, 0, 0, R);
+      bg.addColorStop(0, rgba(C.ice, 0)); bg.addColorStop(0.85, rgba(C.ice, 0.07 * fade)); bg.addColorStop(1, rgba(C.ice, 0.32 * fade));
+      ctx.fillStyle = bg; circle(ctx, 0, 0, R);
+      ctx.globalCompositeOperation = 'source-over'; ctx.restore();
+    }
+    const B = p.beam;
+    if (!B) return;
+    const x0 = p.x + Math.cos(B.a) * K.r * 0.7, y0 = p.y + Math.sin(B.a) * K.r * 0.7, x1 = x0 + Math.cos(B.a) * BEAM_LEN, y1 = y0 + Math.sin(B.a) * BEAM_LEN;
+    ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+    if (B.t < BEAM_CHARGE) {
+      const k = B.t / BEAM_CHARGE, blink = reduceMotion ? 1 : 0.6 + 0.4 * Math.sin(pt * (10 + 20 * k));
+      ctx.strokeStyle = rgba('#ff3c3c', (0.25 + 0.4 * k) * blink); ctx.lineWidth = (1.5 + 2 * k) / Z;
+      ctx.setLineDash([18 / Z, 10 / Z]); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.setLineDash([]);
+      glow(ctx, x0, y0, 20 + 40 * k, '#ff5a5a', 0.4 + 0.4 * k);
+    } else {
+      const k = 1 - (B.t - BEAM_CHARGE) / BEAM_FIRE;
+      ctx.strokeStyle = rgba('#ff4a6a', 0.35 * k); ctx.lineWidth = BEAM_W * 2.6; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+      ctx.strokeStyle = rgba('#ffd0e0', 0.9 * k); ctx.lineWidth = BEAM_W * 0.7; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+      glow(ctx, x0, y0, 70, '#ff7a9a', 0.8 * k);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  // the nearest boss's name and hull across the top of the screen, with a notch at each shield phase
+  function drawBossBar() {
+    let best = null, bd = 4200;
+    for (const p of pirates) { if (!p.boss || p.hp <= 0) continue; const d = Math.hypot(p.x - F.x, p.y - F.y); if (d < bd) { bd = d; best = p; } }
+    if (!best) return;
+    // low on the screen, between your ship and the steering pad, left of the throttle
+    const th = $('throttle').getBoundingClientRect(), K = PIRATE_KIND[best.kind], w = Math.min(W - 40, th.width ? th.left - rect.left - 36 : W - 40, 340), x = 16;
+    const y = H - 216, frac = clamp(best.hp / best.maxHp, 0, 1);
+    ctx.fillStyle = 'rgba(9,12,19,0.78)'; ctx.fillRect(x - 6, y - 22, w + 12, 40);
+    ctx.font = '700 12px Oxanium, system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    const title = `${best.boss.toUpperCase()} · ${K.name.toUpperCase()}`, tw = ctx.measureText(title).width;
+    ctx.fillStyle = C.coral; ctx.fillText(title, x, y - 7);
+    ctx.font = '600 10px Barlow, system-ui, sans-serif'; ctx.textAlign = 'right'; ctx.fillStyle = best.shieldT > 0 ? C.ice : C.dim;
+    const sub = best.shieldT > 0 ? 'SHIELDED' : K.cls.toUpperCase();
+    if (tw + ctx.measureText(sub).width + 12 < w) ctx.fillText(sub, x + w, y - 7);
+    ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(x, y, w, 8);
+    ctx.fillStyle = best.shieldT > 0 ? C.ice : C.coral; ctx.fillRect(x, y, w * frac, 8);
+    ctx.fillStyle = 'rgba(9,12,19,0.9)'; for (const ph of BOSS_PHASES) ctx.fillRect(x + w * ph - 1, y, 2, 8);
+  }
   function drawIndicators(t) {
     const Z = cam.z, top = 120, bottom = H - 130, left = 22, right = W - 22;
     const edgePoint = (wx, wy) => {
@@ -5230,7 +5856,8 @@ h1 {
         ctx.fillStyle = mc; ctx.textAlign = 'center'; ctx.fillText(label, lx, ly + 1);
       }
     }
-    for (const p of pirates) { const e = edgePoint(p.x, p.y); if (e) chevron(e[0], e[1], e[2], p.ace ? 9 : 7, p.ace ? C.violet : C.coral, 0.9); }
+    for (const p of pirates) { if (p.vis < 0.5) continue; const e = edgePoint(p.x, p.y); if (e) chevron(e[0], e[1], e[2], p.boss ? 13 : p.ace ? 9 : 7, p.ace ? C.violet : C.coral, 0.9); }
+    for (const c of convoys) { const e = edgePoint(c.x, c.y); if (e) chevron(e[0], e[1], e[2], 9, C.mend, 0.9); }
   }
 
   function drawRadar(t, pt) {
@@ -5266,7 +5893,8 @@ h1 {
     for (const m of save.missions) if (marked(m) && m.sys === SYS.id) dot(m.x, m.y, 3.4, markColor(m), true);
     for (const pk of packs) { dot(pk.x, pk.y, 4.2, rgba(C.coral, 0.45), true); dot(pk.x, pk.y, 2, C.coral, true); }
     for (const c of law) dot(c.x, c.y, 2.2, '#8ab4ff', false);
-    for (const p of pirates) dot(p.x, p.y, p.ace ? 3.4 : p.kind === 'fighter' ? 1.6 : PIRATE_KIND[p.kind || 'raider'].size > 30 ? 3.6 : 2.6, p.ace ? C.violet : C.coral, true);
+    for (const p of pirates) if (!(p.vis < 0.5)) dot(p.x, p.y, p.boss ? 5 : p.ace ? 3.4 : p.kind === 'fighter' ? 1.6 : PIRATE_KIND[p.kind || 'raider'].size > 30 ? 3.6 : 2.6, p.ace ? C.violet : C.coral, true);
+    for (const c of convoys) dot(c.x, c.y, 3, C.mend, true);
     ctx.rotate(F.a); ctx.fillStyle = C.ice;
     ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(-4, 4); ctx.lineTo(-2, 0); ctx.lineTo(-4, -4); ctx.closePath(); ctx.fill();
     ctx.restore();
@@ -5843,8 +6471,10 @@ h1 {
     const rigHull = SH[save.ship].rig || 0;
     const fitRow = (kind, slot, id, f) => {
       const owned = save.owned.includes(id), fitted = save.gear[slot] === id, lock = slot === 'head' && (!rigHull || !reqMet(f));
+      // unique fittings are won on adventures and only show once you own them
+      if (f.unique && !owned) return;
       const row = el('div', 'upg card-s' + (fitted ? ' fitted' : '')), left = el('div');
-      left.append(el('div', 'upg-name', f.name), el('div', 'upg-fx', f.about), el('div', 'upg-req', `${kind}${f.grade ? ` · grade ${f.grade} yard` : ''}${owned && !fitted ? ' · owned' : ''}`));
+      left.append(el('div', 'upg-name', f.name), el('div', 'upg-fx', f.about), el('div', 'upg-req', `${kind}${f.unique ? ' · unique' : ''}${f.grade ? ` · grade ${f.grade} yard` : ''}${owned && !fitted ? ' · owned' : ''}`));
       if (slot === 'head' && f.req) left.appendChild(el('div', 'upg-req' + (reqMet(f) ? '' : ' bad'), `Needs ${reqText(f)}${reqMet(f) ? ' ✓' : ''}`));
       row.appendChild(left);
       const b = el('button', 'pbtn'); b.type = 'button'; b.id = 'fit-' + id;
@@ -6166,7 +6796,7 @@ h1 {
     if (logTab === 'ranks') { renderRanks(body); return; }
     if (logTab === 'missions') {
       body.appendChild(el('h3', 'subhead', `Your contracts · ${save.missions.length} of ${MAX_ACTIVE}`));
-      if (!save.missions.length) body.appendChild(el('p', 'muted', 'No contracts. Every station’s Missions tab posts work for the four guilds.'));
+      if (!save.missions.length) body.appendChild(el('p', 'muted', 'No contracts. Every station’s Missions tab posts work for the four guilds, and some stations offer adventures.'));
       const here = mode === 'docked' ? ST[save.at] : { sys: SYS.id }, [hx, hy] = mode === 'docked' ? stationPos(ST[save.at], nowS()) : [F.x, F.y];
       for (const m of save.missions) {
         const c = el('div', 'mission card-s'), head = el('div', 'm-head'), ic = el('span', 'm-ic ' + m.kind);
@@ -6175,12 +6805,13 @@ h1 {
         head.append(ic, tt, el('span', 'tier t' + m.tier, TIERS[m.tier].name));
         c.append(head, el('p', '', missionText(m)));
         if (m.kind === 'patrol') { const pr = el('div', 'progress'), pf = el('i'); pf.style.width = (m.got / m.need * 100) + '%'; pr.appendChild(pf); c.append(pr); }
+        if (m.kind === 'story') { c.classList.add('story'); const pr = el('div', 'progress'), pf = el('i'); pf.style.width = (m.step / STORIES[m.story].steps.length * 100) + '%'; pr.appendChild(pf); c.append(pr); }
         const foot = el('div', 'm-foot'), acts = el('div', 'm-actions');
         foot.appendChild(el('span', 'm-reward', fmt(m.reward) + ' cr'));
-        const dest = marked(m) ? 'm:' + m.id : m.kind === 'deliver' ? m.to : m.kind === 'mine' ? m.giver : null;
+        const dest = missionDest(m);
         if (dest && !(mode === 'docked' && dest === save.at)) {
           const on = navTarget === dest, cb = el('button', 'ghost sm', on ? 'Course set' : 'Set course'); cb.type = 'button'; cb.disabled = on;
-          cb.addEventListener('click', () => logCourse(dest, marked(m) ? markName(m) : ST[dest].name)); acts.appendChild(cb);
+          cb.addEventListener('click', () => logCourse(dest, dest.startsWith('m:') ? markName(m) : ST[dest].name)); acts.appendChild(cb);
         }
         foot.appendChild(acts); c.appendChild(foot); body.appendChild(c);
       }
@@ -6437,9 +7068,10 @@ h1 {
       if (mm) {
         const [yx, yy] = you(), where = mm.sys === SYS.id ? `${gm(Math.hypot(mm.x - yx, mm.y - yy))} away` : away(mm.sys);
         $('miName').textContent = missionTitle(mm);
-        $('miLine1').textContent = `${TIERS[mm.tier].name} contract from ${ST[mm.giver].name} · ${where} · pays ${fmt(mm.reward)} credits.`;
+        $('miLine1').textContent = mm.kind === 'story' ? `Adventure · step ${mm.step + 1} of ${STORIES[mm.story].steps.length} · ${where} · pays ${fmt(mm.reward)} credits at the end.`
+          : `${TIERS[mm.tier].name} contract from ${ST[mm.giver].name} · ${where} · pays ${fmt(mm.reward)} credits.`;
         $('miLine2').textContent = mm.kind === 'bounty' ? `${mm.ace} flies with ${mm.tier + 1} ${mm.tier ? 'escorts' : 'escort'}. Raise your shield when they open fire.`
-          : 'Slow down inside the marked circle while the scanner sweeps it. Needs a survey hull or a long-range scanner.';
+          : mm.kind === 'survey' ? 'Slow down inside the marked circle while the scanner sweeps it. Needs a survey hull or a long-range scanner.' : missionText(mm);
         courseBtn(mapSel);
         return;
       }
