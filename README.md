@@ -13,7 +13,9 @@ The installable version is built into `docs/` and served by GitHub Pages. It run
 - **iPhone:** open https://hrolfur1.github.io/driftward/ in Safari, tap Share, then Add to Home Screen.
 - **Android:** open it in Chrome, open the menu, then tap Install app (or Add to Home screen).
 
-The app saves to the phone only, not to a Claude account. To move progress between the Claude version and the app, use Export save and Import save at the bottom of any station's Services tab.
+On iPhone the game keeps its HUD and controls clear of the notch and the home bar, starts sound on the first tap, and blocks page zoom and the long-press callout. Safari on iPhone has no full screen, so in the Safari tab the pause menu's Full screen button explains Add to Home Screen instead. The ring/silent switch mutes the game's sound, as it does for other web games.
+
+The app saves to the phone only, not to a Claude account. On iPhone the home-screen app also keeps a separate save from the Safari tab. To move progress between the Claude version and the app, use Export save and Import save at the bottom of any station's Services tab.
 
 To update the app after changing `driftward.html`, run `node tools/build-app.js`, then commit and push. `node tools/make-icons.js` redraws the icons. Locally, `node tools/serve.js` serves the build at http://127.0.0.1:5175/app/.
 

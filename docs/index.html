@@ -52,13 +52,18 @@
   color-scheme: dark;
 }
 [hidden] { display: none !important; }
-html { box-sizing: border-box; height: 100%; background: var(--space); }
+html { box-sizing: border-box; height: 100%; background: var(--space); touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* iPhone: room for the notch or Dynamic Island on top and the home bar below, which the installed app draws under */
+:root { --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); }
 *, *::before, *::after { box-sizing: inherit; }
 body {
   height: 100%; margin: 0; overflow: hidden;
   background: var(--space); color: var(--text); font: 400 16px/1.45 var(--body);
   -webkit-tap-highlight-color: transparent; overscroll-behavior: none;
+  /* a long press must not select words or open the iPhone callout mid-fight */
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
+textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 #app { position: relative; width: 100%; height: 100%; overflow: hidden; }
 #c {
   position: absolute; inset: 0; width: 100%; height: 100%; display: block;
@@ -79,7 +84,7 @@ svg.i { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; s
 }
 
 /* ---------- flight HUD ---------- */
-.hud { position: absolute; inset: 0 0 auto 0; z-index: 2; pointer-events: none; display: grid; gap: 8px; padding-block: 10px; }
+.hud { position: absolute; inset: 0 0 auto 0; z-index: 2; pointer-events: none; display: grid; gap: 8px; padding-block: calc(10px + var(--sat)) 10px; }
 .hud-row { display: flex; align-items: flex-start; gap: 10px; }
 .vitals { display: grid; grid-template-columns: auto auto; gap: 6px 14px; padding: 9px 12px; border-radius: 8px; }
 .chip { display: flex; align-items: center; gap: 6px; font: 700 1rem/1 var(--display); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -114,7 +119,7 @@ svg.i { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; s
   color: var(--ice); font: 700 .74rem/1 var(--display); letter-spacing: .08em; text-transform: uppercase;
 }
 .auto-btn.on { color: var(--space); background: var(--brass); border-color: var(--brass); }
-.flight-ctrls { position: absolute; z-index: 2; right: max(16px, env(safe-area-inset-right, 0px)); bottom: 22px; width: 176px; height: 340px; pointer-events: none; }
+.flight-ctrls { position: absolute; z-index: 2; right: max(16px, env(safe-area-inset-right, 0px)); bottom: max(22px, calc(var(--sab) + 8px)); width: 176px; height: 340px; pointer-events: none; }
 .throttle {
   position: absolute; right: 8px; bottom: 98px; width: 66px; height: 236px; border-radius: 33px; padding: 12px 0 10px;
   display: grid; grid-template-rows: auto 1fr auto; justify-items: center; pointer-events: auto; touch-action: none; cursor: ns-resize;
@@ -153,7 +158,7 @@ svg.i { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; s
 .coach-list b { font: 700 .95rem/1.2 var(--display); }
 .coach-list p { margin: 2px 0 0; font-size: .86rem; color: var(--dim); }
 .ci { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; font-size: 1.2rem; color: var(--brass); background: rgba(227, 180, 103, .12); }
-.radar-slot { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); top: 66px; width: 92px; height: 92px; }
+.radar-slot { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); top: calc(66px + var(--sat)); width: 92px; height: 92px; }
 
 .ctrl { position: absolute; z-index: 2; border: 0; pointer-events: auto; touch-action: none; -webkit-user-select: none; user-select: none; }
 #fireBtn {
@@ -167,13 +172,13 @@ svg.i { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; s
 #fireBtn svg { font-size: 1.7rem; }
 #fireBtn.held { background: rgba(233, 120, 106, .32); }
 #dockBtn {
-  left: 50%; transform: translateX(-50%); bottom: 200px; max-width: calc(100% - 210px); min-width: 9rem;
+  left: 50%; transform: translateX(-50%); bottom: max(200px, calc(var(--sab) + 186px)); max-width: calc(100% - 210px); min-width: 9rem;
   min-height: 52px; padding: 0 22px; border-radius: 8px; color: var(--space);
   background: var(--brass); box-shadow: 0 0 0 3px rgba(227, 180, 103, .18), 0 6px 18px rgba(0, 0, 0, .4);
   font: 700 .92rem/1.1 var(--display); letter-spacing: .06em; animation: dockPulse 1.6s ease-in-out infinite;
 }
 @keyframes dockPulse { 50% { box-shadow: 0 0 0 7px rgba(227, 180, 103, .06), 0 6px 18px rgba(0, 0, 0, .4); } }
-.toasts { position: absolute; z-index: 5; left: 0; right: 0; top: 172px; display: grid; justify-items: center; gap: 6px; pointer-events: none; }
+.toasts { position: absolute; z-index: 5; left: 0; right: 0; top: calc(172px + var(--sat)); display: grid; justify-items: center; gap: 6px; pointer-events: none; }
 .toast {
   display: flex; align-items: center; gap: 8px; max-width: min(26rem, calc(100% - 32px)); padding: 8px 14px; border-radius: 8px;
   font-size: .88rem; animation: toastIn .25s ease-out;
@@ -207,7 +212,7 @@ h1 {
 .notice { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(227, 180, 103, .5); background: linear-gradient(135deg, rgba(227, 180, 103, .12), rgba(227, 180, 103, .03)); }
 .notice p { margin: 0; flex: 1 1 16rem; min-width: 0; }
 .chip-btn { min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--brass); color: var(--space); font-weight: 600; }
-.tabs { position: sticky; top: 0; z-index: 2; display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; padding: 4px; border-radius: 14px; background: rgba(12, 15, 22, .92); border: 1px solid var(--line); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.tabs { position: sticky; top: var(--sat); z-index: 2; display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; padding: 4px; border-radius: 14px; background: rgba(12, 15, 22, .92); border: 1px solid var(--line); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .tab { position: relative; min-height: 48px; padding: 4px 2px; border: 0; border-radius: 10px; background: transparent; color: var(--dim); display: grid; justify-items: center; align-content: center; gap: 3px; font: 700 .58rem/1 var(--display); letter-spacing: .06em; text-transform: uppercase; }
 .tab svg { font-size: 1.15rem; }
 .tab[aria-selected="true"] { background: linear-gradient(180deg, #1f2533, #171c27); color: var(--ice); box-shadow: inset 0 0 0 1px rgba(205, 222, 235, .2), 0 4px 14px rgba(0, 0, 0, .3); }
@@ -391,7 +396,7 @@ h1 {
 }
 
 /* ---------- overlays ---------- */
-.overlay { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; padding-block: 24px; background: rgba(5, 7, 12, .7); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.overlay { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; padding-block: calc(24px + var(--sat)) calc(24px + var(--sab)); background: rgba(5, 7, 12, .7); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
 .card { width: 100%; max-width: 24rem; display: grid; gap: 14px; padding: 24px 20px; text-align: center; border-radius: 20px; }
 .card h2 { margin: 0; font: 700 clamp(1.6rem, 7vw, 2.1rem)/1.1 var(--display); text-wrap: balance; }
 .card h2.bad { color: var(--coral); }
@@ -400,10 +405,12 @@ h1 {
 .code-card { text-align: left; }
 .code-card textarea { width: 100%; min-height: 8.5rem; resize: vertical; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px;
   background: rgba(5, 7, 12, .8); color: var(--text); font: 500 .78rem/1.35 ui-monospace, Menlo, Consolas, monospace; word-break: break-all; }
+/* iPhone zooms in on any text box under 16px and stays zoomed, so it gets 16px there */
+@supports (-webkit-touch-callout: none) { .code-card textarea { font-size: 16px; } }
 .code-msg { font-size: .88rem; color: var(--mend); }
 .code-msg.bad { color: var(--coral); }
 .map-screen { position: absolute; inset: 0; z-index: 5; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; background: var(--space); }
-.map-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-block: 12px 4px; }
+.map-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-block: calc(12px + var(--sat)) 4px; }
 .map-top > div:first-child { min-width: 0; }
 .map-top .eyebrow { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .map-top h2 { margin: 2px 0 0; font: 700 clamp(1.1rem, 5.4vw, 1.4rem)/1 var(--display); color: #fff; white-space: nowrap; }
@@ -636,6 +643,7 @@ h1 {
         <button class="ghost" id="menuFull" type="button" hidden>Full screen</button>
         <button class="ghost" id="menuSound" type="button">Sound: on</button>
       </div>
+      <p class="muted" id="menuIosTip" hidden>Safari on iPhone can’t go full screen. Tap Share, then Add to Home Screen, and play from the home screen icon. The home screen app keeps its own save, so first dock, tap Export save at the bottom of the Services tab, and paste the code into Import save in the app.</p>
       <p class="muted">Progress saves each time you dock or trade. If you close the game in flight, you restart docked at your last station.</p>
     </div>
   </div>
@@ -2508,9 +2516,17 @@ h1 {
   let actx = null, noiseBuf = null, muted = local.get('driftward-muted') === '1';
   const lastPlayed = {};
   function unlockAudio() {
-    if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; try { actx = new AC(); } catch { return; } }
-    if (actx.state === 'suspended') actx.resume().catch(() => {});
+    if (!actx) {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      try { actx = new AC(); } catch { return; }
+      // older iPhones only open the speaker once a sound starts inside a tap, so play one silent sample now
+      try { const s = actx.createBufferSource(); s.buffer = actx.createBuffer(1, 1, 22050); s.connect(actx.destination); s.start(0); } catch {}
+    }
+    // iPhone pauses ('interrupted') the sound when the app goes to the background or a call comes in
+    if (actx.state !== 'running' && actx.resume) actx.resume().catch(() => {});
   }
+  // iPhone Safari only lets sound start from a tap that ends or a click, not from the press itself
+  for (const ev of ['touchend', 'click', 'keydown']) document.addEventListener(ev, unlockAudio, { capture: true, passive: true });
   const throttle = (name, ms) => { const t = performance.now(); if (lastPlayed[name] && t - lastPlayed[name] < ms) return false; lastPlayed[name] = t; return true; };
   function tone(freq, dur, type, vol, slideTo, delay = 0) {
     if (muted || !actx) return;
@@ -3344,6 +3360,17 @@ h1 {
   // ======================================================= drawing
   const cvs = $('c'), ctx = cvs.getContext('2d');
   let W = 0, H = 0, DPR = 1, rect = { left: 0, top: 0 }, stars = [], vignette = null;
+  // the screen edges hidden by the iPhone notch and home bar, in CSS pixels, so canvas markers stay clear of them
+  let SAFE = { t: 0, r: 0, b: 0, l: 0 };
+  const safeProbe = document.createElement('div');
+  safeProbe.setAttribute('aria-hidden', 'true');
+  safeProbe.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;'
+    + 'padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
+  document.body.appendChild(safeProbe);
+  function readSafe() {
+    const s = getComputedStyle(safeProbe), n = v => parseFloat(v) || 0;
+    SAFE = { t: n(s.paddingTop), r: n(s.paddingRight), b: n(s.paddingBottom), l: n(s.paddingLeft) };
+  }
   const GOOD_COLOR = Object.fromEntries(GOODS.map(g => [g.id, css.getPropertyValue('--g-' + g.id).trim()]));
   const STATION_ACCENT = { foundry: C.coral, ring: C.mend, meridian: C.ice, shoal: C.brass, skimmer: '#e2c48c', outpost: C.violet, cinder: '#ff9a6b', haven: C.mend, tidewater: C.ice, frost: '#cfe6ff',
     kiln: '#ff7a5a', dustport: '#e0a070', rubble: C.brass, deep: '#7fc8b0', vhigh: C.mend, spire: '#a98aff', hold: '#bcd4ff', blackdock: C.violet, scrap: '#c9a87e', refuge: '#c070ff',
@@ -4007,7 +4034,7 @@ h1 {
 
   function resize() {
     const r = cvs.getBoundingClientRect();
-    rect = r; W = r.width; H = r.height; DPR = Math.min(window.devicePixelRatio || 1, 2);
+    rect = r; W = r.width; H = r.height; DPR = Math.min(window.devicePixelRatio || 1, 2); readSafe();
     cvs.width = Math.round(W * DPR); cvs.height = Math.round(H * DPR);
     const n = Math.min(320, Math.round(W * H / 2600));
     const tints = ['#aabfff', '#cad7ff', '#f8f7ff', '#f8f7ff', '#fff4ea', '#ffe2c0', '#ffd2a1'];
@@ -5722,7 +5749,7 @@ h1 {
       // steering pad: rests bottom-left, follows the thumb while held; the brass mark shows where the nose points
       if (!F.dead) {
         const held = stick.id !== null, R = 58;
-        const bx = held ? stick.bx - rect.left : Math.max(16, 0) + R + 24, by = held ? stick.by - rect.top : H - R - 64;
+        const bx = held ? stick.bx - rect.left : Math.max(16, SAFE.l) + R + 24, by = held ? stick.by - rect.top : H - R - 64 - Math.max(0, SAFE.b - 14);
         ctx.globalAlpha = held ? 1 : 0.6;
         ctx.fillStyle = 'rgba(9,12,19,0.4)'; circle(ctx, bx, by, R + 6);
         ctx.strokeStyle = rgba(C.ice, 0.3); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(bx, by, R, 0, TAU); ctx.stroke();
@@ -5793,8 +5820,8 @@ h1 {
     for (const p of pirates) { if (!p.boss || p.hp <= 0) continue; const d = Math.hypot(p.x - F.x, p.y - F.y); if (d < bd) { bd = d; best = p; } }
     if (!best) return;
     // low on the screen, between your ship and the steering pad, left of the throttle
-    const th = $('throttle').getBoundingClientRect(), K = PIRATE_KIND[best.kind], w = Math.min(W - 40, th.width ? th.left - rect.left - 36 : W - 40, 340), x = 16;
-    const y = H - 216, frac = clamp(best.hp / best.maxHp, 0, 1);
+    const th = $('throttle').getBoundingClientRect(), K = PIRATE_KIND[best.kind], w = Math.min(W - 40 - SAFE.l, th.width ? th.left - rect.left - 36 - SAFE.l : W - 40, 340), x = 16 + SAFE.l;
+    const y = H - 216 - Math.max(0, SAFE.b - 14), frac = clamp(best.hp / best.maxHp, 0, 1);
     ctx.fillStyle = 'rgba(9,12,19,0.78)'; ctx.fillRect(x - 6, y - 22, w + 12, 40);
     ctx.font = '700 12px Oxanium, system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     const title = `${best.boss.toUpperCase()} · ${K.name.toUpperCase()}`, tw = ctx.measureText(title).width;
@@ -5807,7 +5834,7 @@ h1 {
     ctx.fillStyle = 'rgba(9,12,19,0.9)'; for (const ph of BOSS_PHASES) ctx.fillRect(x + w * ph - 1, y, 2, 8);
   }
   function drawIndicators(t) {
-    const Z = cam.z, top = 120, bottom = H - 130, left = 22, right = W - 22;
+    const Z = cam.z, top = 120 + SAFE.t, bottom = H - 130 - SAFE.b, left = 22 + SAFE.l, right = W - 22 - SAFE.r;
     const edgePoint = (wx, wy) => {
       const sx = (wx - cam.x) * Z + W / 2, sy = (wy - cam.y) * Z + H / 2;
       if (sx > left && sx < right && sy > top && sy < bottom) return null;
@@ -7336,7 +7363,10 @@ h1 {
   // full screen, offered only where the browser and the artifact frame allow it (not on iPhone)
   const fsOn = () => document.fullscreenElement || document.webkitFullscreenElement;
   const fsOk = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  // iPhone Safari has no full screen; there the menu explains Add to Home Screen instead (only on the stand-alone page, not in a frame)
+  const iosTab = !fsOk && navigator.standalone === false && /iPhone|iPod|iPad/.test(navigator.userAgent) && (() => { try { return window.top === window; } catch { return false; } })();
   function toggleFullscreen() {
+    if (iosTab) { $('menuIosTip').hidden = !$('menuIosTip').hidden; return; }
     const root = document.documentElement, fail = () => toast('Full screen is not available here.', 'bad', 2400);
     try {
       const p = fsOn() ? (document.exitFullscreen || document.webkitExitFullscreen).call(document)
@@ -7346,7 +7376,7 @@ h1 {
   }
   function syncFullscreen() {
     const on = !!fsOn(), fb = $('fullBtn'), mb = $('menuFull');
-    fb.hidden = mb.hidden = !fsOk;
+    fb.hidden = !fsOk; mb.hidden = !fsOk && !iosTab;
     fb.innerHTML = icon(on ? 'i-shrink' : 'i-expand');
     fb.setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen');
     mb.textContent = on ? 'Exit full screen' : 'Full screen';
