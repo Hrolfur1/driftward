@@ -813,56 +813,56 @@ h1 {
   const ALL_STATIONS = [
     { id: 'foundry', name: 'Ember Foundry', body: 'ember', phase: 0.3, repair: true, yard: null,
       prof: { alloys: 'P', fuel: 'P', ore: 'C', water: 'C', food: 'C', plat: 'C' }, about: 'Smelters on a scorched world. Buys raw ore and water, ships alloys and fuel cells.' },
-    { id: 'ring', name: 'Verdance Ring', body: 'verdance', phase: 1.9, repair: true, yard: ['wren', 'mule', 'kestrel', 'courier'], grade: 2,
+    { id: 'ring', name: 'Verdance Ring', body: 'verdance', phase: 1.9, repair: true, yard: ['wren', 'mule', 'kestrel', 'courier', 'moth'], grade: 2,
       prof: { food: 'P', lux: 'P', tech: 'C', meds: 'C', alloys: 'C' }, about: 'A farming ring over a garden world. Grows food and luxuries.' },
     { id: 'meridian', name: 'Port Meridian', body: 'meridian', phase: 4.4, repair: true, yard: ['wren', 'mule', 'kestrel', 'courier', 'pathfinder', 'bulwark', 'sentry'], grade: 3,
       prof: { tech: 'P', meds: 'P', food: 'C', lux: 'C', fuel: 'C' }, about: 'The system capital. Makes electronics and medicine, pays well for comfort.' },
     { id: 'shoal', name: 'Shoal Station', fixed: beltSpot('tamsin', 42000), repair: true, yard: null,
       prof: { ore: 'P', water: 'P', food: 'C', meds: 'C', fuel: 'C' }, about: 'A mining camp anchored in the asteroid belt. Rocks out, supplies in.' },
-    { id: 'skimmer', name: 'Gallow Skimmer', body: 'gallow', phase: 0.9, repair: true, yard: ['mule', 'bulwark', 'leviathan'], grade: 3,
+    { id: 'skimmer', name: 'Gallow Skimmer', body: 'gallow', phase: 0.9, repair: true, yard: ['mule', 'bulwark', 'leviathan', 'tortoise'], grade: 3,
       prof: { fuel: 'P', water: 'P', alloys: 'C', tech: 'C', food: 'C' }, about: 'Gas skimmers around a ringed giant. Builds the big freighters.' },
-    { id: 'outpost', name: 'Reach Outpost', body: 'reach', phase: 3.1, repair: true, yard: ['kestrel', 'corsair'], grade: 4, cMult: 1.65,
+    { id: 'outpost', name: 'Reach Outpost', body: 'reach', phase: 3.1, repair: true, yard: ['kestrel', 'corsair', 'hornet'], grade: 4, cMult: 1.65,
       prof: { lux: 'P', meds: 'C', tech: 'C', alloys: 'C', food: 'C', crys: 'C' }, about: 'Frontier ice moon in pirate space. Rare crystals out, pays top rates for everything else.' },
     // surface ports: site is where the port sits on the planet's face, as a fraction of its radius
     { id: 'cinder', name: 'Cinderfall', body: 'ember', site: [-0.32, 0.3], repair: true, yard: null,
       prof: { ore: 'P', alloys: 'P', water: 'C', food: 'C', meds: 'C' }, about: 'A mining town on Ember’s basalt plains, between the lava lakes. Cheap ore and alloys; water and food fetch a premium.' },
     { id: 'haven', name: 'Greenhaven', body: 'verdance', site: [0.28, -0.22], repair: true, yard: ['wren', 'mule', 'courier'], grade: 2,
       prof: { food: 'P', lux: 'P', water: 'P', tech: 'C', alloys: 'C', fuel: 'C' }, about: 'A spaceport among Verdance’s farmland. Food, wine and water out; machinery and fuel in.' },
-    { id: 'tidewater', name: 'Tidewater', body: 'meridian', site: [-0.2, -0.34], repair: true, yard: ['kestrel', 'courier', 'bulwark', 'corsair', 'sentry'], grade: 3,
+    { id: 'tidewater', name: 'Tidewater', body: 'meridian', site: [-0.2, -0.34], repair: true, yard: ['kestrel', 'courier', 'bulwark', 'corsair', 'sentry', 'hornet'], grade: 3,
       prof: { meds: 'P', tech: 'P', lux: 'C', ore: 'C', food: 'C' }, about: 'Meridian’s island capital, built on reefs above the ocean. Hospitals and labs; it pays well for luxuries.' },
     { id: 'frost', name: 'Frostpoint', body: 'reach', site: [0.3, 0.26], repair: true, yard: null, cMult: 1.6,
       prof: { water: 'P', lux: 'P', food: 'C', fuel: 'C', meds: 'C', tech: 'C' }, about: 'An ice-mining camp under the frozen crust of Cold Reach. Ice and crystals out; it pays frontier rates for supplies.' },
     // Calyx
     { id: 'kiln', sys: 'calyx', name: 'Kiln Works', body: 'brand', phase: 2.2, repair: true, yard: null,
       prof: { alloys: 'P', fuel: 'P', ore: 'C', water: 'C', food: 'C', meds: 'C', plat: 'C' }, about: 'Foundry rigs hung over a molten world. Ore in, alloys and fuel out; always short of water and food.' },
-    { id: 'dustport', sys: 'calyx', name: 'Dustport', body: 'cairn', site: [0.24, 0.3], repair: true, yard: ['mule', 'prospector', 'ox'], grade: 4,
+    { id: 'dustport', sys: 'calyx', name: 'Dustport', body: 'cairn', site: [0.24, 0.3], repair: true, yard: ['mule', 'prospector', 'ox', 'burrow'], grade: 4,
       prof: { ore: 'P', water: 'P', food: 'C', meds: 'C', lux: 'C', tech: 'C' }, about: 'A red-dust boomtown on Cairn. Ore and ground ice out; it pays well for anything that makes life bearable.' },
-    { id: 'rubble', sys: 'calyx', name: 'Rubble Yard', fixed: beltSpot('calyx', 27000), repair: true, yard: ['prospector'], grade: 3,
+    { id: 'rubble', sys: 'calyx', name: 'Rubble Yard', fixed: beltSpot('calyx', 27000), repair: true, yard: ['prospector', 'burrow'], grade: 3,
       prof: { ore: 'P', alloys: 'P', food: 'C', fuel: 'C', tech: 'C' }, about: 'A miners’ co-op in the richest belt in the cluster. Prospector cutters are built here.' },
-    { id: 'deep', sys: 'calyx', name: 'Thole Deep', body: 'thole', phase: 0.5, repair: true, yard: ['ox', 'bulwark', 'leviathan', 'dredger', 'warden'], grade: 5,
+    { id: 'deep', sys: 'calyx', name: 'Thole Deep', body: 'thole', phase: 0.5, repair: true, yard: ['ox', 'bulwark', 'leviathan', 'dredger', 'warden', 'tortoise'], grade: 5,
       prof: { fuel: 'P', water: 'P', tech: 'C', lux: 'C', meds: 'C' }, about: 'Gas skimmers and the heaviest dry docks in the cluster. Big freighters and grade 5 refits.' },
     // Vesper
-    { id: 'vhigh', sys: 'vesper', name: 'Vesper High', body: 'vale', phase: 1.0, repair: true, yard: ['courier', 'pathfinder', 'heron', 'lancer', 'warden', 'paladin'], grade: 5,
+    { id: 'vhigh', sys: 'vesper', name: 'Vesper High', body: 'vale', phase: 1.0, repair: true, yard: ['courier', 'pathfinder', 'heron', 'lancer', 'warden', 'paladin', 'lantern'], grade: 5,
       prof: { food: 'P', lux: 'P', ore: 'C', alloys: 'C', fuel: 'C', water: 'C' }, about: 'An orbital garden city over Vale. Fine food and luxuries out; raw materials in, at good prices.' },
-    { id: 'spire', sys: 'vesper', name: 'Spire', body: 'lumen', site: [-0.26, 0.22], repair: true, yard: ['heron', 'lancer', 'horizon', 'regent'], grade: 6,
+    { id: 'spire', sys: 'vesper', name: 'Spire', body: 'lumen', site: [-0.26, 0.22], repair: true, yard: ['heron', 'lancer', 'horizon', 'regent', 'lantern'], grade: 6,
       prof: { tech: 'P', meds: 'P', ore: 'C', water: 'C', alloys: 'C', crys: 'C' }, about: 'Lumen’s tower city above a violet sea. The best electronics and medicine, and the finest shipwrights.' },
     { id: 'hold', sys: 'vesper', name: 'Aster Hold', body: 'aster', phase: 3.4, repair: true, yard: null, cMult: 1.55,
       prof: { water: 'P', ore: 'P', lux: 'C', meds: 'C', food: 'C', tech: 'C' }, about: 'An ice-moon mining hold out in Vesper’s pirate space. Ice and ore out; everything else in.' },
     // Hollow
-    { id: 'blackdock', sys: 'hollow', name: 'Blackdock', body: 'maw', phase: 2.0, repair: true, yard: ['corsair', 'wraith', 'bastion', 'paladin', 'aegis'], grade: 8, cMult: 1.8,
+    { id: 'blackdock', sys: 'hollow', name: 'Blackdock', body: 'maw', phase: 2.0, repair: true, yard: ['corsair', 'wraith', 'bastion', 'paladin', 'aegis', 'mantis'], grade: 8, cMult: 1.8,
       prof: { lux: 'P', tech: 'C', meds: 'C', food: 'C', fuel: 'C', voidm: 'C' }, about: 'A pirate-run dock in Maw’s rings. No questions asked: black-market warships and refits nobody else will fit.' },
     { id: 'scrap', sys: 'hollow', name: 'Scrap Cove', fixed: beltSpot('hollow', 24000), repair: true, yard: null, cMult: 1.7,
       prof: { ore: 'P', alloys: 'P', water: 'P', food: 'C', meds: 'C', fuel: 'C' }, about: 'Salvagers living in hollowed-out rocks. Scrap alloys out; everything else in, at frontier prices.' },
     { id: 'refuge', sys: 'hollow', name: 'Last Refuge', body: 'shard', site: [0.2, -0.3], repair: true, yard: null, cMult: 1.75,
       prof: { water: 'P', lux: 'P', tech: 'C', food: 'C', meds: 'C', alloys: 'C' }, about: 'A buried settlement under Shard’s dark ice. Crystals out; it pays dearly for supplies.' },
     // outposts of the deep systems (outpost: closed until you chart the system)
-    { id: 'mereport', sys: 'halcyon', name: 'Mere Station', body: 'mere', phase: 1.4, repair: true, yard: ['pathfinder', 'horizon', 'dredger'], grade: 5, cMult: 1.6, outpost: true,
+    { id: 'mereport', sys: 'halcyon', name: 'Mere Station', body: 'mere', phase: 1.4, repair: true, yard: ['pathfinder', 'horizon', 'dredger', 'lantern'], grade: 5, cMult: 1.6, outpost: true,
       prof: { food: 'P', water: 'P', plat: 'C', tech: 'C', meds: 'C', alloys: 'C' }, about: 'A survey camp grown into a port above Mere’s green seas. Pays well for platinum and machinery.' },
-    { id: 'cinderhold', sys: 'ashfall', name: 'Cinderhold', body: 'pyre', phase: 0.7, repair: true, yard: ['ox', 'dredger', 'argosy'], grade: 6, cMult: 1.65, outpost: true,
+    { id: 'cinderhold', sys: 'ashfall', name: 'Cinderhold', body: 'pyre', phase: 0.7, repair: true, yard: ['ox', 'dredger', 'argosy', 'quarry'], grade: 6, cMult: 1.65, outpost: true,
       prof: { ore: 'P', alloys: 'P', crys: 'C', food: 'C', water: 'C', lux: 'C' }, about: 'A refinery hung over Pyre’s lava seas. Star crystals in; cheap alloys out.' },
-    { id: 'pearlgate', sys: 'thalassa', name: 'Pearl Haven', body: 'abyss', phase: 2.6, repair: true, yard: ['horizon', 'argosy', 'dreadnought', 'aegis'], grade: 7, cMult: 1.75, outpost: true,
+    { id: 'pearlgate', sys: 'thalassa', name: 'Pearl Haven', body: 'abyss', phase: 2.6, repair: true, yard: ['horizon', 'argosy', 'dreadnought', 'aegis', 'trident'], grade: 7, cMult: 1.75, outpost: true,
       prof: { food: 'P', meds: 'P', voidm: 'C', crys: 'C', tech: 'C', fuel: 'C' }, about: 'A floating city over Abyss, the deepest ocean known. Buys void matter and crystals.' },
-    { id: 'gloamhaven', sys: 'gloam', name: 'Red Anchorage', body: 'umbra', phase: 4.0, repair: true, yard: ['wraith', 'colossus', 'dreadnought', 'hive'], grade: 8, cMult: 1.9, outpost: true,
+    { id: 'gloamhaven', sys: 'gloam', name: 'Red Anchorage', body: 'umbra', phase: 4.0, repair: true, yard: ['wraith', 'colossus', 'dreadnought', 'hive', 'citadel'], grade: 8, cMult: 1.9, outpost: true,
       prof: { fuel: 'P', lux: 'P', voidm: 'C', plat: 'C', meds: 'C', food: 'C' }, about: 'A fortified anchorage in Umbra’s rings, built by the fleets that broke Gloam’s pirates.' },
     { id: 'lastlight', sys: 'nadir', name: 'Lastlight', body: 'cradle', phase: 3.0, repair: true, yard: ['odyssey', 'titan', 'sovereign'], grade: 8, cMult: 2, outpost: true,
       prof: { food: 'P', water: 'P', voidm: 'C', crys: 'C', tech: 'C', lux: 'C', alloys: 'C' }, about: 'The furthest lit window in known space. Its yards build the greatest ships ever flown.' },
@@ -870,26 +870,26 @@ h1 {
       prof: { water: 'P', ore: 'P', voidm: 'C', plat: 'C', food: 'C', meds: 'C' }, about: 'A mining post on a frozen moon of the white dwarf. Void matter is worth a fortune here.' }
 ,
     // Aurum
-    { id: 'crownport', sys: 'aurum', name: 'Crown Station', body: 'crown', phase: 2.4, repair: true, yard: ['warden', 'paladin', 'aegis', 'regent', 'bastion', 'hive', 'monarch'], grade: 7,
+    { id: 'crownport', sys: 'aurum', name: 'Crown Station', body: 'crown', phase: 2.4, repair: true, yard: ['warden', 'paladin', 'aegis', 'regent', 'bastion', 'hive', 'monarch', 'trident', 'citadel'], grade: 7,
       prof: { tech: 'P', meds: 'P', lux: 'C', food: 'C', fuel: 'C', plat: 'C' }, about: 'The seat of the cluster’s government, hung over Crown. Its admiralty yards build every warship there is, up to the Monarch carriers.' },
-    { id: 'crowncity', sys: 'aurum', name: 'Crown City', body: 'crown', site: [0.2, -0.26], repair: true, yard: ['courier', 'heron', 'lancer', 'sentry'], grade: 5,
+    { id: 'crowncity', sys: 'aurum', name: 'Crown City', body: 'crown', site: [0.2, -0.26], repair: true, yard: ['courier', 'heron', 'lancer', 'sentry', 'moth'], grade: 5,
       prof: { lux: 'P', tech: 'P', food: 'C', water: 'C', ore: 'C' }, about: 'The capital’s towers, a city of forty million. Luxuries and electronics out; food and water in.' },
     { id: 'giltworks', sys: 'aurum', name: 'Gilt Works', body: 'gilt', phase: 0.8, repair: true, yard: null,
       prof: { alloys: 'P', fuel: 'P', ore: 'C', water: 'C', food: 'C' }, about: 'Refineries over a desert world. Alloys and fuel for the capital’s yards.' },
     { id: 'sandmere', sys: 'aurum', name: 'Sandmere', body: 'gilt', site: [-0.3, 0.22], repair: true, yard: null,
       prof: { ore: 'P', lux: 'P', water: 'C', meds: 'C', food: 'C' }, about: 'A glass city on Gilt’s dunes. Ore and fine glassware out; water is precious.' },
-    { id: 'regalspire', sys: 'aurum', name: 'Regal Spire', body: 'regal', phase: 3.7, repair: true, yard: ['mule', 'bulwark', 'pathfinder'], grade: 5,
+    { id: 'regalspire', sys: 'aurum', name: 'Regal Spire', body: 'regal', phase: 3.7, repair: true, yard: ['mule', 'bulwark', 'pathfinder', 'tortoise'], grade: 5,
       prof: { food: 'P', water: 'P', tech: 'C', alloys: 'C', lux: 'C' }, about: 'A tethered tower over Regal’s oceans. Fish and fresh water out.' },
     { id: 'saltreach', sys: 'aurum', name: 'Saltreach', body: 'regal', site: [0.26, 0.24], repair: true, yard: null,
       prof: { meds: 'P', food: 'P', alloys: 'C', fuel: 'C', tech: 'C' }, about: 'Floating hospitals and kelp farms on Regal’s calm seas.' },
     { id: 'sceptreyard', sys: 'aurum', name: 'Sceptre Yards', body: 'sceptre', phase: 1.2, repair: true, yard: ['mule', 'ox', 'leviathan', 'argosy'], grade: 6,
       prof: { fuel: 'P', water: 'P', alloys: 'C', tech: 'C', food: 'C' }, about: 'Gas skimmers and freighter docks in Sceptre’s rings. The great haulers are built here.' },
-    { id: 'gildedbelt', sys: 'aurum', name: 'Gilded Belt', fixed: beltSpot('aurum', 48000), repair: true, yard: ['prospector'], grade: 3,
+    { id: 'gildedbelt', sys: 'aurum', name: 'Gilded Belt', fixed: beltSpot('aurum', 48000), repair: true, yard: ['prospector', 'burrow'], grade: 3,
       prof: { ore: 'P', water: 'P', food: 'C', meds: 'C', fuel: 'C' }, about: 'The capital’s own mining camp, tidy and well guarded.' },
     // Cassia
     { id: 'orchidring', sys: 'cassia', name: 'Orchid Ring', body: 'orchid', phase: 1.6, repair: true, yard: null,
       prof: { food: 'P', lux: 'P', tech: 'C', meds: 'C', alloys: 'C' }, about: 'A garden ring over a flowering world. Fruit and perfumes out.' },
-    { id: 'bloomport', sys: 'cassia', name: 'Bloomport', body: 'orchid', site: [-0.24, -0.2], repair: true, yard: ['courier', 'heron'], grade: 4,
+    { id: 'bloomport', sys: 'cassia', name: 'Bloomport', body: 'orchid', site: [-0.24, -0.2], repair: true, yard: ['courier', 'heron', 'moth'], grade: 4,
       prof: { lux: 'P', food: 'P', fuel: 'C', tech: 'C', ore: 'C' }, about: 'A resort city in Orchid’s valleys. It spends freely and grows its own wine.' },
     { id: 'azurequay', sys: 'cassia', name: 'Azure Quay', body: 'lagoon', site: [0.22, 0.3], repair: true, yard: null,
       prof: { meds: 'P', water: 'P', lux: 'C', alloys: 'C', food: 'C' }, about: 'Banks and clinics on Lagoon’s island chains.' },
@@ -902,14 +902,14 @@ h1 {
     // Marrow
     { id: 'anvilforge', sys: 'marrow', name: 'Anvil Forge', body: 'anvil', phase: 1.5, repair: true, yard: null,
       prof: { alloys: 'P', fuel: 'P', ore: 'C', water: 'C', food: 'C', plat: 'C' }, about: 'Smelters over a molten world, fed by Marrow’s belt.' },
-    { id: 'gristtown', sys: 'marrow', name: 'Grist', body: 'grist', site: [0.24, -0.28], repair: true, yard: ['mule', 'prospector', 'ox', 'warden'], grade: 4,
+    { id: 'gristtown', sys: 'marrow', name: 'Grist', body: 'grist', site: [0.24, -0.28], repair: true, yard: ['mule', 'prospector', 'ox', 'warden', 'burrow'], grade: 4,
       prof: { ore: 'P', alloys: 'P', food: 'C', meds: 'C', lux: 'C' }, about: 'A guild town on dry plains. The Militia keeps a frigate wing here against the packs.' },
     { id: 'bulkskim', sys: 'marrow', name: 'Bulk Skimmer', body: 'bulk', phase: 4.4, repair: true, yard: null,
       prof: { fuel: 'P', water: 'P', tech: 'C', food: 'C', alloys: 'C' }, about: 'A gas skimmer on Bulk’s storms.' },
-    { id: 'marrowpit', sys: 'marrow', name: 'Marrow Pit', fixed: beltSpot('marrow', 30000), repair: true, yard: ['prospector', 'dredger'], grade: 4, cMult: 1.2,
+    { id: 'marrowpit', sys: 'marrow', name: 'Marrow Pit', fixed: beltSpot('marrow', 30000), repair: true, yard: ['prospector', 'dredger', 'quarry'], grade: 4, cMult: 1.2,
       prof: { ore: 'P', plat: 'P', food: 'C', fuel: 'C', meds: 'C' }, about: 'A deep-core mine in a broken moon. Platinum out, at a price.' },
     // Tarn
-    { id: 'fenhold', sys: 'tarn', name: 'Fenhold', body: 'fen', site: [-0.22, 0.26], repair: true, yard: ['kestrel', 'corsair', 'sentry'], grade: 4, cMult: 1.4,
+    { id: 'fenhold', sys: 'tarn', name: 'Fenhold', body: 'fen', site: [-0.22, 0.26], repair: true, yard: ['kestrel', 'corsair', 'sentry', 'hornet'], grade: 4, cMult: 1.4,
       prof: { food: 'P', water: 'P', tech: 'C', meds: 'C', alloys: 'C', fuel: 'C' }, about: 'Stilt towns over Fen’s swamps. Food out; it pays frontier rates for the rest.' },
     { id: 'tarnrock', sys: 'tarn', name: 'Tarn Rock', fixed: beltSpot('tarn', 26000), repair: true, yard: null, cMult: 1.45,
       prof: { ore: 'P', plat: 'P', food: 'C', meds: 'C', fuel: 'C' }, about: 'Claim-jumpers dug into the belt. Ore and platinum out.' },
@@ -918,10 +918,10 @@ h1 {
     // Scour
     { id: 'dunerest', sys: 'scour', name: 'Dune Rest', body: 'dune', site: [0.28, 0.2], repair: true, yard: null, cMult: 1.5,
       prof: { ore: 'P', lux: 'P', water: 'C', food: 'C', meds: 'C' }, about: 'A dusty waystation where Scour’s miners spend their pay.' },
-    { id: 'scourclaims', sys: 'scour', name: 'Scour Claims', fixed: beltSpot('scour', 22000), repair: true, yard: ['prospector', 'ox'], grade: 4, cMult: 1.5,
+    { id: 'scourclaims', sys: 'scour', name: 'Scour Claims', fixed: beltSpot('scour', 22000), repair: true, yard: ['prospector', 'ox', 'burrow'], grade: 4, cMult: 1.5,
       prof: { ore: 'P', plat: 'P', water: 'P', food: 'C', fuel: 'C', tech: 'C' }, about: 'Independent claims in a quiet belt rich with platinum.' },
     // Carrion
-    { id: 'gallows', sys: 'carrion', name: 'Gallows Market', body: 'rot', phase: 1.8, repair: true, yard: ['corsair', 'wraith', 'paladin', 'aegis'], grade: 8, cMult: 2.0,
+    { id: 'gallows', sys: 'carrion', name: 'Gallows Market', body: 'rot', phase: 1.8, repair: true, yard: ['corsair', 'wraith', 'paladin', 'aegis', 'mantis'], grade: 8, cMult: 2.0,
       prof: { lux: 'P', fuel: 'P', tech: 'C', meds: 'C', food: 'C', crys: 'C', voidm: 'C' }, about: 'The pirate lords’ own market in Rot’s rings. Everything is for sale, and everything costs double.' }
   ];
   for (const s of ALL_STATIONS) s.sys = s.sys || 'tamsin';
@@ -993,6 +993,12 @@ h1 {
   // tur: turrets that track and fire at pirates on their own, in any direction (they sit on the drawn turrets).
   // bays: fighters carried in the hangar; they launch on their own when pirates come near.
   // mounts: turret mounts the hull takes as a refit (only the fitted ones are drawn).
+  // More drawn parts, for silhouettes beyond one hull: hulls: extra hull pieces (booms, outriggers, sponsons, a
+  // hammerhead bow), each mirrored unless it already crosses the centre line · spars: struts [x0, y0, x1, y1, width]
+  // · truss: an open lattice spine [x0, x1, half-width] · ring: a ring of containers [x, radius, width, segments]
+  // · sails: solar sails [x, y, length, width] · decks: flight decks [x0, x1, half-width, y, angle] with running lights
+  // · hangars: lit bay mouths [x, y, length, width] · cutter: a spinning grinder [x, y, radius] · masts: antennas
+  // [x, y, length, angle] · head: where a rig hull without drills carries its mining head [x, y, radius].
   const SHIPS = [
     { id: 'wren', name: 'Wren', role: 'Starter shuttle', price: 0, cargo: 10, hull: 6, speed: 250, thrust: 430, turn: 4.2, guns: 1, shield: 1, size: 12, color: 'ice', slots: 4,
       shape: [[1.25, 0], [0.8, 0.38], [-0.2, 0.48], [-0.85, 0.36], [-0.95, 0], [-0.85, -0.36], [-0.2, -0.48], [0.8, -0.38]],
@@ -1008,7 +1014,7 @@ h1 {
     { id: 'prospector', name: 'Prospector', role: 'Mining cutter', price: 8500, rig: 1, cargo: 24, hull: 11, speed: 250, thrust: 400, turn: 4.0, guns: 1, shield: 2, size: 15, color: '#c9a04a', slots: 9, perk: 'mining',
       shape: [[1.1, 0], [0.92, 0.34], [0.4, 0.4], [-0.6, 0.36], [-0.95, 0.2], [-0.95, -0.2], [-0.6, -0.36], [0.4, -0.4], [0.92, -0.34]],
       parts: { guns: [[0.75, 0.48, 0.5]], fins: [[0.6, 0.38], [1.0, 0.56], [0.95, 0.4]], radiators: [[-0.3, 0.52, 0.5, 0.18]], engines: [[-0.95, 0.15, 0.14]],
-               pods: [[-0.15, 0, 0.6, 0.28, 4]], bridge: [0.62, 0, 0.3, 0.3], stripe: 0.2 } },
+               pods: [[-0.15, 0, 0.6, 0.28, 4]], bridge: [0.62, 0, 0.3, 0.3], head: [0.97, 0, 0.09], stripe: 0.2 } },
     { id: 'courier', name: 'Courier', role: 'Fast trader', price: 11500, cargo: 26, hull: 9, speed: 330, thrust: 520, turn: 4.4, guns: 1, shield: 3, size: 17, color: 'mend', slots: 9,
       shape: [[1.35, 0], [0.9, 0.2], [-0.9, 0.24], [-1.05, 0], [-0.9, -0.24], [0.9, -0.2]],
       parts: { pods: [[-0.15, 0.34, 0.85, 0.2, 2]], wings: [[-0.35, 0.3], [-0.78, 0.78], [-0.98, 0.78], [-0.86, 0.3]],
@@ -1016,7 +1022,7 @@ h1 {
     { id: 'pathfinder', name: 'Pathfinder', role: 'Survey scout', price: 18000, scan: 1, cargo: 20, hull: 10, speed: 340, thrust: 540, turn: 4.6, guns: 1, shield: 3, size: 16, color: '#5aa8c8', slots: 10,
       shape: [[1.4, 0], [0.7, 0.2], [0.1, 0.3], [-0.7, 0.3], [-0.95, 0.12], [-0.95, -0.12], [-0.7, -0.3], [0.1, -0.3], [0.7, -0.2]],
       parts: { wings: [[0.1, 0.28], [-0.4, 0.78], [-0.62, 0.78], [-0.55, 0.28]], radiators: [[-0.35, 0.42, 0.35, 0.14]], engines: [[-0.95, 0.12, 0.12]],
-               guns: [[0.95, 0.12, 0.25]], dish: [-0.1, 0, 0.2], bridge: [0.85, 0, 0.4, 0.16], stripe: 0.4 } },
+               guns: [[0.95, 0.12, 0.25]], dish: [-0.1, 0, 0.2], masts: [[-0.5, 0.74, 0.3, 2.6]], bridge: [0.85, 0, 0.4, 0.16], stripe: 0.4 } },
     { id: 'bulwark', name: 'Bulwark', role: 'Armored freighter', price: 26000, req: { trade: 2 }, cargo: 80, hull: 18, speed: 210, thrust: 300, turn: 2.6, guns: 2, shield: 4, size: 30, color: 'dim', slots: 12,
       shape: [[1.05, -0.45], [1.15, 0], [1.05, 0.45], [0.3, 0.62], [-1.0, 0.62], [-1.1, 0.3], [-1.1, -0.3], [-1.0, -0.62], [0.3, -0.62]],
       parts: { armor: [[0.45, 0.36, 0.5, 0.22], [-0.25, 0.36, 0.7, 0.22], [-0.25, 0, 0.7, 0.18]], turrets: [[0.55, 0, 0.16], [-0.62, 0, 0.15]],
@@ -1028,7 +1034,7 @@ h1 {
     { id: 'ox', name: 'Ox', role: 'Ore freighter', price: 38000, rig: 1, req: { mining: 2 }, cargo: 120, hull: 20, speed: 195, thrust: 280, turn: 2.3, guns: 1, shield: 3, size: 34, color: '#8a6a48', slots: 14, perk: 'mining',
       shape: [[1.1, 0], [1.0, 0.3], [0.7, 0.4], [-1.05, 0.4], [-1.15, 0.2], [-1.15, -0.2], [-1.05, -0.4], [0.7, -0.4], [1.0, -0.3]],
       parts: { pods: [[0.32, 0.56, 0.5, 0.3, 0], [-0.22, 0.56, 0.5, 0.3, 4], [-0.76, 0.56, 0.5, 0.3, 1]], armor: [[0.35, 0, 0.55, 0.22]],
-               engines: [[-1.15, 0.28, 0.12], [-1.15, 0, 0.12]], guns: [[1.0, 0.2, 0.22]], bridge: [0.86, 0, 0.22, 0.36], stripe: -0.55 } },
+               engines: [[-1.15, 0.28, 0.12], [-1.15, 0, 0.12]], guns: [[1.0, 0.2, 0.22]], bridge: [0.86, 0, 0.22, 0.36], head: [1.04, 0, 0.07], stripe: -0.55 } },
     { id: 'corsair', name: 'Corsair', role: 'Gunship', price: 42000, req: { combat: 2 }, cargo: 28, hull: 22, speed: 330, thrust: 560, turn: 4.6, guns: 4, shield: 5, size: 20, color: 'orchid', slots: 14,
       shape: [[1.4, 0], [0.5, 0.28], [-0.3, 0.34], [-0.85, 0.22], [-1.0, 0], [-0.85, -0.22], [-0.3, -0.34], [0.5, -0.28]],
       parts: { wings: [[0.3, 0.3], [-0.12, 1.05], [-0.5, 1.1], [-0.65, 0.32]], fins: [[-0.55, 0.28], [-1.02, 0.62], [-1.02, 0.34]],
@@ -1052,24 +1058,26 @@ h1 {
     { id: 'horizon', name: 'Horizon', role: 'Deep surveyor', price: 135000, scan: 2, req: { survey: 3 }, cargo: 50, hull: 22, speed: 370, thrust: 600, turn: 4.2, guns: 2, shield: 6, size: 30, color: '#cfd8e8', slots: 18,
       shape: [[1.45, 0], [1.0, 0.16], [0.3, 0.24], [-0.85, 0.24], [-1.05, 0.12], [-1.05, -0.12], [-0.85, -0.24], [0.3, -0.24], [1.0, -0.16]],
       parts: { wings: [[0.2, 0.22], [-0.35, 0.7], [-0.65, 0.72], [-0.7, 0.24]], radiators: [[0.45, 0.32, 0.4, 0.1]], engines: [[-1.05, 0.13, 0.1]],
-               guns: [[0.95, 0.12, 0.25]], dish: [-0.2, 0, 0.19], bridge: [1.0, 0, 0.36, 0.15], stripe: 0.15 } },
+               guns: [[0.95, 0.12, 0.25]], dish: [-0.2, 0, 0.19], masts: [[-0.45, 0.7, 0.32, 2.5], [-0.75, 0.2, 0.26, 2.2]], bridge: [1.0, 0, 0.36, 0.15], stripe: 0.15 } },
     { id: 'argosy', name: 'Argosy', role: 'Super freighter', price: 420000, req: { trade: 6 }, cargo: 320, hull: 40, speed: 215, thrust: 300, turn: 2.0, guns: 3, shield: 7, size: 64, color: '#7a5a8a', slots: 22,
       shape: [[1.2, 0], [1.08, 0.16], [-1.1, 0.14], [-1.2, 0], [-1.1, -0.14], [1.08, -0.16]],
-      parts: { pods: [[0.7, 0.29, 0.34, 0.24, 0], [0.32, 0.29, 0.34, 0.24, 1], [-0.06, 0.29, 0.34, 0.24, 2], [-0.44, 0.29, 0.34, 0.24, 3], [-0.82, 0.29, 0.3, 0.24, 4]],
-               armor: [[0.98, 0.17, 0.14, 0.08]], radiators: [[-1.02, 0.5, 0.12, 0.26]], engines: [[-1.18, 0.08, 0.07], [-1.12, 0.3, 0.07]],
+      parts: { truss: [-1.0, 0.92, 0.46], pods: [[0.7, 0.29, 0.34, 0.24, 0], [0.32, 0.29, 0.34, 0.24, 1], [-0.06, 0.29, 0.34, 0.24, 2], [-0.44, 0.29, 0.34, 0.24, 3], [-0.82, 0.29, 0.3, 0.24, 4]],
+               armor: [[0.98, 0.17, 0.14, 0.08]], radiators: [[-1.02, 0.56, 0.12, 0.2]], engines: [[-1.18, 0.08, 0.07], [-1.12, 0.3, 0.07]],
                turrets: [[0.95, 0, 0.06], [-0.3, 0, 0.055]], bridge: [1.04, 0, 0.14, 0.18], stripe: 0.5 } },
     { id: 'odyssey', name: 'Odyssey', role: 'Expedition ship', price: 680000, scan: 3, req: { survey: 6 }, cargo: 110, hull: 40, speed: 375, thrust: 620, turn: 3.6, guns: 4, shield: 8, size: 48, color: '#e8e0c8', slots: 24,
       shape: [[1.4, 0], [1.05, 0.14], [0.5, 0.22], [0.1, 0.38], [-0.6, 0.38], [-1.0, 0.2], [-1.0, -0.2], [-0.6, -0.38], [0.1, -0.38], [0.5, -0.22], [1.05, -0.14]],
       parts: { wings: [[-0.1, 0.36], [-0.5, 0.85], [-0.78, 0.85], [-0.7, 0.36]], turrets: [[-0.38, 0.22, 0.07]], radiators: [[0.62, 0.27, 0.3, 0.09]],
-               pods: [[-0.5, 0, 0.36, 0.2, 3]], engines: [[-1.0, 0.12, 0.09]], guns: [[1.0, 0.1, 0.2]], dish: [0.12, 0, 0.17], bridge: [1.05, 0, 0.3, 0.14], stripe: 0.3 } },
+               pods: [[-0.5, 0, 0.36, 0.2, 3]], engines: [[-1.0, 0.12, 0.09]], guns: [[1.0, 0.1, 0.2]], dish: [0.12, 0, 0.17], masts: [[-0.6, 0.82, 0.36, 2.4], [0.3, 0.22, 0.3, 1.1]],
+               bridge: [1.05, 0, 0.3, 0.14], stripe: 0.3 } },
     { id: 'colossus', name: 'Colossus', role: 'Void miner', price: 760000, rig: 3, req: { mining: 7 }, cargo: 260, hull: 50, speed: 195, thrust: 290, turn: 2.0, guns: 3, shield: 7, size: 66, color: '#5a5070', slots: 24, perk: 'mining',
       shape: [[1.05, -0.35], [1.15, -0.12], [1.15, 0.12], [1.05, 0.35], [0.5, 0.5], [-0.95, 0.5], [-1.1, 0.28], [-1.1, -0.28], [-0.95, -0.5], [0.5, -0.5]],
       parts: { drills: [[1.08, 0.26, 0.3, 0.14], [1.12, 0, 0.38, 0.16]], pods: [[0.15, 0.62, 0.45, 0.22, 4], [-0.35, 0.62, 0.45, 0.22, 0], [-0.8, 0.62, 0.4, 0.22, 1]],
                armor: [[0.55, 0.22, 0.4, 0.14], [-0.3, 0, 0.8, 0.18]], turrets: [[0.2, 0.3, 0.07]], engines: [[-1.1, 0.36, 0.1], [-1.1, 0.12, 0.1]], bridge: [0.75, 0, 0.2, 0.28], stripe: -0.05 } },
     { id: 'dreadnought', name: 'Dreadnought', tur: 4, role: 'Dreadnought', price: 950000, req: { combat: 8 }, cargo: 120, hull: 80, speed: 235, thrust: 360, turn: 2.0, guns: 8, shield: 8, size: 70, color: '#4a5268', slots: 26,
       shape: [[1.3, 0], [1.0, 0.16], [0.4, 0.32], [-0.2, 0.44], [-0.95, 0.44], [-1.1, 0.26], [-1.1, -0.26], [-0.95, -0.44], [-0.2, -0.44], [0.4, -0.32], [1.0, -0.16]],
-      parts: { armor: [[0.55, 0.22, 0.4, 0.08], [-0.1, 0.33, 0.6, 0.09], [-0.65, 0.33, 0.4, 0.09]], turrets: [[0.85, 0, 0.06], [0.5, 0.13, 0.06], [0.1, 0, 0.07], [-0.25, 0.2, 0.065], [-0.6, 0, 0.07]],
-               radiators: [[-0.8, 0.56, 0.22, 0.12]], engines: [[-1.1, 0.12, 0.08], [-1.1, 0.34, 0.07]], guns: [[1.2, 0.05, 0.12]], bridge: [-0.45, 0, 0.24, 0.2], stripe: 0.25 } },
+      parts: { hulls: [[[0.3, 0.4], [0.12, 0.62], [-0.7, 0.62], [-0.85, 0.42]]], spars: [[-0.95, 0.4, -0.95, 0.56, 0.06]],
+               armor: [[0.55, 0.22, 0.4, 0.08], [-0.1, 0.33, 0.6, 0.09]], turrets: [[0.85, 0, 0.06], [0.5, 0.13, 0.06], [0.1, 0, 0.07], [-0.15, 0.53, 0.065], [-0.6, 0, 0.07], [-0.5, 0.53, 0.06]],
+               guns: [[1.2, 0.05, 0.12], [0.05, 0.56, 0.22]], engines: [[-1.1, 0.12, 0.08], [-1.1, 0.34, 0.07]], bridge: [-0.45, 0, 0.24, 0.2], stripe: 0.25 } },
     { id: 'titan', name: 'Titan', role: 'Titan hauler', price: 1800000, req: { trade: 9 }, cargo: 1400, hull: 140, speed: 190, thrust: 220, turn: 1.2, guns: 4, shield: 8, size: 160, color: '#5a6a5a', slots: 30, mounts: 6,
       shape: [[1.15, -0.2], [1.2, 0], [1.15, 0.2], [0.9, 0.3], [-1.05, 0.3], [-1.15, 0.15], [-1.15, -0.15], [-1.05, -0.3], [0.9, -0.3]],
       parts: { pods: [[0.6, 0.42, 0.36, 0.22, 0], [0.2, 0.42, 0.36, 0.22, 1], [-0.2, 0.42, 0.36, 0.22, 2], [-0.6, 0.42, 0.36, 0.22, 3],
@@ -1087,10 +1095,11 @@ h1 {
                turrets: [[0.65, 0, 0.1], [-0.1, 0.17, 0.08], [-0.55, 0, 0.09]], engines: [[-1.1, 0.1, 0.09], [-1.08, 0.26, 0.07]], guns: [[1.1, 0.08, 0.15]],
                bridge: [1.0, 0, 0.3, 0.2], stripe: -0.3 } },
     { id: 'bastion', name: 'Bastion', tur: 3, role: 'Battleship', price: 240000, req: { combat: 6 }, cargo: 90, hull: 50, speed: 220, thrust: 330, turn: 2.1, guns: 6, shield: 8, size: 56, color: '#6a7088', slots: 26,
-      shape: [[1.25, 0], [1.1, 0.14], [0.6, 0.24], [0.2, 0.36], [-0.9, 0.36], [-1.1, 0.2], [-1.1, -0.2], [-0.9, -0.36], [0.2, -0.36], [0.6, -0.24], [1.1, -0.14]],
-      parts: { armor: [[0.35, 0.27, 0.4, 0.1], [-0.35, 0.28, 0.6, 0.1]], radiators: [[-0.7, 0.5, 0.24, 0.14]],
-               turrets: [[0.7, 0, 0.07], [0.3, 0.17, 0.07], [-0.1, 0, 0.08], [-0.45, 0.19, 0.07]], engines: [[-1.1, 0.1, 0.08], [-1.1, 0.28, 0.07]],
-               guns: [[1.15, 0.06, 0.12]], bridge: [-0.62, 0, 0.2, 0.22], stripe: 0.05 } },
+      shape: [[1.05, 0], [0.95, 0.14], [0.6, 0.24], [0.2, 0.36], [-0.9, 0.36], [-1.1, 0.2], [-1.1, -0.2], [-0.9, -0.36], [0.2, -0.36], [0.6, -0.24], [0.95, -0.14]],
+      parts: { hulls: [[[1.28, -0.5], [1.34, 0], [1.28, 0.5], [1.05, 0.56], [0.9, 0.3], [0.9, -0.3], [1.05, -0.56]]],
+               armor: [[0.35, 0.27, 0.4, 0.1], [-0.35, 0.28, 0.6, 0.1]], radiators: [[-0.7, 0.5, 0.24, 0.14]],
+               turrets: [[0.7, 0, 0.07], [0.3, 0.17, 0.07], [-0.1, 0, 0.08], [-0.45, 0.19, 0.07], [1.12, 0.36, 0.06]], engines: [[-1.1, 0.1, 0.08], [-1.1, 0.28, 0.07]],
+               guns: [[1.3, 0.2, 0.12]], bridge: [-0.62, 0, 0.2, 0.22], stripe: 0.05 } },
     { id: 'sentry', name: 'Sentry', role: 'Escort', price: 28000, req: { combat: 2 }, cargo: 16, hull: 16, speed: 300, thrust: 480, turn: 4.0, guns: 2, shield: 3, size: 20, color: '#7a8a9a', slots: 10, tur: 1,
       shape: [[1.3, 0], [0.6, 0.26], [-0.3, 0.34], [-0.9, 0.3], [-1.0, 0], [-0.9, -0.3], [-0.3, -0.34], [0.6, -0.26]],
       parts: { wings: [[0.0, 0.32], [-0.5, 0.7], [-0.8, 0.7], [-0.7, 0.3]], turrets: [[-0.1, 0, 0.14]], guns: [[0.5, 0.3, 0.45]], engines: [[-1.0, 0.16, 0.12]], bridge: [0.7, 0, 0.3, 0.16] } },
@@ -1103,17 +1112,64 @@ h1 {
       parts: { wings: [[-0.1, 0.3], [-0.55, 0.62], [-0.85, 0.62], [-0.8, 0.3]], armor: [[0.4, 0.22, 0.5, 0.08], [-0.4, 0.28, 0.6, 0.08]], turrets: [[0.75, 0, 0.08], [0.15, 0, 0.09], [-0.5, 0.16, 0.08]],
                guns: [[1.2, 0.06, 0.15]], engines: [[-1.1, 0.1, 0.08], [-1.1, 0.26, 0.07]], bridge: [-0.25, 0, 0.22, 0.18], radiators: [[-0.7, 0.48, 0.25, 0.12]] } },
     { id: 'aegis', name: 'Aegis', role: 'Heavy cruiser', price: 420000, req: { combat: 7 }, cargo: 80, hull: 64, speed: 240, thrust: 350, turn: 2.2, guns: 4, shield: 8, size: 56, color: '#4a5a6a', slots: 24, tur: 4,
-      shape: [[1.3, 0], [1.15, 0.18], [0.6, 0.3], [0.1, 0.38], [-0.9, 0.38], [-1.12, 0.22], [-1.12, -0.22], [-0.9, -0.38], [0.1, -0.38], [0.6, -0.3], [1.15, -0.18]],
-      parts: { armor: [[0.45, 0.26, 0.45, 0.1], [-0.35, 0.33, 0.7, 0.1]], turrets: [[0.85, 0, 0.07], [0.4, 0.15, 0.07], [-0.2, 0, 0.08], [-0.55, 0.2, 0.07]],
-               guns: [[1.2, 0.08, 0.12]], engines: [[-1.12, 0.12, 0.08], [-1.12, 0.3, 0.07]], bridge: [-0.75, 0, 0.2, 0.2], radiators: [[-0.6, 0.55, 0.26, 0.12]] } },
-    { id: 'hive', name: 'Hive', role: 'Light carrier', price: 900000, req: { combat: 8 }, cargo: 120, hull: 78, speed: 220, thrust: 300, turn: 1.8, guns: 2, shield: 8, size: 66, color: '#6a6a5a', slots: 24, tur: 2, bays: 3,
+      shape: [[1.35, 0], [0.95, 0.15], [0.3, 0.32], [-0.6, 0.62], [-0.95, 0.62], [-1.12, 0.32], [-1.12, -0.32], [-0.95, -0.62], [-0.6, -0.62], [0.3, -0.32], [0.95, -0.15]],
+      parts: { armor: [[0.45, 0.17, 0.4, 0.07], [-0.4, 0.42, 0.5, 0.1]], turrets: [[0.85, 0, 0.07], [0.35, 0.14, 0.07], [-0.2, 0, 0.08], [-0.65, 0.3, 0.07]],
+               guns: [[1.2, 0.08, 0.12]], engines: [[-1.12, 0.12, 0.08], [-1.12, 0.36, 0.08], [-1.0, 0.55, 0.06]], bridge: [-0.75, 0, 0.2, 0.2], fins: [[-0.7, 0.6], [-1.08, 0.86], [-1.0, 0.6]] } },
+    { id: 'hive', name: 'Hive', role: 'Light carrier', price: 900000, req: { combat: 8 }, cargo: 120, hull: 78, speed: 220, thrust: 300, turn: 1.8, guns: 2, shield: 8, size: 104, color: '#6a6a5a', slots: 24, tur: 2, bays: 3,
       shape: [[1.2, 0], [1.1, 0.26], [0.5, 0.4], [-0.9, 0.4], [-1.12, 0.26], [-1.12, -0.26], [-0.9, -0.4], [0.5, -0.4], [1.1, -0.26]],
-      parts: { armor: [[0.4, 0.32, 1.0, 0.12]], turrets: [[0.75, 0.18, 0.07], [-0.6, 0, 0.08]], guns: [[1.1, 0.1, 0.12]], engines: [[-1.12, 0.12, 0.08], [-1.12, 0.3, 0.07]],
-               bridge: [-0.35, 0, 0.3, 0.18], radiators: [[-0.75, 0.55, 0.22, 0.1]] } },
-    { id: 'monarch', name: 'Monarch', role: 'Capital carrier', price: 3200000, req: { combat: 10 }, cargo: 200, hull: 140, speed: 200, thrust: 260, turn: 1.4, guns: 4, shield: 10, size: 96, color: '#3a4250', slots: 28, tur: 6, bays: 8,
-      shape: [[1.3, 0], [1.2, 0.2], [0.7, 0.34], [0.0, 0.44], [-0.9, 0.44], [-1.15, 0.28], [-1.15, -0.28], [-0.9, -0.44], [0.0, -0.44], [0.7, -0.34], [1.2, -0.2]],
-      parts: { armor: [[0.5, 0.3, 0.5, 0.1], [-0.3, 0.38, 0.9, 0.1]], turrets: [[0.95, 0, 0.05], [0.55, 0.2, 0.05], [0.1, 0.3, 0.05], [-0.35, 0, 0.06], [-0.7, 0.25, 0.05]],
-               guns: [[1.25, 0.08, 0.1]], engines: [[-1.15, 0.1, 0.07], [-1.15, 0.24, 0.06], [-1.12, 0.38, 0.05]], bridge: [-0.55, 0, 0.18, 0.22], radiators: [[-0.5, 0.62, 0.3, 0.1]], dish: [-0.1, 0, 0.08] } }
+      parts: { decks: [[-0.85, 1.08, 0.13, 0, 0]], hangars: [[0.3, 0.17, 0.32, 0.04], [-0.35, 0.17, 0.32, 0.04]], armor: [[0.1, 0.35, 0.9, 0.06]],
+               turrets: [[0.75, 0.25, 0.06], [-0.72, 0.25, 0.065]], guns: [[1.12, 0.12, 0.1]], engines: [[-1.12, 0.12, 0.08], [-1.12, 0.3, 0.07]],
+               bridge: [0.0, 0.27, 0.22, 0.09], radiators: [[-0.75, 0.48, 0.22, 0.1]] } },
+    { id: 'monarch', name: 'Monarch', role: 'Capital carrier', price: 3200000, req: { combat: 10 }, cargo: 200, hull: 140, speed: 200, thrust: 260, turn: 1.4, guns: 4, shield: 10, size: 210, color: '#3a4250', slots: 28, tur: 6, bays: 8,
+      shape: [[1.3, 0], [1.15, 0.16], [0.4, 0.24], [-0.95, 0.24], [-1.12, 0.14], [-1.12, -0.14], [-0.95, -0.24], [0.4, -0.24], [1.15, -0.16]],
+      parts: { hulls: [[[1.12, 0.5], [1.0, 0.74], [-0.88, 0.74], [-1.04, 0.62], [-1.04, 0.36], [-0.9, 0.29], [0.95, 0.29]]],
+               spars: [[0.55, 0.18, 0.55, 0.34, 0.12], [-0.45, 0.18, -0.45, 0.34, 0.12]],
+               decks: [[-0.84, 1.02, 0.12, 0.51, 0]], hangars: [[0.32, 0.33, 0.42, 0.035], [-0.42, 0.33, 0.42, 0.035]],
+               armor: [[0.72, 0.18, 0.32, 0.06], [-0.2, 0.18, 0.5, 0.06], [0.0, 0.7, 1.1, 0.04]],
+               turrets: [[1.0, 0, 0.04], [0.62, 0.13, 0.04], [0.02, 0.13, 0.045], [-0.62, 0.13, 0.04], [0.5, 0.69, 0.035], [-0.5, 0.69, 0.035]],
+               guns: [[1.22, 0.06, 0.08]], engines: [[-1.12, 0.08, 0.05], [-1.04, 0.44, 0.05], [-1.04, 0.58, 0.05]],
+               bridge: [-0.55, 0, 0.16, 0.16], masts: [[-0.3, 0.1, 0.2, 2.3]], dish: [0.22, 0, 0.07], stripe: 0.85 } },
+    { id: 'hornet', name: 'Hornet', role: 'Twin-boom fighter', price: 15000, req: { combat: 1 }, cargo: 10, hull: 9, speed: 370, thrust: 650, turn: 5.6, guns: 2, shield: 2, size: 12, color: '#d8a830', slots: 8,
+      shape: [[1.2, 0], [0.7, 0.16], [0.0, 0.2], [-0.55, 0.16], [-0.7, 0], [-0.55, -0.16], [0.0, -0.2], [0.7, -0.16]],
+      parts: { hulls: [[[0.78, 0.52], [0.55, 0.61], [-0.9, 0.61], [-1.02, 0.52], [-0.9, 0.43], [0.55, 0.43]]],
+               wings: [[0.35, 0.15], [0.3, 0.5], [-0.2, 0.5], [-0.3, 0.15]], fins: [[-0.72, 0.0], [-0.72, 0.5], [-0.9, 0.5], [-0.9, 0.0]],
+               engines: [[-1.02, 0.52, 0.12]], guns: [[0.62, 0.52, 0.4]], bridge: [0.55, 0, 0.5, 0.2], stripe: 0.1 } },
+    { id: 'burrow', name: 'Burrow', role: 'Rock hopper', price: 21000, rig: 1, req: { mining: 1 }, cargo: 42, hull: 14, speed: 235, thrust: 380, turn: 3.6, guns: 1, shield: 2, size: 19, color: '#c86a2a', slots: 10, perk: 'mining',
+      shape: [[0.95, -0.32], [1.05, 0], [0.95, 0.32], [0.5, 0.4], [0.35, 0.55], [-0.75, 0.55], [-0.95, 0.35], [-0.95, -0.35], [-0.75, -0.55], [0.35, -0.55], [0.5, -0.4]],
+      parts: { hulls: [[[1.22, 0.5], [1.22, 0.66], [0.25, 0.7], [0.25, 0.46]]], drills: [[1.2, 0.58, 0.3, 0.16]], pods: [[-0.3, 0, 0.75, 0.5, 4]],
+               engines: [[-0.95, 0.3, 0.12], [-0.95, 0, 0.1]], radiators: [[-0.4, 0.66, 0.4, 0.12]], guns: [[0.6, 0.38, 0.3]], bridge: [0.78, 0, 0.26, 0.4], stripe: 0.15 } },
+    { id: 'moth', name: 'Moth', role: 'Sail runner', price: 30000, req: { trade: 2 }, cargo: 30, hull: 8, speed: 350, thrust: 430, turn: 3.8, guns: 1, shield: 2, size: 18, color: '#e8dcc0', slots: 10, perk: 'swift',
+      shape: [[1.3, 0], [0.8, 0.12], [-0.2, 0.16], [-0.9, 0.12], [-1.0, 0], [-0.9, -0.12], [-0.2, -0.16], [0.8, -0.12]],
+      parts: { sails: [[0.05, 0.74, 0.85, 0.9], [-0.72, 0.42, 0.34, 0.46]], pods: [[-0.35, 0, 0.5, 0.2, 2]], engines: [[-1.0, 0, 0.1]],
+               guns: [[0.85, 0.08, 0.2]], masts: [[0.95, 0.06, 0.3, 0.25]], bridge: [0.85, 0, 0.4, 0.14], stripe: -0.6 } },
+    { id: 'lantern', name: 'Lantern', role: 'Signal hunter', price: 52000, scan: 1, req: { survey: 2 }, cargo: 30, hull: 14, speed: 360, thrust: 560, turn: 4.4, guns: 1, shield: 4, size: 20, color: '#6ab0a0', slots: 12,
+      shape: [[1.35, 0], [0.9, 0.18], [0.2, 0.3], [-0.5, 0.3], [-0.95, 0.16], [-0.95, -0.16], [-0.5, -0.3], [0.2, -0.3], [0.9, -0.18]],
+      parts: { ring: [-0.15, 0.62, 0.1, 8], dish: [0.3, 0, 0.17], masts: [[-0.1, 0.72, 0.4, 1.3], [-0.7, 0.2, 0.3, 2.5], [1.1, 0.1, 0.3, 0.3]],
+               engines: [[-0.95, 0.1, 0.1]], guns: [[0.95, 0.12, 0.22]], radiators: [[-0.6, 0.38, 0.3, 0.1]], bridge: [0.82, 0, 0.36, 0.16], stripe: -0.4 } },
+    { id: 'tortoise', name: 'Tortoise', role: 'Ring freighter', price: 62000, req: { trade: 3 }, cargo: 130, hull: 26, speed: 200, thrust: 280, turn: 2.4, guns: 2, shield: 5, size: 36, color: '#6a7a5a', slots: 14, tur: 1,
+      shape: [[1.15, 0], [1.0, 0.2], [0.6, 0.22], [-1.0, 0.2], [-1.1, 0], [-1.0, -0.2], [0.6, -0.22], [1.0, -0.2]],
+      parts: { ring: [-0.1, 0.74, 0.22, 10], turrets: [[0.82, 0, 0.09]], engines: [[-1.1, 0.12, 0.1]], armor: [[0.78, 0.12, 0.22, 0.07]],
+               guns: [[1.05, 0.1, 0.18]], bridge: [0.98, 0, 0.18, 0.22], stripe: -0.75 } },
+    { id: 'mantis', name: 'Mantis', role: 'Strike fighter', price: 115000, req: { combat: 4 }, cargo: 24, hull: 28, speed: 360, thrust: 650, turn: 4.6, guns: 5, shield: 6, size: 22, color: '#4a7a4a', slots: 16,
+      shape: [[1.55, 0], [0.9, 0.12], [0.3, 0.22], [-0.5, 0.28], [-0.95, 0.22], [-1.05, 0], [-0.95, -0.22], [-0.5, -0.28], [0.3, -0.22], [0.9, -0.12]],
+      parts: { wings: [[-0.55, 0.26], [0.25, 0.95], [0.05, 1.02], [-0.85, 0.3]], fins: [[-0.7, 0.24], [-1.1, 0.5], [-1.08, 0.28]],
+               guns: [[0.12, 0.9, 0.55], [1.2, 0, 0.45]], engines: [[-1.05, 0.14, 0.13]], bridge: [0.7, 0, 0.42, 0.14], stripe: -0.2 } },
+    { id: 'trident', name: 'Trident', role: 'Trimaran cruiser', price: 300000, req: { combat: 6 }, cargo: 70, hull: 46, speed: 260, thrust: 380, turn: 2.5, guns: 5, shield: 7, size: 50, color: '#8a9aa8', slots: 22, tur: 3,
+      shape: [[1.4, 0], [1.1, 0.13], [0.4, 0.22], [-0.9, 0.22], [-1.08, 0.12], [-1.08, -0.12], [-0.9, -0.22], [0.4, -0.22], [1.1, -0.13]],
+      parts: { hulls: [[[0.8, 0.62], [0.55, 0.7], [-0.85, 0.7], [-1.0, 0.62], [-0.85, 0.54], [0.55, 0.54]]], spars: [[0.2, 0.15, 0.2, 0.58, 0.1], [-0.55, 0.15, -0.55, 0.58, 0.1]],
+               turrets: [[0.7, 0, 0.08], [-0.15, 0, 0.08], [0.1, 0.62, 0.06]], engines: [[-1.08, 0.1, 0.08], [-1.0, 0.62, 0.07]], guns: [[0.55, 0.62, 0.3], [1.2, 0.06, 0.15]],
+               armor: [[-0.4, 0.62, 0.4, 0.06]], radiators: [[-0.2, 0.38, 0.3, 0.1]], bridge: [-0.45, 0, 0.22, 0.16], stripe: 0.45 } },
+    { id: 'quarry', name: 'Quarry', role: 'Strip miner', price: 330000, rig: 2, req: { mining: 5 }, cargo: 220, hull: 38, speed: 200, thrust: 290, turn: 2.1, guns: 2, shield: 6, size: 58, color: '#c8a028', slots: 20, perk: 'mining', tur: 1,
+      shape: [[-0.25, 0], [-0.3, 0.36], [-0.95, 0.42], [-1.1, 0.25], [-1.1, -0.25], [-0.95, -0.42], [-0.3, -0.36]],
+      parts: { truss: [-0.4, 0.6, 0.2], hulls: [[[1.0, -0.3], [1.05, 0], [1.0, 0.3], [0.55, 0.42], [0.42, 0.42], [0.42, -0.42], [0.55, -0.42]]],
+               cutter: [1.1, 0, 0.3], pods: [[0.1, 0.3, 0.5, 0.3, 4]], radiators: [[-0.65, 0.56, 0.35, 0.16]], engines: [[-1.1, 0.28, 0.1], [-1.1, 0, 0.12]],
+               turrets: [[-0.6, 0, 0.08]], guns: [[0.85, 0.36, 0.2]], bridge: [0.62, 0, 0.14, 0.36], stripe: -0.6 } },
+    { id: 'citadel', name: 'Citadel', role: 'Fleet carrier', price: 1900000, req: { combat: 9 }, cargo: 160, hull: 110, speed: 210, thrust: 270, turn: 1.5, guns: 3, shield: 9, size: 150, color: '#4a4e58', slots: 26, tur: 4, bays: 5,
+      shape: [[1.25, 0.05], [1.15, 0.3], [0.6, 0.42], [-0.95, 0.42], [-1.12, 0.3], [-1.12, -0.3], [-0.95, -0.42], [0.6, -0.4], [1.2, -0.22]],
+      parts: { hulls: [[[0.2, 0.42], [0.05, 0.56], [-0.45, 0.56], [-0.55, 0.42]]], decks: [[-0.92, 1.14, 0.15, -0.06, -0.05]],
+               hangars: [[0.32, 0.17, 0.36, 0.04], [-0.38, 0.17, 0.3, 0.04]], armor: [[0.55, 0.36, 0.35, 0.06]],
+               turrets: [[0.85, 0.28, 0.05], [-0.2, 0.5, 0.05], [-0.8, 0.3, 0.05]], engines: [[-1.12, 0.1, 0.06], [-1.12, 0.24, 0.06], [-1.1, 0.36, 0.05]],
+               guns: [[1.18, 0.2, 0.08]], bridge: [-0.1, 0.3, 0.24, 0.1], masts: [[-0.12, 0.3, 0.22, 2.0]], radiators: [[-0.72, 0.5, 0.22, 0.08]], stripe: -0.72 } }
   ];
   const SH = Object.fromEntries(SHIPS.map(s => [s.id, s]));
   const PERK_TEXT = { mining: 'Mining hull: rocks break twice as fast and drop more ore', stealth: 'Stealth hull: pirates find you less often', swift: 'Clipper drive: cruise reaches ×5' };
@@ -1145,7 +1201,7 @@ h1 {
     raider: { name: 'Pirate', size: 15, r: 13, hp: 1, spd: 1, turn: 3, bounty: 1, xp: 3, guns: 1, tur: 0, loot: [0, 1], col: '#6a2a32', flame: '#ffb08a' },
     gunship: { name: 'Pirate gunship', size: 26, r: 21, hp: 3.2, spd: 0.85, turn: 2.2, bounty: 3, xp: 6, guns: 2, tur: 0, loot: [1, 2], col: '#5e2a2a', flame: '#ffb08a' },
     frigate: { name: 'Pirate frigate', size: 46, r: 34, hp: 9, spd: 0.62, turn: 1.2, bounty: 8, xp: 12, guns: 2, tur: 2, loot: [2, 3], col: '#4e3030', flame: '#ff9a6a' },
-    carrier: { name: 'Pirate carrier', size: 66, r: 48, hp: 16, spd: 0.48, turn: 0.8, bounty: 15, xp: 25, guns: 0, tur: 3, bays: 4, loot: [3, 5], col: '#3e2c32', flame: '#ff9a6a' },
+    carrier: { name: 'Pirate carrier', size: 92, r: 66, hp: 16, spd: 0.48, turn: 0.8, bounty: 15, xp: 25, guns: 0, tur: 3, bays: 4, loot: [3, 5], col: '#3e2c32', flame: '#ff9a6a' },
     fighter: { name: 'Pirate fighter', size: 9, r: 8, hp: 0.3, spd: 1.45, turn: 4.5, bounty: 0.2, xp: 1, guns: 1, tur: 0, loot: [0, 0], col: '#6a2a32', flame: '#ffb08a' }
   };
   const PIRATE_MODELS = {
@@ -1155,8 +1211,9 @@ h1 {
                parts: { armor: [[0.3, 0.24, 0.5, 0.1], [-0.5, 0.27, 0.6, 0.1]], turrets: [[0.55, 0, 0.1], [-0.35, 0, 0.1]], guns: [[1.0, 0.08, 0.2]],
                         engines: [[-1.1, 0.1, 0.09], [-1.1, 0.24, 0.07]], bridge: [-0.7, 0, 0.2, 0.18], radiators: [[-0.6, 0.45, 0.25, 0.12]] } },
     carrier: { shape: [[1.15, 0], [1.05, 0.3], [0.2, 0.42], [-0.9, 0.42], [-1.1, 0.25], [-1.1, -0.25], [-0.9, -0.42], [0.2, -0.42], [1.05, -0.3]],
-               parts: { armor: [[0.3, 0.34, 0.9, 0.1]], turrets: [[0.7, 0.2, 0.08], [-0.2, 0.3, 0.08], [-0.65, 0, 0.09]], engines: [[-1.1, 0.12, 0.09], [-1.1, 0.3, 0.08]],
-                        radiators: [[-0.5, 0.55, 0.3, 0.1]], bridge: [-0.2, 0, 0.3, 0.16] } },
+               parts: { decks: [[-0.8, 1.0, 0.12, 0, 0]], hangars: [[0.0, 0.16, 0.3, 0.04]], armor: [[0.3, 0.35, 0.9, 0.08]],
+                        turrets: [[0.7, 0.22, 0.07], [-0.2, 0.26, 0.07], [-0.7, 0.24, 0.08]], engines: [[-1.1, 0.12, 0.09], [-1.1, 0.3, 0.08]],
+                        radiators: [[-0.5, 0.55, 0.3, 0.1]], bridge: [0.35, 0.24, 0.2, 0.1] } },
     fighter: { shape: [[1.2, 0], [0.2, 0.25], [-0.6, 0.6], [-0.9, 0.5], [-0.6, 0], [-0.9, -0.5], [-0.6, -0.6], [0.2, -0.25]],
                parts: { engines: [[-0.7, 0, 0.15]], bridge: [0.4, 0, 0.3, 0.14] } },
     raider: { parts: { guns: [[0.15, 0.4, 0.55]], engines: [[-0.75, 0.18, 0.12]], bridge: [0.6, 0, 0.32, 0.13], fins: [[-0.35, 0.3], [-0.8, 0.75], [-0.6, 0.3]] } },
@@ -1194,6 +1251,17 @@ h1 {
     afterburner: { name: 'Afterburner', price: 14000, grade: 4, about: 'Cruise climbs 1.5 steps higher and spools up twice as fast.' },
     nanites: { name: 'Repair drones', price: 22000, grade: 5, about: 'Two drones weld 5% of the hull back every 3 seconds in flight, once 4 seconds pass without a hit.' }
   };
+  // Mining heads: the cutting head on a mining hull's rig (only hulls with a rig take one). cut: how much faster rocks
+  // break · rig: grades added to the hull's rig, to 3 at most · yield: extra units in every ore canister.
+  // Bought once and swapped for free at any yard of their grade, like fittings; color tints the drills or head.
+  const HEADS = {
+    stock: { name: 'Standard head', price: 0, grade: 0, cut: 1, rig: 0, yield: 0, color: '#a89c86', about: 'The cutting head every rig ships with.' },
+    tungsten: { name: 'Tungsten head', price: 9000, grade: 2, cut: 1.5, rig: 0, yield: 0, color: '#9aa4b4', about: 'Hardened teeth. Rocks break 1.5× faster.' },
+    diamond: { name: 'Diamond head', price: 32000, grade: 3, req: { mining: 3 }, cut: 1.8, rig: 1, yield: 0, color: '#bfe6ff', about: 'Rocks break 1.8× faster, and it cuts one grade harder than the hull’s rig.' },
+    plasma: { name: 'Plasma bore', price: 90000, grade: 5, req: { mining: 5 }, cut: 2.4, rig: 1, yield: 1, color: '#ff8a4a', glow: true, about: 'Rocks break 2.4× faster, it cuts one grade harder, and every ore canister holds one more unit.' },
+    resonance: { name: 'Resonance lattice', price: 240000, grade: 6, req: { mining: 7 }, cut: 3.2, rig: 1, yield: 2, color: '#b06aff', glow: true, about: 'Rocks break 3.2× faster, it cuts one grade harder, and every ore canister holds two more units.' }
+  };
+  const GEAR = { gun: GUNS, mod: MODS, head: HEADS };
   // Paint shop: any station repaints your ship
   const PAINT_COST = 250;
   const PAINTS = [['stock', 'Factory', null], ['ivory', 'Ivory', '#d8d2c2'], ['graphite', 'Graphite', '#3c4256'], ['crimson', 'Crimson', '#a8343f'],
@@ -1253,7 +1321,7 @@ h1 {
   };
   function freshSave() {
     return { v: 2, credits: 1000, ship: 'wren', hull: 6, upg: { weapons: 0, engines: 0, racks: 0, plating: 0, turrets: 0 },
-      look: { paint: 'stock', trim: 'brass', pattern: 'band', flame: 'brass', canopy: 'blue', name: '' }, gear: { gun: 'pulse', mod: 'none' }, owned: ['pulse', 'none'],
+      look: { paint: 'stock', trim: 'brass', pattern: 'band', flame: 'brass', canopy: 'blue', name: '' }, gear: { gun: 'pulse', mod: 'none', head: 'stock' }, owned: ['pulse', 'none', 'stock'],
       cargo: {}, cost: {}, stash: {}, at: 'meridian', known: {}, market: {}, events: [], nextEventAt: 0, board: {}, missions: [],
       stats: { trades: 0, profit: 0, bounties: 0, kills: 0, mined: 0, dist: 0, ships: 1, tows: 0, missions: 0, visited: ['meridian'] },
       guild: { trade: 0, combat: 0, mining: 0, survey: 0 }, found: [], charted: [], scanned: [], data: 0, seen: 3, fleet: [],
@@ -1270,9 +1338,10 @@ h1 {
       for (const k in LOOK_OPTS) if (LOOK_OPTS[k].some(o => o[0] === s.look[k])) f.look[k] = s.look[k];
       if (typeof s.look.name === 'string') f.look.name = s.look.name.replace(/[^\p{L}\p{N} '’.-]/gu, '').slice(0, 20);
     }
-    if (Array.isArray(s.owned)) for (const id of s.owned) if ((GUNS[id] || MODS[id]) && !f.owned.includes(id)) f.owned.push(id);
+    if (Array.isArray(s.owned)) for (const id of s.owned) if ((GUNS[id] || MODS[id] || HEADS[id]) && !f.owned.includes(id)) f.owned.push(id);
     if (s.gear && GUNS[s.gear.gun] && f.owned.includes(s.gear.gun)) f.gear.gun = s.gear.gun;
     if (s.gear && MODS[s.gear.mod] && f.owned.includes(s.gear.mod)) f.gear.mod = s.gear.mod;
+    if (s.gear && HEADS[s.gear.head] && f.owned.includes(s.gear.head)) f.gear.head = s.gear.head;
     // exploration: deep systems found and charted, signals scanned, survey data not yet sold
     if (Array.isArray(s.found)) f.found = [...new Set(s.found.filter(id => SY[id] && SY[id].deep))];
     if (Array.isArray(s.charted)) f.charted = [...new Set(s.charted.filter(id => f.found.includes(id)))];
@@ -1283,7 +1352,7 @@ h1 {
     // stored ships: each keeps its own hull, refits, paint and fittings, and waits at a station
     if (Array.isArray(s.fleet)) for (const r of s.fleet) {
       if (!r || typeof r !== 'object' || !SH[r.ship] || f.fleet.length >= MAX_FLEET) continue;
-      const e = { uid: typeof r.uid === 'string' && r.uid ? r.uid.replace(/[^a-z0-9]/gi, '').slice(0, 16) : newUid(), ship: r.ship, upg: {}, look: { ...f.look, name: '' }, gear: { gun: 'pulse', mod: 'none' }, at: portOk(r.at) ? r.at : 'meridian', hull: 0 };
+      const e = { uid: typeof r.uid === 'string' && r.uid ? r.uid.replace(/[^a-z0-9]/gi, '').slice(0, 16) : newUid(), ship: r.ship, upg: {}, look: { ...f.look, name: '' }, gear: { gun: 'pulse', mod: 'none', head: 'stock' }, at: portOk(r.at) ? r.at : 'meridian', hull: 0 };
       for (const u of UPG) e.upg[u.id] = clamp(Math.floor(num(r.upg && r.upg[u.id], 0)), 0, upgMax(u, SH[r.ship]));
       if (r.look && typeof r.look === 'object') {
         for (const k in LOOK_OPTS) if (LOOK_OPTS[k].some(o => o[0] === r.look[k])) e.look[k] = r.look[k];
@@ -1291,6 +1360,7 @@ h1 {
       }
       if (r.gear && GUNS[r.gear.gun] && f.owned.includes(r.gear.gun)) e.gear.gun = r.gear.gun;
       if (r.gear && MODS[r.gear.mod] && f.owned.includes(r.gear.mod)) e.gear.mod = r.gear.mod;
+      if (r.gear && HEADS[r.gear.head] && f.owned.includes(r.gear.head)) e.gear.head = r.gear.head;
       e.hull = clamp(num(r.hull, 999), 0, statsFor(e).hull);
       if (!f.fleet.some(x => x.uid === e.uid)) f.fleet.push(e);
     }
@@ -1352,10 +1422,11 @@ h1 {
   const MAX_FLEET = 6;
   const newUid = () => Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 7);
   function statsFor(sv) {
-    const s = SH[sv.ship], u = sv.upg, mod = sv.gear ? sv.gear.mod : 'none';
+    const s = SH[sv.ship], u = sv.upg, mod = sv.gear ? sv.gear.mod : 'none', hd = s.rig ? HEADS[sv.gear && sv.gear.head] || HEADS.stock : null;
     return { ...s, cargo: Math.floor(s.cargo * (1 + 0.12 * u.racks)), hull: Math.round(s.hull * (1 + 0.15 * u.plating)),
              speed: s.speed * (1 + 0.07 * u.engines), thrust: s.thrust * (1 + 0.07 * u.engines), dmg: 1 + 0.3 * u.weapons,
-             shield: s.shield + (mod === 'capacitor' ? 2 : 0), mod, tur: (s.tur || 0) + (u.turrets || 0), gun: GUNS[sv.gear ? sv.gear.gun : 'pulse'] || GUNS.pulse, rig: s.rig || 0, scan: s.scan || 0,
+             shield: s.shield + (mod === 'capacitor' ? 2 : 0), mod, tur: (s.tur || 0) + (u.turrets || 0), gun: GUNS[sv.gear ? sv.gear.gun : 'pulse'] || GUNS.pulse,
+             rig: hd ? Math.min(3, s.rig + hd.rig) : 0, head: hd, cut: hd ? hd.cut : 1, yld: hd ? hd.yield : 0, scan: s.scan || 0,
              cruiseMax: 4 + (s.perk === 'swift' ? 1 : 0) + (mod === 'afterburner' ? 1.5 : 0) };
   }
   let save = (() => { try { return normalize(JSON.parse(local.get(SAVE_KEY))); } catch { return freshSave(); } })();
@@ -2090,9 +2161,12 @@ h1 {
     if (near.length && !F.dead && !F.jump && F.bayT <= 0) {
       const w = wing.find(w => !w.out && !w.lost);
       if (w) {
-        w.out = true; w.hp = 3; w.a = F.a + Math.PI * 0.75 * w.side;
-        w.x = F.x - Math.cos(F.a) * s.size * 0.4; w.y = F.y - Math.sin(F.a) * s.size * 0.4;
-        w.vx = F.vx + Math.cos(w.a) * 260; w.vy = F.vy + Math.sin(w.a) * 260; F.bayT = 0.5;
+        // carriers with a flight deck launch off its bow end; on twin decks, each side in turn
+        const dk = s.parts && s.parts.decks && s.parts.decks[0], L = s.size * 1.2, ca = Math.cos(F.a), sa = Math.sin(F.a);
+        const lx = dk ? dk[1] : -0.35, ly = dk ? (Math.abs(dk[3]) > dk[2] ? dk[3] * w.side : dk[3]) : 0;
+        w.out = true; w.hp = 3; w.a = F.a + (dk ? 0.18 * w.side : Math.PI * 0.75 * w.side);
+        w.x = F.x + (lx * ca - ly * sa) * L; w.y = F.y + (lx * sa + ly * ca) * L;
+        w.vx = F.vx + Math.cos(w.a) * (dk ? 320 : 260); w.vy = F.vy + Math.sin(w.a) * (dk ? 320 : 260); F.bayT = 0.5;
       }
     }
     if (wing.some(w => w.lost) && (F.rebuildT += dt) >= WING_REBUILD) { F.rebuildT = 0; wing.find(w => w.lost).lost = false; toast('Hangar: a fighter is rebuilt', 'good', 1600); }
@@ -2480,7 +2554,7 @@ h1 {
             if (throttle('hardrock', 5000)) toast(`Too hard: ${ROCK_NAME[r.cls]} asteroids need a grade ${r.cls} mining rig.`, 'bad', 2400);
             break;
           }
-          r.hp -= b.dmg * (s.perk === 'mining' ? 2 : 1) * (1 + 0.5 * Math.max(0, s.rig - r.cls));
+          r.hp -= b.dmg * (s.perk === 'mining' ? 2 : 1) * (1 + 0.5 * Math.max(0, s.rig - r.cls)) * s.cut;
           sparks.push({ x: b.x, y: b.y, vx: rand(-60, 60), vy: rand(-60, 60), life: 0, max: 0.25, r: 2, color: r.cls ? ORE_TINT[r.cls] : C.dim });
           if (r.hp <= 0) breakRock(r);
           break;
@@ -2531,8 +2605,9 @@ h1 {
   function breakRock(r) {
     r.deadUntil = Date.now() + 150000; r.hp = r.maxHp;
     boom(r.x, r.y, r.r * 0.6, C.dim); sfx.boom(r.r);
-    // rare ores come a unit or two at a time; a mining hull and a rig above the rock's grade add one each
-    const sd = SH[save.ship], rich = (sd.perk === 'mining' ? 1 : 0) + (r.cls ? Math.max(0, (sd.rig || 0) - r.cls) : 0);
+    // rare ores come a unit or two at a time; a mining hull and a rig above the rock's grade add one each, and the
+    // mining head may add more
+    const sd = ship(), rich = (sd.perk === 'mining' ? 1 : 0) + (r.cls ? Math.max(0, sd.rig - r.cls) : 0) + sd.yld;
     const n = r.cls ? 1 + Math.floor(r.r / 34) : 1 + Math.floor(r.r / 22);
     for (let i = 0; i < n; i++) {
       const good = r.cls ? ROCK_ORE[r.cls] : Math.random() < 0.7 ? 'ore' : 'water';
@@ -3342,12 +3417,64 @@ h1 {
     };
     const poly = (pts, my = 1) => { g.beginPath(); pts.forEach(([px, py], i) => g[i ? 'lineTo' : 'moveTo'](px * s, py * s * my)); g.closePath(); };
     const flats = [hull]; for (const my of [1, -1]) { if (P.wings) flats.push(P.wings.map(([px, py]) => [px, py * my])); }
+    // extra hull pieces: one that crosses the centre line is drawn once, the others on both sides
+    const pieces = [];
+    for (const h of P.hulls || []) { if (h.some(p => p[1] < 0)) pieces.push(h); else for (const my of [1, -1]) pieces.push(h.map(([px, py]) => [px, py * my])); }
+    flats.push(...pieces);
+    // mirror a list of parts across the centre line, flipping the given fields
+    const twin = (list, ys) => { const out = []; for (const e of list || []) { out.push(e); if (ys.some(i => e[i] !== 0)) { const m = e.slice(); for (const i of ys) m[i] = -m[i]; out.push(m); } } return out; };
+    const hd = o.head, metal = '#5d6168';
     // the hull's side, showing on the side that rolls up
     const side = -bank * s * 0.26;
     if (Math.abs(side) > 0.25) {
       g.save(); g.translate(0, side); g.fillStyle = mix(base, '#030406', 0.74);
       for (const f of flats) { poly(f); g.fill(); }
       g.restore();
+    }
+    // solar sails: thin film on a boom, catching the light
+    for (const [sx, sy, sl, sw] of mirrored(P.sails)) {
+      const sg = Math.sign(sy) || 1;
+      g.strokeStyle = '#4a4e56'; g.lineWidth = s * 0.03; g.beginPath(); g.moveTo(sx * s, 0); g.lineTo(sx * s, (sy + sg * sw / 2) * s); g.stroke();
+      const fg = g.createLinearGradient(lxs * s, lys * s, -lxs * s, -lys * s);
+      fg.addColorStop(0, 'rgba(255,236,190,0.75)'); fg.addColorStop(0.5, 'rgba(196,170,120,0.5)'); fg.addColorStop(1, 'rgba(70,80,120,0.45)');
+      g.fillStyle = fg; g.fillRect((sx - sl / 2) * s, (sy - sw / 2) * s, sl * s, sw * s);
+      g.strokeStyle = 'rgba(255,248,230,0.18)'; g.lineWidth = s * 0.008;
+      for (let k = 1; k < 4; k++) {
+        const xx = (sx - sl / 2 + sl * k / 4) * s, yy = (sy - sw / 2 + sw * k / 4) * s;
+        g.beginPath(); g.moveTo(xx, (sy - sw / 2) * s); g.lineTo(xx, (sy + sw / 2) * s); g.moveTo((sx - sl / 2) * s, yy); g.lineTo((sx + sl / 2) * s, yy); g.stroke();
+      }
+      g.strokeStyle = 'rgba(20,22,28,0.7)'; g.lineWidth = s * 0.015; g.strokeRect((sx - sl / 2) * s, (sy - sw / 2) * s, sl * s, sw * s);
+    }
+    // truss: an open lattice spine
+    if (P.truss) {
+      const [t0, t1, tw] = P.truss, n = Math.max(3, Math.round((t1 - t0) / (tw * 1.1))), st = (t1 - t0) / n;
+      g.lineCap = 'round';
+      for (const [col, lw] of [['rgba(0,0,0,0.6)', 0.05], [metal, 0.03]]) {
+        g.strokeStyle = col; g.lineWidth = s * lw; g.beginPath();
+        for (const yy of [-tw, tw]) { g.moveTo(t0 * s, yy * s); g.lineTo(t1 * s, yy * s); }
+        for (let i = 0; i < n; i++) { const x0 = t0 + i * st; g.moveTo(x0 * s, -tw * s); g.lineTo((x0 + st) * s, tw * s); g.moveTo(x0 * s, tw * s); g.lineTo((x0 + st) * s, -tw * s); g.moveTo((x0 + st) * s, -tw * s); g.lineTo((x0 + st) * s, tw * s); }
+        g.stroke();
+      }
+      g.lineCap = 'butt';
+    }
+    // a ring of containers on spokes
+    if (P.ring) {
+      const [rx, rr, rw, rn] = P.ring, gap = 0.06;
+      g.strokeStyle = '#2e3138'; g.lineWidth = s * 0.05; g.beginPath();
+      for (let k = 0; k < 4; k++) { const a = k / 4 * TAU + Math.PI / 4; g.moveTo(rx * s, 0); g.lineTo((rx + Math.cos(a) * rr) * s, Math.sin(a) * rr * s); }
+      g.stroke();
+      for (let k = 0; k < rn; k++) {
+        const a0 = k / rn * TAU + gap, a1 = (k + 1) / rn * TAU - gap;
+        g.beginPath(); g.arc(rx * s, 0, (rr + rw / 2) * s, a0, a1); g.arc(rx * s, 0, (rr - rw / 2) * s, a1, a0, true); g.closePath();
+        g.fillStyle = lit(POD_COLORS[k % POD_COLORS.length]); g.fill(); g.strokeStyle = 'rgba(5,8,24,0.6)'; g.lineWidth = s * 0.018; g.stroke();
+      }
+    }
+    // struts that tie outriggers to the hull
+    for (const [ax, ay, bx2, by2, sw] of twin(P.spars, [1, 3])) {
+      g.lineCap = 'round';
+      g.strokeStyle = 'rgba(0,0,0,0.6)'; g.lineWidth = (sw + 0.03) * s; g.beginPath(); g.moveTo(ax * s, ay * s); g.lineTo(bx2 * s, by2 * s); g.stroke();
+      g.strokeStyle = lit(mix(base, metal, 0.5)); g.lineWidth = sw * s; g.stroke();
+      g.lineCap = 'butt';
     }
     // wings and fins sit under the hull
     const wingCol = mix(base, '#1a1e26', 0.4);
@@ -3362,6 +3489,19 @@ h1 {
     if (P.wings) {
       g.strokeStyle = 'rgba(5,8,24,0.35)'; g.lineWidth = s * 0.025;
       for (const my of [1, -1]) { const [p0, p1] = [P.wings[0], P.wings[2]]; g.beginPath(); g.moveTo(p0[0] * s, p0[1] * s * my); g.lineTo(p1[0] * s, p1[1] * s * my); g.stroke(); }
+    }
+    // extra hull pieces, plated and lit like the hull
+    for (const pc of pieces) {
+      g.lineWidth = s * 0.03; g.strokeStyle = 'rgba(0,0,0,0.6)'; poly(pc); g.stroke();
+      g.save(); poly(pc); g.fillStyle = mix(base, '#000000', 0.06); g.fill(); g.clip();
+      const pp = plating(g, s); if (pp) { g.fillStyle = pp; g.fillRect(-s * 3, -s * 2, s * 6, s * 4); }
+      const sh2 = g.createLinearGradient(lxs * s * 1.3, lys * s * 1.3, -lxs * s * 1.3, -lys * s * 1.3);
+      sh2.addColorStop(0, 'rgba(255,246,230,0.2)'); sh2.addColorStop(0.4, 'rgba(0,0,0,0)'); sh2.addColorStop(1, 'rgba(0,0,0,0.75)');
+      g.fillStyle = sh2; g.fillRect(-s * 3, -s * 2, s * 6, s * 4);
+      g.restore();
+      const rg = g.createLinearGradient(lxs * s * 1.2, lys * s * 1.2, 0, 0);
+      rg.addColorStop(0, 'rgba(255,244,226,0.6)'); rg.addColorStop(1, 'rgba(255,244,226,0)');
+      g.strokeStyle = rg; g.lineWidth = s * 0.05; poly(pc); g.stroke();
     }
     // engine housings
     for (const [ex, ey, er] of engines) {
@@ -3388,8 +3528,9 @@ h1 {
     // mining drills: ribbed cones at the bow
     for (const [dx, dy, dl, dw] of mirrored(P.drills)) {
       g.beginPath(); g.moveTo(dx * s, (dy - dw / 2) * s); g.lineTo((dx + dl) * s, dy * s); g.lineTo(dx * s, (dy + dw / 2) * s); g.closePath();
-      g.fillStyle = lit('#a89c86'); g.fill(); g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = s * 0.02; g.stroke();
+      g.fillStyle = lit(hd ? mix('#a89c86', hd.color, 0.55) : '#a89c86'); g.fill(); g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = s * 0.02; g.stroke();
       for (let k = 1; k < 4; k++) { const fx = dx + dl * k / 4, hw = dw / 2 * (1 - k / 4); g.beginPath(); g.moveTo(fx * s, (dy - hw) * s); g.lineTo(fx * s, (dy + hw) * s); g.stroke(); }
+      if (hd && hd.glow) { g.globalCompositeOperation = 'lighter'; glow(g, (dx + dl) * s, dy * s, dw * s * 1.4, hd.color, 0.35 + (reduceMotion ? 0 : 0.15 * Math.sin(pt * 9))); g.globalCompositeOperation = 'source-over'; }
     }
     // the hull itself
     g.lineWidth = s * 0.03; g.strokeStyle = 'rgba(0,0,0,0.6)'; poly(hull); g.stroke();
@@ -3426,6 +3567,39 @@ h1 {
       g.fillStyle = 'rgba(0,0,0,0.45)';
       for (const ex of [-0.4, 0.4]) { g.beginPath(); g.arc((ax + ex * al) * s, ay * s, s * 0.02, 0, TAU); g.fill(); }
     }
+    // flight decks: dark runways with a centre line, launch chevrons and running lights toward the bow
+    for (const [d0, d1, dw, dy, da] of P.decks ? P.decks.flatMap(d => Math.abs(d[3]) > d[2] ? twin([d], [3, 4]) : [d]) : []) {
+      const L = (d1 - d0) * s, Wd = dw * s;
+      g.save(); g.translate((d0 + d1) / 2 * s, dy * s); g.rotate(da);
+      rrect(g, -L / 2, -Wd, L, Wd * 2, Wd * 0.35); g.fillStyle = '#16191f'; g.fill(); g.strokeStyle = 'rgba(0,0,0,0.75)'; g.lineWidth = s * 0.015; g.stroke();
+      g.strokeStyle = 'rgba(232,224,200,0.22)'; g.lineWidth = s * 0.006;
+      g.beginPath(); for (const yy of [-0.8, 0.8]) { g.moveTo(-L / 2 + Wd * 0.4, yy * Wd); g.lineTo(L / 2 - Wd * 0.4, yy * Wd); } g.stroke();
+      g.strokeStyle = 'rgba(232,224,200,0.42)'; g.lineWidth = s * 0.008; g.setLineDash([Wd * 0.5, Wd * 0.4]);
+      g.beginPath(); g.moveTo(-L / 2 + Wd, 0); g.lineTo(L / 2 - Wd * 1.6, 0); g.stroke(); g.setLineDash([]);
+      g.fillStyle = 'rgba(255,196,90,0.55)';
+      for (let k = 0; k < 3; k++) {
+        const cx = L / 2 - Wd * (0.7 + k * 0.6);
+        g.beginPath(); g.moveTo(cx, 0); g.lineTo(cx - Wd * 0.35, -Wd * 0.55); g.lineTo(cx - Wd * 0.55, -Wd * 0.55); g.lineTo(cx - Wd * 0.2, 0);
+        g.lineTo(cx - Wd * 0.55, Wd * 0.55); g.lineTo(cx - Wd * 0.35, Wd * 0.55); g.closePath(); g.fill();
+      }
+      g.globalCompositeOperation = 'lighter';
+      const n = Math.max(6, Math.round(L / (Wd * 0.9))), lr = Math.max(s * 0.012, 1.6);
+      for (let i = 0; i < n; i++) {
+        const x = -L / 2 + (i + 0.5) * L / n, ph = reduceMotion ? 0.5 : ((pt * 1.4 - i / n) % 1 + 1) % 1, on = ph < 0.14;
+        for (const yy of [-0.92, 0.92]) glow(g, x, yy * Wd, lr * (on ? 2.2 : 1.2), on ? '#fff2c8' : '#ffc860', on ? 0.9 : 0.35);
+      }
+      g.globalCompositeOperation = 'source-over';
+      g.restore();
+    }
+    // hangar bays: lit openings in the hull side
+    for (const [hx, hy, hl, hw] of mirrored(P.hangars)) {
+      rrect(g, (hx - hl / 2) * s, (hy - hw / 2) * s, hl * s, hw * s, hw * 0.3 * s); g.fillStyle = '#07080b'; g.fill();
+      g.strokeStyle = 'rgba(0,0,0,0.7)'; g.lineWidth = s * 0.01; g.stroke();
+      g.globalCompositeOperation = 'lighter';
+      g.fillStyle = 'rgba(255,190,110,0.32)'; g.fillRect((hx - hl * 0.45) * s, (hy - hw * 0.25) * s, hl * 0.9 * s, hw * 0.5 * s);
+      for (let k = 0; k < 4; k++) glow(g, (hx - hl * 0.36 + hl * 0.24 * k) * s, hy * s, Math.max(hw * s * 0.6, 1.2), '#ffd8a0', 0.4);
+      g.globalCompositeOperation = 'source-over';
+    }
     // guns: barrels pointing forward
     for (const [gx, gy, gl] of mirrored(P.guns)) {
       g.fillStyle = '#23252a'; g.fillRect(gx * s, (gy - 0.035) * s, gl * s, 0.07 * s);
@@ -3442,6 +3616,40 @@ h1 {
       tg.addColorStop(0, '#d8dade'); tg.addColorStop(0.5, '#6c7078'); tg.addColorStop(1, '#141619');
       g.fillStyle = tg; g.beginPath(); g.arc(tx * s, ty * s, tr * s, 0, TAU); g.fill();
       g.strokeStyle = 'rgba(0,0,0,0.6)'; g.lineWidth = s * 0.02; g.stroke();
+    }
+    // a spinning grinder at the bow, in the colour of the mining head
+    if (P.cutter) {
+      const [kx, ky, kr] = P.cutter, rot = reduceMotion ? 0 : pt * 3.2, col = hd ? hd.color : '#a89c86';
+      g.save(); g.translate(kx * s, ky * s); g.rotate(rot);
+      g.beginPath();
+      for (let k = 0; k < 28; k++) { const a = k / 28 * TAU, rr = (k % 2 ? 1.0 : 1.2) * kr * s; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+      g.closePath(); g.fillStyle = mix('#7a7466', col, 0.4); g.fill(); g.strokeStyle = 'rgba(0,0,0,0.6)'; g.lineWidth = s * 0.015; g.stroke();
+      const kg = g.createRadialGradient(lxs * kr * 0.4 * s, lys * kr * 0.4 * s, 0, 0, 0, kr * s);
+      kg.addColorStop(0, '#dcd6c8'); kg.addColorStop(0.6, '#77705f'); kg.addColorStop(1, '#25231e');
+      g.fillStyle = kg; g.beginPath(); g.arc(0, 0, kr * 0.95 * s, 0, TAU); g.fill();
+      g.strokeStyle = 'rgba(0,0,0,0.45)'; g.lineWidth = s * 0.02; g.beginPath(); g.arc(0, 0, kr * 0.55 * s, 0, TAU);
+      for (let k = 0; k < 3; k++) { const a = k / 3 * TAU; g.moveTo(Math.cos(a) * kr * 0.2 * s, Math.sin(a) * kr * 0.2 * s); g.lineTo(Math.cos(a) * kr * 0.9 * s, Math.sin(a) * kr * 0.9 * s); }
+      g.stroke();
+      g.fillStyle = col; g.beginPath(); g.arc(0, 0, kr * 0.2 * s, 0, TAU); g.fill();
+      g.restore();
+      if (hd && hd.glow) { g.globalCompositeOperation = 'lighter'; glow(g, kx * s, ky * s, kr * 1.6 * s, hd.color, 0.3); g.globalCompositeOperation = 'source-over'; }
+    }
+    // the mining head on a rig hull without drills or a grinder: a lens on the nose in the head's colour
+    if (hd && !(P.drills && P.drills.length) && !P.cutter) {
+      let front = 0; for (const [px] of hull) front = Math.max(front, px);
+      const [hx, hy, hr] = P.head || [front - 0.12, 0, 0.08];
+      g.fillStyle = '#23252a'; g.beginPath(); g.arc(hx * s, hy * s, hr * 1.3 * s, 0, TAU); g.fill();
+      const lg2 = g.createRadialGradient((hx + lxs * hr * 0.4) * s, (hy + lys * hr * 0.4) * s, 0, hx * s, hy * s, hr * s);
+      lg2.addColorStop(0, '#ffffff'); lg2.addColorStop(0.45, hd.color); lg2.addColorStop(1, mix(hd.color, '#000000', 0.7));
+      g.fillStyle = lg2; g.beginPath(); g.arc(hx * s, hy * s, hr * s, 0, TAU); g.fill();
+      if (hd.glow) { g.globalCompositeOperation = 'lighter'; glow(g, hx * s, hy * s, hr * 3 * s, hd.color, 0.3 + (reduceMotion ? 0 : 0.12 * Math.sin(pt * 7))); g.globalCompositeOperation = 'source-over'; }
+    }
+    // antennas with blinking tips
+    for (const [mx, my, ml, ma] of twin(P.masts, [1, 3])) {
+      const tx = (mx + Math.cos(ma) * ml) * s, ty = (my + Math.sin(ma) * ml) * s;
+      g.strokeStyle = '#9aa0a8'; g.lineWidth = Math.max(s * 0.012, 0.8); g.beginPath(); g.moveTo(mx * s, my * s); g.lineTo(tx, ty); g.stroke();
+      const on = reduceMotion || (pt * 0.8 + mx) % 1 < 0.15;
+      g.globalCompositeOperation = 'lighter'; glow(g, tx, ty, Math.max(s * 0.03, 2) * (on ? 1.6 : 1), on ? '#ffffff' : '#ff6a5a', on ? 0.85 : 0.3); g.globalCompositeOperation = 'source-over';
     }
     // survey dish: a lit bowl with a feed mast and a blinking tip
     if (P.dish) {
@@ -4274,7 +4482,7 @@ h1 {
       const sd = ship(), ss = Math.min(26, 14 + sd.size * 0.35), lk = lookOpts(sd, save.look), shipY = py - ry * 0.15;
       groundShadow(g, px - ss * 0.3, py + ry * 0.05, ss * 1.4, ss * 0.4, night ? 0.3 : 0.5);
       g.save(); g.translate(px, shipY); g.scale(1, 0.55);
-      drawShip(g, 0, 0, -0.5, sd.shape, ss, lk.base, { ...lk, pt, lights: true, light: night ? -2.2 : -0.6, model: sd });
+      drawShip(g, 0, 0, -0.5, sd.shape, ss, lk.base, { ...lk, pt, lights: true, light: night ? -2.2 : -0.6, model: sd, head: sd.head });
       g.restore();
       drawWeather(g, m, S, P, vh, pt);
     } else {
@@ -4288,7 +4496,7 @@ h1 {
       g.globalCompositeOperation = 'source-over';
       const sd = ship(), ss = Math.min(24, 13 + sd.size * 0.3), lk = lookOpts(sd, save.look);
       const ba = P.flip ? Math.PI * 0.03 : Math.PI * 0.97, bl = P.night ? Math.PI * 0.5 : P.flip ? Math.PI + 0.4 : -0.4;
-      drawShip(g, bx, by, ba, sd.shape, ss, lk.base, { ...lk, pt, lights: true, light: bl, model: sd });
+      drawShip(g, bx, by, ba, sd.shape, ss, lk.base, { ...lk, pt, lights: true, light: bl, model: sd, head: sd.head });
       // shuttles coming and going along the ring
       for (let i = 0; i < 3; i++) {
         const u = ((drift * (0.03 + i * 0.012) + hash3(i, 3, 3)) % 1), x = -20 + u * (W + 40), y = vh * (0.36 + i * 0.07) + Math.sin(u * 6 + i) * 6, a = i % 2 ? Math.PI : 0;
@@ -4648,7 +4856,7 @@ h1 {
     }
     if (F && !F.dead) {
       const sd = ship(), blink = F.inv > 0 && F.inv < 0.3 && Math.floor(pt * 30) % 2;
-      if (!blink) drawShip(ctx, F.x, F.y, F.a, sd.shape, sd.size * 1.2, look.base, { ...look, thrust: F.thrusting, pt, lights: true, bank: bankOf(F, sd.turn, dt), model: sd, aim: sd.tur ? F.aim : null, tur: sd.tur });
+      if (!blink) drawShip(ctx, F.x, F.y, F.a, sd.shape, sd.size * 1.2, look.base, { ...look, thrust: F.thrusting, pt, lights: true, bank: bankOf(F, sd.turn, dt), model: sd, aim: sd.tur ? F.aim : null, tur: sd.tur, head: sd.head });
       for (const w of wing) if (w.out) drawShip(ctx, w.x, w.y, w.a, PIRATE_MODELS.fighter.shape, 10, look.base, { ...look, thrust: 0.8, pt, lights: true, model: PIRATE_MODELS.fighter });
       if (F.mending > 0) drawDrones(sd, pt, Z);
       if (F.barrier > 0) {
@@ -5179,7 +5387,7 @@ h1 {
       g.globalCompositeOperation = 'lighter'; glow(g, w / 2, h / 2 + 6, 90, lk.base, 0.22); g.globalCompositeOperation = 'source-over';
       g.strokeStyle = rgba(C.ice, 0.12); g.lineWidth = 1;
       g.beginPath(); g.ellipse(w / 2, h / 2 + 26, 110, 16, 0, 0, TAU); g.stroke();
-      const size = Math.min(42, 15 + def.size * 0.55);   // bigger ships look bigger in the yard
+      const size = Math.min(def.size > 120 ? 52 : 42, 15 + def.size * 0.55);   // bigger ships look bigger in the yard
       drawShip(g, w / 2 + 6, h / 2, -0.32, def.shape, size, lk.base, { ...lk, thrust: 0.55, pt: 0.3, lights: true, light: -2.4, model: def });
       portraitCache[key] = c;
     }
@@ -5451,24 +5659,35 @@ h1 {
     panel.appendChild(el('h3', 'subhead', 'Fittings'));
     panel.appendChild(el('p', 'muted', st.yard ? `This yard is grade ${grade}. Buy a fitting once, then swap it for free at any yard of its grade or better. One gun type and one module at a time.`
                                                  : 'Fittings are bought and swapped at shipyards. One gun type and one module at a time.'));
-    for (const [kind, table, slot] of [['Gun', GUNS, 'gun'], ['Module', MODS, 'mod']]) {
-      for (const [id, f] of Object.entries(table)) {
-        const owned = save.owned.includes(id), fitted = save.gear[slot] === id;
-        const row = el('div', 'upg card-s' + (fitted ? ' fitted' : '')), left = el('div');
-        left.append(el('div', 'upg-name', f.name), el('div', 'upg-fx', f.about), el('div', 'upg-req', `${kind}${f.grade ? ` · grade ${f.grade} yard` : ''}${owned && !fitted ? ' · owned' : ''}`));
-        row.appendChild(left);
-        const b = el('button', 'pbtn'); b.type = 'button'; b.id = 'fit-' + id;
-        if (fitted) { b.textContent = 'Fitted'; b.disabled = true; }
-        else if (!st.yard || grade < f.grade) { b.textContent = owned ? 'Owned' : `${fmt(f.price)} cr`; b.disabled = true; }
-        else if (owned) { b.textContent = 'Fit'; b.disabled = !ready; b.addEventListener('click', () => fitGear(slot, id)); }
-        else { b.textContent = save.credits < f.price ? `Need ${fmt(f.price - save.credits)} more` : `Buy · ${fmt(f.price)} cr`; b.disabled = !ready || save.credits < f.price; b.addEventListener('click', () => fitGear(slot, id)); }
-        row.appendChild(b); panel.appendChild(row);
-      }
-    }
+    const rigHull = SH[save.ship].rig || 0;
+    const fitRow = (kind, slot, id, f) => {
+      const owned = save.owned.includes(id), fitted = save.gear[slot] === id, lock = slot === 'head' && (!rigHull || !reqMet(f));
+      const row = el('div', 'upg card-s' + (fitted ? ' fitted' : '')), left = el('div');
+      left.append(el('div', 'upg-name', f.name), el('div', 'upg-fx', f.about), el('div', 'upg-req', `${kind}${f.grade ? ` · grade ${f.grade} yard` : ''}${owned && !fitted ? ' · owned' : ''}`));
+      if (slot === 'head' && f.req) left.appendChild(el('div', 'upg-req' + (reqMet(f) ? '' : ' bad'), `Needs ${reqText(f)}${reqMet(f) ? ' ✓' : ''}`));
+      row.appendChild(left);
+      const b = el('button', 'pbtn'); b.type = 'button'; b.id = 'fit-' + id;
+      if (fitted) { b.textContent = 'Fitted'; b.disabled = true; }
+      else if (slot === 'head' && !rigHull) { b.textContent = owned ? 'Owned' : `${fmt(f.price)} cr`; b.disabled = true; }
+      else if (lock) { b.textContent = 'Guild rank too low'; b.disabled = true; }
+      else if (!st.yard || grade < f.grade) { b.textContent = owned ? 'Owned' : `${fmt(f.price)} cr`; b.disabled = true; }
+      else if (owned) { b.textContent = 'Fit'; b.disabled = !ready; b.addEventListener('click', () => fitGear(slot, id)); }
+      else { b.textContent = save.credits < f.price ? `Need ${fmt(f.price - save.credits)} more` : `Buy · ${fmt(f.price)} cr`; b.disabled = !ready || save.credits < f.price; b.addEventListener('click', () => fitGear(slot, id)); }
+      row.appendChild(b); panel.appendChild(row);
+    };
+    for (const [kind, table, slot] of [['Gun', GUNS, 'gun'], ['Module', MODS, 'mod']]) for (const [id, f] of Object.entries(table)) fitRow(kind, slot, id, f);
+    // mining heads, for hulls with a mining rig
+    panel.appendChild(el('h3', 'subhead', 'Mining heads'));
+    const hdNow = ship().head;
+    panel.appendChild(el('p', 'muted', rigHull
+      ? `The cutting head on your ${SH[save.ship].name}’s grade ${rigHull} rig${hdNow && hdNow.rig ? `, cutting at grade ${ship().rig} with this head` : ''}. A head is bought once and fits any of your mining hulls.`
+      : `Mining heads fit hulls with a mining rig: the Prospector, Burrow, Ox, Dredger, Quarry, Colossus and Sovereign. Your ${SH[save.ship].name} has no rig.`));
+    for (const [id, f] of Object.entries(HEADS)) fitRow('Mining head', 'head', id, f);
   }
   function fitGear(slot, id) {
-    const f = (slot === 'gun' ? GUNS : MODS)[id], st = ST[save.at];
-    if (!ready || gradeOf(st) < Math.max(1, f.grade)) return;
+    const f = GEAR[slot][id], st = ST[save.at];
+    if (!ready || !f || gradeOf(st) < Math.max(1, f.grade)) return;
+    if (slot === 'head' && (!SH[save.ship].rig || !reqMet(f))) return;
     unlockAudio();
     let bought = false;
     if (!save.owned.includes(id)) { if (save.credits < f.price) return; save.credits -= f.price; save.owned.push(id); bought = true; }
@@ -6154,7 +6373,7 @@ h1 {
   // screen as a small one does at twice its length. zoomUser is the player's own zoom on top, from 1 (the default)
   // in to zoomInMax(); pinching in below 1 shrinks the view toward the map instead.
   let zoomUser = 1;
-  const sizeZoom = () => clamp(Math.pow(18 / ship().size, 0.55), 0.3, 1.1);
+  const sizeZoom = () => clamp(Math.pow(18 / ship().size, 0.55), 0.27, 1.1);
   const zoomInMax = () => clamp(1.3 / sizeZoom(), 1.5, 2.6);
   cvs.addEventListener('pointerdown', e => {
     if (mode !== 'flying' || paused) return;

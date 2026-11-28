@@ -104,15 +104,18 @@ Then open http://127.0.0.1:5175. Locally the game saves to the browser's localSt
 - **Economy:** 8 trade goods and 3 rare ores. Each station makes some goods and demands others. Each unit traded moves the price by `PRESS` (0.05%), so a 1,000-unit load moves it about 50% and big hauls still pay; prices recover over about five minutes (`FADE_S`). News events from across the cluster cause temporary shortages and surpluses.
 - **Storage:** the Market tab's "Storage here" card stores goods at any station and takes them back into the hold. It is free and unlimited, and the average price paid travels with the goods.
 - **Logbook:** the book button in flight (or L), and Log on the docked screen, open the logbook from anywhere: contracts with a Set course button, the captain's rank and guild ranks with stats, and assets (credits, net worth, the ship you fly and its hold, stored ships, and goods stored at each station, each with Set course). It pauses flight like the map.
-- **Ships:** 29 ships, each sold at the yards of particular systems, with trade-in. The biggest are sold only at the deep outposts and Crown Station. Hull traits:
+- **Ships:** 38 ships, each sold at the yards of particular systems, with trade-in. The biggest are sold only at the deep outposts and Crown Station.
+  - Each hull is drawn from parts in `SHIPS` (`drawShip()`). Besides the hull, wings, pods and guns, a hull can have extra hull pieces (`hulls`: booms, outriggers, sponsons, the Bastion's hammerhead bow), `spars`, an open `truss`, a container `ring`, solar `sails`, flight `decks` with running lights, lit `hangars`, a spinning `cutter`, antenna `masts`, and a mining `head`.
+  - Carriers are the biggest hulls: Hive 104 units, Citadel 150, Monarch 210 (a twin-deck carrier, bigger than the 160-unit Titan). Their fighters launch off the bow end of a flight deck. The pirate carrier is 92.
+  - Hull traits:
   - perk mining: rocks break faster and drop more;
   - perk stealth: fewer pirates find you;
   - perk swift: a faster cruise;
-  - `rig`: the mining rig grade (Prospector and Ox 1, Dredger 2, Colossus 3);
-  - `scan`: the survey drive grade (Pathfinder 1, Horizon 2, Odyssey 3);
-  - `tur`: turrets that track the nearest pirate and fire on their own in any direction (`updateTurrets()`). Sentry 1, Warden 2, Paladin 3, Aegis 4, Hive 2, Monarch 6; Regent 2, Bastion 3, Dreadnought and Sovereign 4;
-  - `mounts`: turret mounts the hull takes as a refit. Only the Titan has them (6); only fitted mounts are drawn. The Titan is the biggest hull at 160 units long, with a 1,400-unit hold;
-  - `bays`: fighters in the hangar (Hive 3, Monarch 8). They launch when pirates are near and return when it is clear (`updateWing()`). A lost fighter is rebuilt every `WING_REBUILD` seconds in flight, and all are aboard at every launch.
+  - `rig`: the mining rig grade (Prospector, Burrow, Ox and Sovereign 1, Dredger and Quarry 2, Colossus 3). A mining head can raise it by one, to 3 at most;
+  - `scan`: the survey drive grade (Pathfinder and Lantern 1, Horizon 2, Odyssey 3);
+  - `tur`: turrets that track the nearest pirate and fire on their own in any direction (`updateTurrets()`). Sentry, Tortoise and Quarry 1, Warden 2, Paladin and Trident 3, Aegis 4, Hive 2, Citadel 4, Monarch 6; Regent 2, Bastion 3, Dreadnought and Sovereign 4;
+  - `mounts`: turret mounts the hull takes as a refit. Only the Titan has them (6); only fitted mounts are drawn. The Titan is the biggest hauler at 160 units long, with a 1,400-unit hold;
+  - `bays`: fighters in the hangar (Hive 3, Citadel 5, Monarch 8). They launch when pirates are near and return when it is clear (`updateWing()`). A lost fighter is rebuilt every `WING_REBUILD` seconds in flight, and all are aboard at every launch.
 - **Fleet:** players can own up to seven ships (`MAX_FLEET` stored, plus the one they fly).
   - At a shipyard, "Buy and keep both" pays full price and parks the current ship at that station, with its refits, paint and fittings. The new hull comes bare.
   - The Yard tab lists the fleet. A ship docked where you are can be flown (your cargo moves across if it fits) or sold for 60% of its price. A ship elsewhere can be ferried to you for a fee that grows with its price and the jumps between (`ferryFee()`).
@@ -125,6 +128,7 @@ Then open http://127.0.0.1:5175. Locally the game saves to the browser's localSt
   - Any station repaints your ship: hull colour, trim, markings, engine glow and canopy.
   - You can name your ship.
   - Shipyards sell fittings: one gun type (pulse, scatter, lance, storm) and one module (tractor beam, scanner, shield capacitor, afterburner, repair drones). Repair drones (id `nanites`) weld 5% of the hull back every `DRONE_STEP` seconds, once `DRONE_WAIT` seconds pass without a hit, and show at work beside the ship. Each is bought once and swapped for free.
+  - Mining heads (`HEADS`) fit only hulls with a `rig`: Standard, Tungsten, Diamond, Plasma bore and Resonance lattice. Each makes rocks break faster (`cut`). From Diamond up, a head also cuts one grade harder (`rig`), and Plasma and Resonance add units to every ore canister (`yield`). The better heads need Miners' Union ranks and higher-grade yards. A head is bought once like a fitting and tints the drills, cutter or nose lens in its colour.
 - **Missions:** each board posts four contracts, one per guild. You can hold up to five (`MAX_ACTIVE`).
   - Militia: a bounty (a named ace and their wing at a marked position) or a patrol (destroy N pirates).
   - Traders' Guild: deliver N units of a good to a station, up to two jumps away.
@@ -141,7 +145,7 @@ The artifact declares the `db` and `user` capabilities. Each player's save is on
 
 - `save.at` is the last station docked at. Its system is the system you load into.
 - Bounty missions carry a `sys`; older saves default to their giver's system.
-- `look`, `gear` and `owned` hold the paint job, fitted gun and module, and fittings bought.
+- `look`, `gear` and `owned` hold the paint job, fitted gun, module and mining head (`gear.head`, default `stock`), and fittings bought.
 - `guild` holds experience per guild. `found`, `charted` and `scanned` record exploration, and `data` holds unsold survey data. `seen` marks that the player has seen the notice about these features.
 - `stash` holds stored goods: `{ station: { good: { q, c } } }`, units and average price paid. `normalize()` drops unknown stations and goods.
 - `upg.turrets` is the Turret mounts refit, capped at the hull's `mounts`.
