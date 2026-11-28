@@ -17,6 +17,22 @@ The app saves to the phone only, not to a Claude account. To move progress betwe
 
 To update the app after changing `driftward.html`, run `node tools/build-app.js`, then commit and push. `node tools/make-icons.js` redraws the icons. Locally, `node tools/serve.js` serves the build at http://127.0.0.1:5175/app/.
 
+### Test copies
+
+A branch can be tried on a phone without changing the main app. A test copy lives in its own folder under `docs/`, with its own home-screen name, service worker and offline cache, and the main app's service worker leaves that folder alone. It shares the save with the main app in the same browser, because both are on the same site.
+
+- **iPhone test:** https://hrolfur1.github.io/driftward/iphone/ runs the `iphone` branch (notch and home-bar spacing, sound on first tap, no page zoom).
+
+To rebuild it from its branch, then rebuild the main app so its service worker knows about the folder:
+
+```
+git show iphone:driftward.html > ../iphone.html
+node tools/build-app.js --test iphone --label iPhone --src ../iphone.html
+node tools/build-app.js
+```
+
+To remove a test copy, delete its folder and run `node tools/build-app.js` again.
+
 ## Run it locally
 
 ```bash
