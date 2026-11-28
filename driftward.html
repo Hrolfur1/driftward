@@ -925,6 +925,148 @@ h1 {
       prof: { lux: 'P', fuel: 'P', tech: 'C', meds: 'C', food: 'C', crys: 'C', voidm: 'C' }, about: 'The pirate lords’ own market in Rot’s rings. Everything is for sale, and everything costs double.' }
   ];
   for (const s of ALL_STATIONS) s.sys = s.sys || 'tamsin';
+
+  // ---- the outer reaches: thirty more systems around the core, written as short specs and built below.
+  // [id, name, security, chart x, chart y, star glow (outer, middle, core), about, worlds in orbit order, stations]
+  // A station is [name, type, where, yard, yard grade]: where is a world's index (an orbital station), 's' and an
+  // index (a landing port on that world) or 'belt'. Its type (EXT_KIND) sets what it trades, its words and its look.
+  const EXT = [
+    // west, past Tamsin
+    ['linden', 'Linden', 'high', -0.08, 0.42, ['#ffb040', '#ffd88a', '#fff6e0'], 'A mild golden star past Tamsin whose garden worlds feed the western lanes.', ['lava', 'garden', 'ocean', 'gas'],
+      [['Linden Exchange', 'trade', 1, ['courier', 'mule', 'sentry', 'moth']], ['Applegarth', 'farm', 's1'], ['Tidemark', 'resort', 's2'], ['Linden Skim', 'skim', 3]]],
+    ['ostra', 'Ostra', 'med', -0.32, 0.28, ['#3a8aff', '#8ac0ff', '#eef6ff'], 'A blue star of deep oceans. Sea cities and fishing fleets, with pirate packs offshore.', ['ocean', 'ice', 'gas'],
+      [['Brinewater', 'trade', 's0', ['courier', 'heron', 'tortoise']], ['Kelpmarch', 'farm', 0], ['Ostra Ice', 'ice', 's1']]],
+    ['corvane', 'Corvane', 'med', -0.24, 0.6, ['#ff7a30', '#ffb070', '#fff0dc'], 'An orange star of foundries and shipyards, loud with hammering day and night.', ['lava', 'desert', 'gas'],
+      [['Corvane Yards', 'forge', 0, ['mule', 'bulwark', 'tortoise', 'warden', 'leviathan']], ['Rustmoor', 'mine', 's1'], ['Vane Skimmer', 'skim', 2]]],
+    ['sable', 'Sable', 'low', -0.52, 0.42, ['#ff4a2a', '#ff8060', '#ffd0c0'], 'A dark red dwarf. Its belt is rich and its law is thin.', ['desert', 'ice'],
+      [['Sable Claims', 'mine', 'belt', ['prospector', 'burrow', 'ox']], ['Blackwater', 'ice', 's1']]],
+    ['wick', 'Wick', 'low', -0.46, 0.76, ['#a8c8ff', '#e0ecff', '#ffffff'], 'A small white star circled by frozen moons and the stills that melt them.', ['ice', 'gas', 'ice'],
+      [['Candlemere', 'ice', 's0'], ['Wick Stills', 'skim', 1], ['Frostwick', 'lab', 2, ['pathfinder', 'lantern']]]],
+    ['thorn', 'Thorn', 'none', -0.7, 0.58, ['#d02a8a', '#ff70c0', '#ffe0f0'], 'A magenta flare star where the western pirate clans sell what they take.', ['lava', 'gas'],
+      [['Briar Market', 'pirate', 1, ['corsair', 'wraith', 'mantis', 'hornet']], ['Thornhold', 'pirate', 's0']]],
+    ['mistral', 'Mistral', 'high', -0.16, 0.98, ['#30d0c0', '#90f0e0', '#f0fffc'], 'A teal star with windswept ocean worlds and a busy merchant exchange.', ['garden', 'ocean', 'gas'],
+      [['Mistral Exchange', 'trade', 1, ['courier', 'heron', 'moth', 'sentry']], ['Gustvale', 'farm', 's0'], ['Windward', 'resort', 's1']]],
+    // north, past Calyx and Marrow
+    ['quill', 'Quill', 'high', 0.54, -0.12, ['#c8d8ff', '#f4f8ff', '#ffffff'], 'A brilliant white star, home to the cluster’s scholars and archives.', ['garden', 'ocean', 'ice'],
+      [['Quill Academy', 'lab', 0, ['pathfinder', 'lantern', 'horizon']], ['Inkwell', 'trade', 's1'], ['Quill Ring', 'farm', 0]]],
+    ['brim', 'Brim', 'med', 0.76, -0.2, ['#ff5a1a', '#ff9a50', '#ffe0c0'], 'A smoky orange star where the northern foundries never cool.', ['lava', 'desert', 'gas'],
+      [['Brimworks', 'forge', 0], ['Sulfur Flats', 'mine', 's1', ['mule', 'ox', 'burrow']], ['Brim Skim', 'skim', 2]]],
+    ['hearth', 'Hearth', 'high', 0.3, -0.2, ['#ffb84a', '#ffdc90', '#fffaf0'], 'A warm star of farm worlds and orchards, the breadbasket of the north.', ['garden', 'garden', 'gas'],
+      [['Hearthstead', 'farm', 's0'], ['Harvest Ring', 'farm', 1, ['mule', 'courier', 'moth']], ['Hearth Exchange', 'trade', 's1']]],
+    ['talon', 'Talon', 'low', 0.98, -0.14, ['#c0a040', '#e8d080', '#fff8e0'], 'A pale yellow star past Brim. Its belt draws claim-jumpers, and the pirates who rob them.', ['ice', 'gas'],
+      [['Talon Rock', 'mine', 'belt', ['prospector', 'burrow', 'ox', 'dredger']], ['Clawpoint', 'ice', 's0']]],
+    ['boreal', 'Boreal', 'med', 0.4, -0.44, ['#80b0ff', '#c8e0ff', '#ffffff'], 'A cold blue star and a scatter of ice worlds, mined for water and crystals.', ['ice', 'ice', 'gas'],
+      [['Boreal Station', 'ice', 0], ['Glacier Port', 'ice', 's1', ['ox', 'prospector', 'tortoise']], ['Aurora Skim', 'skim', 2]]],
+    ['pyrite', 'Pyrite', 'low', 0.66, -0.46, ['#e0b020', '#f8d860', '#fffae0'], 'A brassy star whose belt glitters with fool’s gold and real platinum.', ['desert', 'gas'],
+      [['Pyrite Dig', 'mine', 'belt', ['burrow', 'ox', 'dredger', 'quarry']], ['Goldrush', 'mine', 's0']]],
+    ['hex', 'Hex', 'none', 0.92, -0.44, ['#40e080', '#90ffb0', '#eafff0'], 'A sickly green star claimed by the northern pirate syndicates.', ['lava', 'gas'],
+      [['Hexmarket', 'pirate', 1, ['corsair', 'wraith', 'mantis', 'paladin']]]],
+    ['lumis', 'Lumis', 'med', 0.14, -0.38, ['#9a6aff', '#c8a8ff', '#f4eeff'], 'A violet star with crystal-rich moons and the labs that study them.', ['ocean', 'ice', 'gas'],
+      [['Lumis Labs', 'lab', 0, ['pathfinder', 'lantern', 'horizon', 'heron']], ['Prism', 'ice', 's1'], ['Lumis Skim', 'skim', 2]]],
+    // east, past Carrion and Tarn
+    ['rook', 'Rook', 'low', 1.12, 0.58, ['#ff8a5a', '#ffb890', '#fff0e8'], 'A frontier star past Carrion. Bounty hunters base here to work the pirate lanes.', ['desert', 'gas'],
+      [['Rookery', 'trade', 1, ['corsair', 'sentry', 'warden', 'hornet']], ['Dustwatch', 'mine', 's0']]],
+    ['squall', 'Squall', 'none', 1.32, 0.46, ['#ff3a3a', '#ff8070', '#ffd8d0'], 'A violent red star wrapped in storms, where raiders hide their carriers.', ['gas', 'ice'],
+      [['Squall Den', 'pirate', 0, ['wraith', 'mantis', 'bastion']]]],
+    ['dross', 'Dross', 'low', 1.14, 0.86, ['#d08040', '#f0b880', '#fff0e0'], 'A dull orange star past Tarn, worked by scrap crews and miners.', ['lava', 'desert', 'gas'],
+      [['Dross Foundry', 'forge', 0], ['Scrapmoor', 'mine', 's1', ['mule', 'burrow', 'ox', 'tortoise']], ['Dross Belt', 'mine', 'belt']]],
+    ['solace', 'Solace', 'med', 1.36, 0.76, ['#60d070', '#a8f0b0', '#f0fff0'], 'A gentle green star with garden worlds, a quiet refuge on the eastern frontier.', ['garden', 'ocean', 'gas'],
+      [['Solace Haven', 'farm', 's0'], ['Stillwater', 'resort', 's1'], ['Solace Ring', 'trade', 2, ['courier', 'heron', 'moth', 'lantern']]]],
+    ['fathom', 'Fathom', 'med', 1.24, 0.24, ['#2a6aff', '#6aa0ff', '#e0ecff'], 'A deep blue star with ocean worlds so dark that their cities glow beneath the waves.', ['ocean', 'gas'],
+      [['Fathom Deep', 'trade', 's0', ['courier', 'tortoise', 'trident']], ['Undertow', 'lab', 0], ['Fathom Skim', 'skim', 1]]],
+    ['shade', 'Shade', 'none', 1.52, 0.34, ['#7a3aff', '#b080ff', '#f0e8ff'], 'A dim purple star where pirate fleets refit in the dark.', ['ice', 'gas'],
+      [['Shadowdock', 'pirate', 1, ['wraith', 'aegis', 'dreadnought', 'hive'], 8]]],
+    ['basalt', 'Basalt', 'low', 1.56, 0.62, ['#ff6a20', '#ffa060', '#fff0d8'], 'A black-rocked orange star of lava worlds and hard-bitten smelters.', ['lava', 'lava', 'gas'],
+      [['Basalt Forge', 'forge', 0, ['bulwark', 'leviathan', 'quarry']], ['Cinderreach', 'mine', 's1']]],
+    ['zenith', 'Zenith', 'high', 1.5, 0.92, ['#ffd890', '#fff0d0', '#ffffff'], 'A free port on the far eastern edge: rich, neutral and heavily guarded.', ['garden', 'ocean', 'gas', 'ice'],
+      [['Zenith Port', 'trade', 0, ['heron', 'regent', 'trident', 'argosy'], 6], ['Highcrest', 'resort', 's0'], ['Zenith Quay', 'trade', 's1'], ['Zenith Skim', 'skim', 2]]],
+    // south, past Vesper and Scour
+    ['coral', 'Coral', 'high', 0.5, 1.1, ['#30c8f0', '#90e8ff', '#f0fcff'], 'A bright cyan star of reef worlds, linked to Vesper by the southern lanes.', ['ocean', 'garden', 'gas'],
+      [['Coral Reach', 'trade', 's0', ['courier', 'heron', 'tortoise', 'warden']], ['Reefring', 'farm', 1], ['Coral Skim', 'skim', 2]]],
+    ['saffron', 'Saffron', 'med', 0.28, 1.16, ['#ffa020', '#ffc860', '#fff4d8'], 'A spice-coloured star of desert worlds and caravan markets.', ['desert', 'desert', 'gas'],
+      [['Saffron Bazaar', 'trade', 's0', ['mule', 'courier', 'moth', 'tortoise']], ['Spice Ring', 'farm', 1], ['Saffron Dig', 'mine', 's1']]],
+    ['gale', 'Gale', 'med', 0.8, 1.16, ['#b0d0e0', '#e0f0f8', '#ffffff'], 'A pale star circled by storm giants and the skimmers that mine them.', ['ice', 'gas', 'gas'],
+      [['Galeport', 'skim', 1, ['mule', 'leviathan', 'tortoise']], ['Tempest Skim', 'skim', 2], ['Gale Ice', 'ice', 's0']]],
+    ['mire', 'Mire', 'low', 0.62, 1.32, ['#90b040', '#c0e080', '#f4ffe0'], 'A murky green star whose swamp worlds hide smugglers and stilt towns.', ['swamp', 'gas'],
+      [['Mirewood', 'farm', 's0'], ['Bogwatch', 'trade', 1, ['hornet', 'corsair', 'sentry']]]],
+    ['barrow', 'Barrow', 'none', 0.96, 1.38, ['#a02a2a', '#e05050', '#ffd0d0'], 'A dying red star ringed with wrecks. The southern pirate lords rule here.', ['ice', 'gas'],
+      [['Barrow Market', 'pirate', 1, ['wraith', 'mantis', 'paladin', 'aegis']], ['Gravepoint', 'pirate', 's0']]],
+    ['halo', 'Halo', 'med', 0.16, 1.36, ['#c0d4ff', '#f0f6ff', '#ffffff'], 'A white star wreathed in ice, mined for water and crystals.', ['ice', 'ice', 'gas'],
+      [['Halo Station', 'ice', 0, ['prospector', 'burrow', 'pathfinder']], ['Haloport', 'lab', 's1'], ['Halo Belt', 'mine', 'belt']]],
+    ['obsidian', 'Obsidian', 'low', 0.42, 1.52, ['#c02a1a', '#ff6040', '#ffd8c8'], 'A deep red star at the southern edge, with a belt of black glass full of star crystals.', ['lava', 'gas'],
+      [['Obsidian Claims', 'mine', 'belt', ['ox', 'dredger', 'quarry']], ['Glassforge', 'forge', 0]]]
+  ];
+  // gates between them, and from the core
+  const EXT_LINKS = ['tamsin-linden', 'linden-ostra', 'linden-corvane', 'ostra-sable', 'corvane-sable', 'corvane-wick', 'sable-thorn', 'wick-thorn', 'wick-mistral',
+    'calyx-quill', 'marrow-hearth', 'quill-hearth', 'quill-brim', 'brim-talon', 'talon-hex', 'hearth-lumis', 'lumis-boreal', 'boreal-pyrite', 'pyrite-hex', 'brim-pyrite', 'talon-fathom',
+    'carrion-rook', 'rook-squall', 'tarn-dross', 'rook-dross', 'dross-solace', 'solace-basalt', 'fathom-squall', 'squall-shade', 'shade-basalt', 'basalt-zenith', 'solace-zenith',
+    'vesper-coral', 'coral-saffron', 'coral-gale', 'scour-gale', 'gale-mire', 'mire-barrow', 'saffron-halo', 'halo-obsidian', 'obsidian-mire', 'barrow-dross', 'mistral-saffron'];
+  // worlds borrow the look of a core world of the same kind, with their own shape; the ones listed in EXT_PORTS
+  // have landing-port scenery, so only those carry landing ports
+  const EXT_WORLDS = { lava: ['ember', 'brand', 'anvil', 'pyre'], garden: ['verdance', 'crown', 'orchid', 'vale', 'cradle'], desert: ['cairn', 'gilt', 'grist', 'dune', 'husk'],
+    ocean: ['meridian', 'regal', 'lagoon', 'lumen', 'mere', 'abyss'], swamp: ['fen'], ice: ['reach', 'shard', 'aster', 'vigil', 'slag', 'pearl', 'wisp', 'rime', 'ghost', 'bone'],
+    gas: ['gallow', 'thole', 'maw', 'sceptre', 'marble', 'bulk', 'tor', 'umbra', 'oracle', 'rot', 'hulk'] };
+  const EXT_PORTS = ['ember', 'verdance', 'crown', 'orchid', 'cairn', 'gilt', 'grist', 'dune', 'meridian', 'regal', 'lagoon', 'lumen', 'fen', 'reach', 'shard'];
+  // station types: what each makes (P) and buys (C), its words (orbital, landing port, belt) and its look
+  const EXT_KIND = {
+    trade: { prof: { tech: 'P', meds: 'P', food: 'C', lux: 'C', fuel: 'C' }, layout: 'ring',
+      about: ['{s}’s exchange, hung over {b}. Electronics and medicine out; it pays well for comfort.', 'The tower city of {b}. Electronics and medicine out; food and luxuries in.'] },
+    farm: { prof: { food: 'P', lux: 'P', tech: 'C', meds: 'C', alloys: 'C' }, layout: 'wheel',
+      about: ['A farming ring over {b}. Food and luxuries out; machinery and medicine in.', 'A market town in {b}’s farmland. Food and wine out; machinery and medicine in.'] },
+    resort: { prof: { lux: 'P', food: 'P', fuel: 'C', tech: 'C', ore: 'C' }, layout: 'wheel',
+      about: ['A pleasure station over {b}. Luxuries out; it spends freely.', 'Resorts along {b}’s shores. Luxuries and fine food out; it spends freely.'] },
+    forge: { prof: { alloys: 'P', fuel: 'P', ore: 'C', water: 'C', food: 'C', plat: 'C' }, layout: 'industrial',
+      about: ['Smelters hung over {b}. Ore and water in; alloys and fuel cells out.', 'Foundries on {b}’s scorched plains. Ore and water in; alloys and fuel cells out.'] },
+    mine: { prof: { ore: 'P', water: 'P', food: 'C', meds: 'C', fuel: 'C', plat: 'C' }, layout: 'mining',
+      about: ['Miners dug into {b}. Ore and ice out; supplies in.', 'A mining town on {b}. Ore out; it pays well for food and fuel.', 'A mining camp in {s}’s belt. Ore and ice out; supplies in, and it buys platinum.'] },
+    skim: { prof: { fuel: 'P', water: 'P', alloys: 'C', tech: 'C', food: 'C' }, layout: 'spire',
+      about: ['Gas skimmers in {b}’s storms. Fuel and water out; machinery in.'] },
+    ice: { prof: { water: 'P', ore: 'P', food: 'C', fuel: 'C', meds: 'C', tech: 'C' }, layout: 'frontier',
+      about: ['An ice-mining post over {b}. Water out; it pays well for supplies.', 'An ice-mining camp under {b}’s frozen crust. Water out; it pays well for supplies.'] },
+    lab: { prof: { meds: 'P', tech: 'P', ore: 'C', water: 'C', crys: 'C' }, layout: 'spire',
+      about: ['Research labs over {b}. Medicine and electronics out; it buys star crystals and raw stock.', 'Labs and clinics on {b}. Medicine and electronics out; it buys star crystals.'] },
+    pirate: { prof: { lux: 'P', fuel: 'P', tech: 'C', meds: 'C', food: 'C', crys: 'C', voidm: 'C' }, layout: 'frontier',
+      about: ['A pirate haven at {b}. No questions asked, and everything costs extra.', 'A raiders’ town on {b}. Everything is for sale, at a price.'] }
+  };
+  const EXT_GRADE = { high: 5, med: 4, low: 5, none: 7 }, EXT_TIERS = { high: [0, 2], med: [1, 2], low: [2, 3], none: [3, 4] };
+  {
+    const hv = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+    const ROMAN = ['I', 'II', 'III', 'IV', 'V'], BODY_OF = Object.fromEntries(ALL_BODIES.map(b => [b.id, b]));
+    EXT.forEach(([id, name, sec, x, y, glow, about, worlds, stations], n) => {
+      const out = Math.max(0, Math.hypot(x - 0.5, y - 0.5) - 0.5), mining = stations.some(s => s[1] === 'mine');
+      const edge = Math.round((50000 + 18000 * hv(n, 1)) / 1000) * 1000, belt0 = Math.round(edge * (0.42 + 0.06 * hv(n, 2)) / 1000) * 1000, beltA = hv(n, 4) * TAU;
+      const D = { high: [0.42, 0.14, 0], med: [0.26, 0.5, 0], low: [0.17, 0.42, 0], none: [0.05, 0.36, 0.35] }[sec];
+      const ores = { high: [0.06, 0.02, 0], med: [0.12, 0.04, 0], low: [0.15, 0.07, 0], none: [0.16, 0.09, 0.02] }[sec].map((v, i) => mining ? v + [0.04, 0.02, 0][i] : v);
+      const c = parseInt(glow[1].slice(1), 16), rgb = [c >> 16, (c >> 8) & 255, c & 255];
+      const S = { id, name, sec, star: id + '_star', starR: Math.round((1100 + 1700 * hv(n, 3)) / 100) * 100, edge, belt: [belt0, belt0 + 4000], beltA,
+                  danger: [Math.round(edge * D[0]), Math.round(edge * D[1]), D[2]], toll: { high: 300, med: 300, low: 350, none: 550 }[sec] + 50 * Math.round(out * 4),
+                  pay: +({ high: 1.15, med: 1.4, low: 1.7, none: 2.3 }[sec] + out * 0.8).toFixed(2), glow, rim: rgb, corona: rgb, at: [x, y], ores, about, ext: true };
+      SYSTEMS.push(S); SY[id] = S;
+      let orbit = edge * (0.14 + 0.04 * hv(n, 5));
+      worlds.forEach((kind, i) => {
+        const port = stations.some(s => s[2] === 's' + i), pool = EXT_WORLDS[kind].filter(l => !port || EXT_PORTS.includes(l)), like = pool[(n * 3 + i) % pool.length], src = BODY_OF[like];
+        if (kind === 'gas' && orbit < belt0 + 6000) orbit = belt0 + 8000 + 6000 * hv(n, 6 + i);
+        const b = { id: id + (i + 1), sys: id, name: `${name} ${ROMAN[i]}`, orbit: Math.round(orbit / 100) * 100, r: Math.round(src.r * (0.85 + 0.3 * hv(n, 10 + i)) / 10) * 10,
+                    color: src.color, speed: +(0.0012 * 13000 / orbit).toFixed(5), phase: +(hv(n, 20 + i) * TAU).toFixed(2), like };
+        if (src.rings && hv(n, 25 + i) > 0.35) b.rings = src.rings;
+        ALL_BODIES.push(b); BODY[b.id] = b;
+        orbit += edge * (0.13 + 0.06 * hv(n, 30 + i));
+      });
+      stations.forEach(([sname, type, where, yard, grade], j) => {
+        const sid = sname.toLowerCase().replace(/[^a-z]/g, ''), K = EXT_KIND[type];
+        if (ALL_STATIONS.some(s => s.id === sid)) throw new Error('duplicate station ' + sid);
+        const o = { id: sid, sys: id, name: sname, repair: true, yard: yard || null, prof: { ...K.prof }, layout: K.layout, accent: glow[1], tiers: EXT_TIERS[sec] };
+        let words;
+        if (where === 'belt') { const a = beltA + j * 0.7, d = belt0 + 2000; o.fixed = [Math.round(Math.cos(a) * d), Math.round(Math.sin(a) * d)]; words = K.about[2] || K.about[0]; }
+        else if (typeof where === 'string') { const bi = +where.slice(1), a = hv(n, 40 + j) * TAU, d = 0.22 + 0.1 * hv(n, 50 + j); o.body = id + (bi + 1); o.site = [+(Math.cos(a) * d).toFixed(2), +(Math.sin(a) * d).toFixed(2)]; words = K.about[1] || K.about[0]; }
+        else { o.body = id + (where + 1); o.phase = +(hv(n, 40 + j) * TAU).toFixed(2); words = K.about[0]; }
+        if (yard) o.grade = grade || EXT_GRADE[sec];
+        if (sec === 'low') o.cMult = 1.4; else if (sec === 'none') o.cMult = 1.8;
+        o.about = words.replace('{s}', name).replace('{b}', o.body ? BODY[o.body].name : '');
+        ALL_STATIONS.push(o);
+      });
+    });
+  }
   const ST = Object.fromEntries(ALL_STATIONS.map(s => [s.id, s]));
   // jump gates come in pairs: [system, angle, distance from its star] at each end
   const GATES = [];
@@ -935,6 +1077,14 @@ h1 {
                                          ['tarn', 4.6, 46000, 'hollow', 1.3, 38000], ['tarn', 2.0, 46000, 'scour', 5.2, 40000], ['hollow', 5.9, 44000, 'carrion', 3.1, 42000]]) {
     GATES.push({ id: `gate-${a}-${b}`, sys: a, to: b, pos: [Math.cos(aa) * ad, Math.sin(aa) * ad], name: SY[b].name + ' Gate' },
                { id: `gate-${b}-${a}`, sys: b, to: a, pos: [Math.cos(ba) * bd, Math.sin(ba) * bd], name: SY[a].name + ' Gate' });
+  }
+  // the outer reaches' gates: each faces the system it leads to, turned aside if another gate is already there
+  for (const link of EXT_LINKS) {
+    const [a, b] = link.split('-'), A = SY[a], B = SY[b];
+    const free = (sys, ang) => { for (let k = 0; k < 12 && GATES.some(g => g.sys === sys && Math.abs(Math.atan2(Math.sin(Math.atan2(g.pos[1], g.pos[0]) - ang), Math.cos(Math.atan2(g.pos[1], g.pos[0]) - ang))) < 0.45); k++) ang += 0.5; return ang; };
+    const aa = free(a, Math.atan2(B.at[1] - A.at[1], B.at[0] - A.at[0])), ba = free(b, Math.atan2(A.at[1] - B.at[1], A.at[0] - B.at[0])), ad = A.edge * 0.8, bd = B.edge * 0.8;
+    GATES.push({ id: `gate-${a}-${b}`, sys: a, to: b, pos: [Math.round(Math.cos(aa) * ad), Math.round(Math.sin(aa) * ad)], name: B.name + ' Gate' },
+               { id: `gate-${b}-${a}`, sys: b, to: a, pos: [Math.round(Math.cos(ba) * bd), Math.round(Math.sin(ba) * bd)], name: A.name + ' Gate' });
   }
   // rifts: unstable passages to the deep systems, at the edge of the system they open from
   for (const D of SYSTEMS) {
@@ -972,7 +1122,13 @@ h1 {
     let g = prev[to]; while (g.sys !== from) g = prev[g.sys];
     return g;
   }
-  const hops = (from, to) => { let n = 0, s = from; while (s !== to && n < 9) { const g = routeGate(s, to); if (!g) return 9; s = g.to; n++; } return n; };
+  // gate jumps between two systems (99 when there is no known way)
+  function hops(from, to) {
+    if (from === to) return 0;
+    const dist = { [from]: 0 }, q = [from];
+    while (q.length) { const s = q.shift(); for (const g of GATES) if (g.sys === s && !(g.to in dist) && gateKnown(g)) { dist[g.to] = dist[s] + 1; if (g.to === to) return dist[g.to]; q.push(g.to); } }
+    return 99;
+  }
   // the system being flown: these change when you pass through a gate. raw: before the save is loaded, list everything.
   let SYS = SY.tamsin, BODIES = [], STATIONS = [], SYS_GATES = [], SYS_SIGNALS = [], STAR_R = 2400, STAR_W = 3000, BELT_IN = 40000, BELT_OUT = 44000, EDGE = 82000;
   function setSystem(id, raw) {
@@ -1300,6 +1456,7 @@ h1 {
     orchidring: [0, 1], bloomport: [0, 2], azurequay: [0, 1], lagoonhigh: [1, 2], marbledock: [1, 2], glimmer: [1, 2],
     anvilforge: [1, 2], gristtown: [1, 3], bulkskim: [1, 2], marrowpit: [1, 3], fenhold: [2, 3], tarnrock: [2, 3], slagpost: [2, 3],
     dunerest: [2, 3], scourclaims: [2, 3], gallows: [3, 4] };
+  for (const s of ALL_STATIONS) if (s.tiers) TIER_RANGE[s.id] = s.tiers;
   const BOARD_MS = 15 * 60000, MAX_ACTIVE = 5, BOARD_N = 4;
   const MISSION_GUILD = { bounty: 'combat', patrol: 'combat', deliver: 'trade', mine: 'mining', survey: 'survey' };
   function cleanMission(m) {
@@ -2637,6 +2794,7 @@ h1 {
     orchidring: C.mend, bloomport: '#ff9ad0', azurequay: '#6ad0ff', lagoonhigh: C.ice, marbledock: '#d8e0f0', glimmer: '#ff9ad8',
     anvilforge: '#ff8a4a', gristtown: '#e0a070', bulkskim: '#d0a070', marrowpit: C.brass, fenhold: '#8ab070', tarnrock: '#c9a87e', slagpost: '#b8c8d8',
     dunerest: '#d8a868', scourclaims: C.brass, gallows: '#a8e060' };
+  for (const s of ALL_STATIONS) if (s.accent) STATION_ACCENT[s.id] = s.accent;
 
   // ---- colour helpers
   const hexRgb = hex => { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
@@ -2941,6 +3099,10 @@ h1 {
     rot:    { kind: 'gas', tilt: Math.acos(0.25), dir: 0.4, spin: 0.004, detail: 0.5, detailStretch: true, bump: 0, amb: 0.02, wrap: 0.1, atmo: '#d0f0a0', atmoK: 0.45, margin: 1.05,
               pal: { band1: '#d8e8b0', band2: '#7a9040', band3: '#2a3a14', storm: '#e0ff70', haze: '#f0ffe0' }, seed: 105 }
   };
+  // the outer reaches: stars in their own glow colours, and worlds that borrow a core world's look with a new shape
+  SYSTEMS.forEach((S, i) => { if (S.ext) BODY3D[S.star] = { kind: 'star', tilt: 1.05 + (i % 5) * 0.06, dir: (i % 7) * 0.3 - 0.9, spin: 0.002 + (i % 4) * 0.001, margin: 1,
+                                                          pal: { sunHot: S.glow[2], sunMid: S.glow[1], sunCool: S.glow[0] }, seed: 200 + i * 2 }; });
+  ALL_BODIES.forEach((b, i) => { if (b.like) BODY3D[b.id] = { ...BODY3D[b.like], seed: 300 + i * 1.7 }; });
   const B3 = {};
   for (const id in BODY3D) {
     const c = BODY3D[id];
@@ -3992,6 +4154,14 @@ h1 {
     reach: ['clear', 'clear', 'snow'], cairn: ['clear', 'dust', 'dust', 'cloudy'], lumen: ['clear', 'cloudy', 'rain', 'fog'], shard: ['clear', 'clear', 'snow'],
     crown: ['clear', 'clear', 'cloudy', 'rain', 'storm', 'fog'], gilt: ['clear', 'clear', 'dust'], regal: ['clear', 'cloudy', 'rain', 'storm'], orchid: ['clear', 'clear', 'cloudy', 'rain', 'fog'],
     lagoon: ['clear', 'clear', 'cloudy', 'rain', 'storm'], grist: ['clear', 'dust', 'cloudy'], fen: ['fog', 'rain', 'cloudy', 'storm', 'clear'], dune: ['clear', 'dust', 'dust'] };
+  // landing ports in the outer reaches take the scenery of the world they borrow their look from; a gas giant in the
+  // sky is their own system's
+  for (const b of ALL_BODIES) {
+    if (!b.like || !SURF[b.like]) continue;
+    const L = { ...SURF[b.like] };
+    if (L.giant) { const gg = ALL_BODIES.find(x => x.sys === b.sys && BODY3D[x.id] && BODY3D[x.id].kind === 'gas'); if (gg) L.giant = gg.id; else delete L.giant; }
+    SURF[b.id] = L; SURF_WX[b.id] = SURF_WX[b.like];
+  }
   const ORBIT_WX = ['clear', 'clear', 'aurora', 'meteors', 'flare'];
   const WX_NAME = { clear: '', cloudy: 'overcast', rain: 'rain', storm: 'thunderstorm', fog: 'fog', snow: 'ice flurries', dust: 'dust storm', ash: 'ash fall',
     smog: 'volcanic haze', aurora: 'aurora', meteors: 'meteor shower', flare: 'solar storm' };
@@ -4167,6 +4337,7 @@ h1 {
     crownport: 'ring', regalspire: 'spire', sceptreyard: 'industrial', giltworks: 'industrial', gildedbelt: 'mining',
     orchidring: 'wheel', lagoonhigh: 'spire', marbledock: 'ring', glimmer: 'mining',
     anvilforge: 'industrial', bulkskim: 'spire', marrowpit: 'mining', tarnrock: 'mining', slagpost: 'frontier', scourclaims: 'mining', gallows: 'frontier' };
+  for (const s of ALL_STATIONS) if (s.layout) STATION_LAYOUT[s.id] = s.layout;
   // a lit cylinder standing up, or lying along the view, and a sphere
   function cylV(S, x, y0, y1, r) {
     const { g, night, sunC } = S, cg = g.createLinearGradient(x - r, 0, x + r, 0);
@@ -5880,7 +6051,7 @@ h1 {
   }
 
   // ======================================================= system map
-  // Two views: one system's map (any system, not only the one you are in) and the star chart of all four.
+  // Two views: one system's map (any system, not only the one you are in) and the star chart of known space.
   // mapSel is a station id, a gate id, "m:<mission id>" or "sys:<system id>".
   const mapC = $('mapC'), mctx = mapC.getContext('2d');
   let mapSel = null, mapW = 0, mapH = 0, mapWasFlying = false, mapDirty = true, mapView = 'sys', mapSys = 'tamsin';
@@ -5927,7 +6098,28 @@ h1 {
     const dd = Math.max(d * k, Math.max(5, b.r * k * 1.7) + (s.site ? 8 : 16));
     return [cx + bx * k + dx / d * dd, cy + by * k + dy / d * dd];
   }
-  const chartPos = S => [S.at[0] * mapW, 40 + S.at[1] * (mapH - 90)];
+  // the star chart's view: chartZ times the scale that fits every known system, centred on chart point (chartCX, chartCY)
+  let chartZ = 1, chartCX = 0.5, chartCY = 0.5, chartBox = null, chartBoxKey = -1;
+  const CHART_MAXZ = 4;
+  function chartBounds() {
+    const known = SYSTEMS.filter(sysKnown);
+    if (chartBox && chartBoxKey === known.length) return chartBox;
+    const xs = known.map(S => S.at[0]), ys = known.map(S => S.at[1]);
+    chartBoxKey = known.length;
+    return chartBox = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+  }
+  // pixels per chart unit, across and down
+  const chartK = () => { const b = chartBounds(); return [(mapW - 70) / Math.max(0.2, b.x1 - b.x0) * chartZ, (mapH - 80) / Math.max(0.2, b.y1 - b.y0) * chartZ]; };
+  const chartPos = S => { const [kx, ky] = chartK(); return [mapW / 2 + (S.at[0] - chartCX) * kx, mapH / 2 - 6 + (S.at[1] - chartCY) * ky]; };
+  const chartAt = (sx, sy) => { const [kx, ky] = chartK(); return [chartCX + (sx - mapW / 2) / kx, chartCY + (sy - mapH / 2 + 6) / ky]; };
+  function chartClamp() {
+    chartZ = clamp(chartZ, 1, CHART_MAXZ);
+    const b = chartBounds(), hx = (b.x1 - b.x0) / 2 * (1 - 1 / chartZ) + 0.02, hy = (b.y1 - b.y0) / 2 * (1 - 1 / chartZ) + 0.02;
+    chartCX = clamp(chartCX, (b.x0 + b.x1) / 2 - hx, (b.x0 + b.x1) / 2 + hx); chartCY = clamp(chartCY, (b.y0 + b.y1) / 2 - hy, (b.y0 + b.y1) / 2 + hy);
+  }
+  // the chart opens zoomed in around a system; pinch out to see all of known space
+  function chartHome(id) { chartZ = 2.2; chartCX = SY[id].at[0]; chartCY = SY[id].at[1]; chartClamp(); }
+  function chartZoomAt(z, cx, cy, sx, sy) { chartZ = clamp(z, 1, CHART_MAXZ); const [kx, ky] = chartK(); chartCX = cx - (sx - mapW / 2) / kx; chartCY = cy - (sy - mapH / 2 + 6) / ky; chartClamp(); }
   const selSys = sel => !sel ? null : sel.startsWith('sys:') ? sel.slice(4) : ST[sel] ? ST[sel].sys : GT[sel] ? GT[sel].sys : sel.startsWith('s:') && SIG[sel.slice(2)] ? SIG[sel.slice(2)].sys
     : sel.startsWith('m:') && activeMission(sel.slice(2)) ? activeMission(sel.slice(2)).sys || null : null;
   function setMapHead() {
@@ -6064,32 +6256,54 @@ h1 {
     mapDirty = false;
   }
   function drawChart(g, pt) {
-    g.font = '700 12px Oxanium, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'top';
     // the gate route to the course, if it leads to another system
     const route = new Set(), goalSys = selSys(navTarget);
-    if (goalSys && goalSys !== SYS.id) { let s = SYS.id; for (let i = 0; i < 6 && s !== goalSys; i++) { const gt = routeGate(s, goalSys); if (!gt) break; route.add(gt.sys + '>' + gt.to); route.add(gt.to + '>' + gt.sys); s = gt.to; } }
+    if (goalSys && goalSys !== SYS.id) { let s = SYS.id; for (let i = 0; i < 60 && s !== goalSys; i++) { const gt = routeGate(s, goalSys); if (!gt) break; route.add(gt.sys + '>' + gt.to); route.add(gt.to + '>' + gt.sys); s = gt.to; } }
+    const known = SYSTEMS.filter(sysKnown), P = Object.fromEntries(known.map(S => [S.id, chartPos(S)]));
+    const off = ([x, y], m) => x < -m || x > mapW + m || y < -m || y > mapH + m;
+    // gates: faint lines; the route to your course in brass; rifts dashed in violet
     for (const gt of GATES) {
-      if (gt.sys > gt.to || !sysKnown(SY[gt.sys]) || !sysKnown(SY[gt.to])) continue;
-      const [x0, y0] = chartPos(SY[gt.sys]), [x1, y1] = chartPos(SY[gt.to]), on = route.has(gt.sys + '>' + gt.to);
-      g.strokeStyle = on ? rgba(C.brass, 0.9) : gt.rift ? rgba(C.violet, 0.5) : rgba(C.ice, 0.3); g.lineWidth = on ? 2.5 : 1.5; g.setLineDash([6, 6]); g.lineDashOffset = on && !reduceMotion ? -pt * 20 : 0;
-      g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.setLineDash([]); g.lineDashOffset = 0;
+      if (gt.sys > gt.to || !P[gt.sys] || !P[gt.to]) continue;
+      const [x0, y0] = P[gt.sys], [x1, y1] = P[gt.to], on = route.has(gt.sys + '>' + gt.to);
+      g.strokeStyle = on ? rgba(C.brass, 0.9) : gt.rift ? rgba(C.violet, 0.45) : rgba(C.ice, 0.2); g.lineWidth = on ? 2 : 1;
+      g.setLineDash(on || gt.rift ? [5, 5] : []); g.lineDashOffset = on && !reduceMotion ? -pt * 20 : 0;
+      g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
     }
-    for (const S of SYSTEMS) {
-      if (!sysKnown(S)) continue;
-      const [x, y] = chartPos(S), sel = mapSel === 'sys:' + S.id, here = S.id === SYS.id, r = 7 + S.starR / 400;
-      g.globalCompositeOperation = 'lighter'; glow(g, x, y, r * 7, S.glow[0], 0.5); glow(g, x, y, r * 2.6, S.glow[1], 0.8); glow(g, x, y, r, S.glow[2], 1); g.globalCompositeOperation = 'source-over';
-      if (tex[S.star]) g.drawImage(tex[S.star], x - r, y - r, r * 2, r * 2); else { g.fillStyle = S.glow[2]; circle(g, x, y, r); }
-      if (sel || here) {
-        const pr = reduceMotion ? 0.5 : (pt * 0.9) % 1;
-        g.strokeStyle = sel ? rgba(C.brass, 1 - pr) : rgba(C.ice, 0.8); g.lineWidth = 2; g.beginPath(); g.arc(x, y, r + 8 + (sel ? pr * 12 : 0), 0, TAU); g.stroke();
+    g.setLineDash([]); g.lineDashOffset = 0;
+    // stars: small glowing dots, with a ring on the one you are in and a pulse on the one picked
+    const dotR = S => 2.6 + S.starR / 1000, rank = S => mapSel === 'sys:' + S.id ? 2 : S.id === SYS.id ? 1 : 0;
+    for (const S of known) {
+      if (off(P[S.id], 30)) continue;
+      const [x, y] = P[S.id], r = dotR(S);
+      g.globalCompositeOperation = 'lighter'; glow(g, x, y, r * 4, S.glow[0], 0.45); glow(g, x, y, r * 1.7, S.glow[1], 0.9); g.globalCompositeOperation = 'source-over';
+      g.fillStyle = S.glow[2]; circle(g, x, y, r * 0.75);
+      if (S.id === SYS.id) { g.strokeStyle = rgba(C.ice, 0.85); g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, r + 5, 0, TAU); g.stroke(); }
+      if (rank(S) === 2) { const pr = reduceMotion ? 0.5 : (pt * 0.9) % 1; g.strokeStyle = rgba(C.brass, 1 - pr); g.lineWidth = 2; g.beginPath(); g.arc(x, y, r + 5 + pr * 10, 0, TAU); g.stroke(); }
+    }
+    // labels: the name, and the security level under it, wherever they overlap nothing; the picked system and yours
+    //      go first. Where it is crowded a label drops its second line, then hides until you zoom in.
+    const placed = known.filter(S => !off(P[S.id], 30)).map(S => { const [x, y] = P[S.id], r = dotR(S) + 1; return { l: x - r, t: y - r, r: x + r, b: y + r }; });
+    const nameF = '700 12px Oxanium, system-ui, sans-serif', secF = '600 10px Barlow, system-ui, sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'top'; g.lineJoin = 'round';
+    for (const S of [...known].sort((a, b) => rank(b) - rank(a))) {
+      if (off(P[S.id], 0)) continue;
+      const [x, y] = P[S.id], r = dotR(S) + 3, sec = SEC[S.sec].short;
+      g.font = nameF; const nw = g.measureText(S.name).width; g.font = secF; const w = Math.max(nw, g.measureText(sec).width) + 4;
+      let spot = null, two = true;
+      for (const [h, tw] of [[25, true], [13, false]]) {
+        for (const [cx, top] of [[x, y + r], [x, y - r - h], [x + r + w / 2 + 2, y - h / 2], [x - r - w / 2 - 2, y - h / 2]]) {
+          const R = { l: cx - w / 2, t: top, r: cx + w / 2, b: top + h };
+          if (R.l < 2 || R.r > mapW - 2 || R.t < 2 || R.b > mapH - 2) continue;
+          if (!placed.some(q => q.l < R.r && R.l < q.r && q.t < R.b && R.t < q.b)) { spot = R; two = tw; break; }
+        }
+        if (spot) break;
       }
-      const n = ALL_STATIONS.filter(s => s.sys === S.id && stationOpen(s)).length;
-      const sub = here ? 'You are here' : S.deep ? (save.charted.includes(S.id) ? 'Charted · outpost open' : `Uncharted · depth ${S.deep}`) : `${n} station${n === 1 ? "" : "s"} · toll ${fmt(S.toll)} cr`;
-      g.font = '500 11px Barlow, system-ui, sans-serif';
-      const half = g.measureText(sub).width / 2 + 6, lx = clamp(x, half, mapW - half);
-      g.fillStyle = C.dim; g.fillText(sub, lx, y + r + 28);
-      g.fillStyle = SEC[S.sec].color; g.fillText(SEC[S.sec].name, lx, y + r + 42);
-      g.font = '700 13px Oxanium, system-ui, sans-serif'; g.fillStyle = sel ? C.brass : '#ffffff'; g.fillText(S.name.toUpperCase(), lx, y + r + 12);
+      if (!spot) { if (!rank(S)) continue; spot = { l: x - w / 2, t: y + r, r: x + w / 2, b: y + r + 25 }; }
+      placed.push(spot);
+      const cx = (spot.l + spot.r) / 2;
+      g.strokeStyle = 'rgba(5,7,12,0.85)'; g.lineWidth = 3;
+      g.font = nameF; g.strokeText(S.name, cx, spot.t); g.fillStyle = rank(S) === 2 ? C.brass : '#eef2f6'; g.fillText(S.name, cx, spot.t);
+      if (two) { g.font = secF; g.strokeText(sec, cx, spot.t + 13); g.fillStyle = SEC[S.sec].color; g.fillText(sec, cx, spot.t + 13); }
     }
   }
   function drawSystemMap(g, t, pt) {
@@ -6241,7 +6455,7 @@ h1 {
       return;
     }
     const s = mapSel && ST[mapSel];
-    if (!s) { $('miName').textContent = mapView === 'chart' ? 'Tap a system' : 'Tap a station or gate · drag and pinch to look around'; $('miLine1').textContent = mapView === 'chart' ? 'Gates link the systems, and each jump costs a toll. Rifts lead to the deep systems your survey ships have found.' : `${SEC[SY[mapSys].sec].name}: ${SEC[SY[mapSys].sec].about} Prices you have seen show up here.`; b.hidden = true; return; }
+    if (!s) { $('miName').textContent = mapView === 'chart' ? 'Tap a system' : 'Tap a station or gate · drag and pinch to look around'; $('miLine1').textContent = mapView === 'chart' ? 'Drag and pinch to look around. Gates link the systems, and each jump costs a toll. Rifts lead to the deep systems your survey ships have found.' : `${SEC[SY[mapSys].sec].name}: ${SEC[SY[mapSys].sec].about} Prices you have seen show up here.`; b.hidden = true; return; }
     const t = nowS(), [yx, yy] = you(), [sx, sy] = stationPos(s, t);
     const here = mode === 'docked' && save.at === s.id, d = Math.hypot(sx - yx, sy - yy);
     $('miName').textContent = s.name;
@@ -6263,7 +6477,7 @@ h1 {
     const t = nowS();
     let chosen = null, bd = 34;
     const consider = (id, x, y) => { const d = Math.hypot(x - mx, y - my); if (d < bd) { bd = d; chosen = id; } };
-    if (mapView === 'chart') { bd = 50; for (const S of SYSTEMS) if (sysKnown(S)) consider('sys:' + S.id, ...chartPos(S)); }
+    if (mapView === 'chart') { bd = 32; for (const S of SYSTEMS) if (sysKnown(S)) consider('sys:' + S.id, ...chartPos(S)); }
     else {
       const k = mapScale(), [ox, oy] = mapOrigin();
       for (const s of ALL_STATIONS) if (s.sys === mapSys && stationOpen(s)) consider(s.id, ...mapPos(s, t));
@@ -6285,7 +6499,7 @@ h1 {
   const mapWorld = (sx, sy) => { const k = mapScale(); return [mapCX + (sx - mapW / 2) / k, mapCY + (sy - mapH / 2) / k]; };
   function mapToChart() {
     mapPtr.clear(); mapGest = null; mapAnim = null;
-    mapView = 'chart'; mapSel = 'sys:' + mapSys; setMapHead(); renderMapInfo();
+    mapView = 'chart'; mapSel = 'sys:' + mapSys; chartHome(mapSys); setMapHead(); renderMapInfo();
   }
   mapC.addEventListener('pointerdown', e => {
     e.preventDefault();
@@ -6293,7 +6507,7 @@ h1 {
     const p = mapXY(e); mapPtr.set(e.pointerId, p); mapAnim = null;
     if (mapPtr.size === 1) mapGest = { tap: true, sx: p[0], sy: p[1], last: p };
     else if (mapPtr.size === 2 && mapView === 'sys') { const q = mapPair(), [wx, wy] = mapWorld(q.mx, q.my); mapGest = { d0: q.d, z0: mapZ, wx, wy }; }
-    else if (mapPtr.size === 2) mapGest = { d0: mapPair().d, chart: true };
+    else if (mapPtr.size === 2) { const q = mapPair(), [cx, cy] = chartAt(q.mx, q.my); mapGest = { d0: q.d, cz0: chartZ, cx, cy, chart: true }; }
     else if (mapGest) mapGest.tap = false;
   });
   mapC.addEventListener('pointermove', e => {
@@ -6303,11 +6517,13 @@ h1 {
     if (mapPtr.size === 1 && mapGest.last) {
       if (Math.hypot(p[0] - mapGest.sx, p[1] - mapGest.sy) > 8) mapGest.tap = false;
       if (!mapGest.tap && mapView === 'sys') { const k = mapScale(); mapCX -= (p[0] - mapGest.last[0]) / k; mapCY -= (p[1] - mapGest.last[1]) / k; mapClampView(); }
+      else if (!mapGest.tap) { const [kx, ky] = chartK(); chartCX -= (p[0] - mapGest.last[0]) / kx; chartCY -= (p[1] - mapGest.last[1]) / ky; chartClamp(); }
       mapGest.last = p;
     } else if (mapPtr.size >= 2 && mapGest.chart) {
-      // spreading two fingers on the star chart opens the system between them
-      const q = mapPair();
-      if (q.d / mapGest.d0 > 1.4) {
+      // pinching zooms the star chart; spreading on past its closest zoom opens the system between your fingers
+      const q = mapPair(), z = mapGest.cz0 * q.d / mapGest.d0;
+      if (z <= CHART_MAXZ * 1.35) chartZoomAt(z, mapGest.cx, mapGest.cy, q.mx, q.my);
+      else {
         let best = null, bd = Infinity;
         for (const S of SYSTEMS) { if (!sysKnown(S)) continue; const [x, y] = chartPos(S), d = Math.hypot(x - q.mx, y - q.my); if (d < bd) { bd = d; best = S; } }
         mapPtr.clear(); mapGest = null;
@@ -6330,7 +6546,7 @@ h1 {
   mapC.addEventListener('pointercancel', mapUp);
   mapC.addEventListener('wheel', e => {
     e.preventDefault();
-    if (mapView !== 'sys') return;
+    if (mapView === 'chart') { const [sx, sy] = mapXY(e), [cx, cy] = chartAt(sx, sy); chartZoomAt(chartZ * Math.exp(-e.deltaY * 0.0015), cx, cy, sx, sy); return; }
     mapAnim = null;
     const [sx, sy] = mapXY(e), [wx, wy] = mapWorld(sx, sy), z = mapZ * Math.exp(-e.deltaY * 0.0015);
     if (z < 0.85 && mapZ <= 1.001) { mapToChart(); return; }
@@ -6356,7 +6572,7 @@ h1 {
   });
   $('mapViewBtn').addEventListener('click', () => {
     if (mapView === 'chart') { mapView = 'sys'; mapSys = selSys(mapSel) || mapSys; mapHome(false); }
-    else { mapView = 'chart'; mapSel = 'sys:' + mapSys; }
+    else { mapView = 'chart'; mapSel = 'sys:' + mapSys; chartHome(mapSys); }
     setMapHead(); renderMapInfo();
   });
   $('mapClose').addEventListener('click', closeMap);

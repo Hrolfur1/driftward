@@ -1,6 +1,6 @@
 # Driftward
 
-An open-space trading, mining, exploration and combat game for phones (iOS and Android) and desktop browsers. You fly a ship across ten star systems joined by jump gates, and find six more beyond hidden rifts. You trade between stations, mine rare ores, scan signals, take contracts for four guilds, climb their ranks, buy bigger ships, and refit and paint them. Progress is saved to the player's Claude account.
+An open-space trading, mining, exploration and combat game for phones (iOS and Android) and desktop browsers. You fly a ship across forty star systems joined by jump gates, and find six more beyond hidden rifts. You trade between stations, mine rare ores, scan signals, take contracts for four guilds, climb their ranks, buy bigger ships, and refit and paint them. Progress is saved to the player's Claude account.
 
 - **Play it:** https://claude.ai/artifact/Qtub37NR7gg9mzJk5HvoAH (private until shared from the artifact's Share menu)
 - **Install it as an app:** https://hrolfur1.github.io/driftward/ (public; see below)
@@ -45,6 +45,9 @@ Then open http://127.0.0.1:5175. Locally the game saves to the browser's localSt
   - **Marrow:** an orange mining system between Calyx and Aurum.
   - **Tarn** and **Scour:** frontier systems past Cassia.
   - **Carrion:** the pirate stronghold beyond Hollow, with one black market.
+  - **The outer reaches:** 30 more systems around the core, in four regions: west past Tamsin (Linden to Thorn and Mistral), north past Calyx and Marrow (Quill to Hex), east past Carrion and Tarn (Rook to Zenith), and south past Vesper and Scour (Coral to Obsidian). Each region mixes all four security levels, safest near the core.
+    - They are written as short specs in `EXT` (name, security, chart position, star colours, about, worlds and stations) and built when the page loads. Each world borrows the look of a core world of its kind (`EXT_WORLDS`) with its own shape; only worlds with port scenery (`EXT_PORTS`) carry landing ports. Each station type in `EXT_KIND` sets what it trades, its description and its station layout. Edge, belt, danger, toll, pay and ores follow from security and distance from the core.
+    - `EXT_LINKS` lists their gates. Each gate faces the system it leads to (`free()` turns it aside from another gate). `hops()` counts jumps by breadth-first search.
 - **Security:** each system has a level (`sec`, described in `SEC`). The busiest systems are the safest.
   - High (Tamsin, Aurum, Cassia): no pirates but bounty targets. Militia patrol ships (`law`) fly between stations.
   - Medium (Calyx, Vesper, Marrow): pirate packs (`packs`) roam between waypoints and show on the radar and the system map. Within reach they attack; a broken pack is replaced elsewhere after 75 seconds.
@@ -54,10 +57,10 @@ Then open http://127.0.0.1:5175. Locally the game saves to the browser's localSt
 - **Pirates:** `PIRATE_KIND` holds raiders, gunships (twin guns, about three times the hull), frigates (turrets that fire in any direction), carriers (turrets, and up to four fighters out at once) and fighters. Heavy ships drop more cargo and pay larger bounties.
   - Fly into a gate's ring and tap the gate button. You come out at the paired gate in the next system.
   - A course set for a station in another system leads to the next gate on the way, then carries on after you arrive.
-  - The map has a Star chart view of every known system and can show any system's map.
+  - The map has a Star chart view of every known system and can show any system's map. The chart shows each system as a small star with its name and security level. Where labels would overlap, a label drops its security line, then hides until you zoom in.
     - Your own system's map opens zoomed in on your ship (`mapHome()`), with a quick zoom-out. Drag to pan, pinch or scroll to zoom, and tap to select. The target button re-centres on you.
     - `mapZ` is the zoom over the scale that fits the whole system, and (`mapCX`, `mapCY`) is the world point at the centre.
-    - Pinching out past the whole system switches to the star chart. Spreading two fingers on the chart opens the system between them.
+    - Pinching out past the whole system switches to the star chart, which opens zoomed in on that system (`chartHome()`). Drag to pan and pinch or scroll to zoom out to all of known space (`chartZ`, `chartCX`, `chartCY`). Spreading past the closest zoom opens the system between your fingers.
   - Only the system you are in is simulated. `setSystem()` swaps the `BODIES`, `STATIONS`, star, belt and edge globals, and `enterSystem()` frees the last system's surface maps and queues the new ones.
 - **World:** each system has a star, two to five giant planets (600 to 3,000 world units across, against ships of 12 to 56), an asteroid belt with a mining camp, orbital stations and surface ports. Fly over a port's pad and tap Land; the docked screen then shows the planet's surface. Positions come from the wall clock, so they are the same on every device. Saves made before the first system grew carry a missing `ws`, and `normalize()` stretches their bounty markers out to the new scale.
 - **Graphics:**
@@ -95,7 +98,7 @@ Then open http://127.0.0.1:5175. Locally the game saves to the browser's localSt
   - Derelict signals also drop salvage.
 - **Mining:** belt asteroids come in four classes (`cls`), with each system's mix in `ores`.
   - Common rocks give ore and water.
-  - Dense rocks give platinum and need a grade 1 mining rig. Core rocks give star crystals and need grade 2. Void rocks, found only in depth 2 and 3 systems, give void matter and need grade 3.
+  - Dense rocks give platinum and need a grade 1 mining rig. Core rocks give star crystals and need grade 2. Void rocks, found in depth 2 and 3 systems and a few in the unsafe outer systems, give void matter and need grade 3.
   - A rig is the ship's `rig` field. Shots without a high enough rig only spark off the rock.
   - Platinum, star crystals and void matter are `rare` goods: no station sells them, and some stations pay a premium for them.
 - **Guilds:** the Traders' Guild, Militia, Miners' Union and Survey Corps each give a rank from 0 to 10 (`GUILD_XP` thresholds).
