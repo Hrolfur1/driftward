@@ -43,6 +43,10 @@ Then open http://127.0.0.1:5175. Locally the game saves to the browser's localSt
 
 ## What is in the game
 
+- **First-voyage guide:** a new captain gets a step-by-step guide through one trade run and a first contract: buy a cargo, set a course, launch, fly there, dock, sell, and take a contract.
+  - Each step shows as a card on the station sheet and as a strip under the course line in flight, and the control to use next pulses. A step moves on as soon as the player has done it, however they got there (`tutCheck()` runs every frame).
+  - The suggested run is a good made at the current station that another station in the same system wants, preferring stations whose contract board starts below Hard. The contract step points at the easiest contract on the board, or sends the player back to a station with easier work.
+  - Finishing pays a one-time starter grant of 750 credits (`TUT_GRANT`). The card's Skip the guide link ends it early, and Replay the guide on the Services tab starts it again (without a second grant).
 - **Flight:**
   - Drag anywhere to steer. The speed bar sets speed, and its top notch is Cruise.
   - Shield blocks all hits for a few seconds. Guns auto-aim at pirates.
@@ -176,6 +180,7 @@ The artifact declares the `db` and `user` capabilities. Each player's save is on
 - Bounty missions carry a `sys`; older saves default to their giver's system.
 - `look`, `gear` and `owned` hold the paint job, fitted gun, module and mining head (`gear.head`, default `stock`), and fittings bought.
 - `guild` holds experience per guild. `found`, `charted` and `scanned` record exploration, and `data` holds unsold survey data. `seen` marks that the player has seen the notice about these features.
+- `tut` is the first-voyage guide: `s` is the step (0 to `TUT_LAST`, or -1 when finished or skipped), `from` and `dest` the stations of the first trade run, `hold` the cargo when docking to sell, and `paid` whether the starter grant was paid. Saves from before the guide (with an `updatedAt` but no `tut`) skip it.
 - `stories` lists the adventures finished. An adventure in progress is a mission of kind `story` with its `step`; hunts, escorts (with the freighter's `hp` and `waves` done) and rescues (`aboard`, `sprung`) are missions too, all checked by `cleanMission()`.
 - `stash` holds stored goods: `{ station: { good: { q, c } } }`, units and average price paid. `normalize()` drops unknown stations and goods.
 - `upg.turrets` is the Turret mounts refit, capped at the hull's `mounts`.

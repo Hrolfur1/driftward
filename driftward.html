@@ -209,6 +209,24 @@ h1 {
 .muted { margin: 0; color: var(--dim); font-size: .9rem; }
 .flash { margin: 0; padding: 10px 14px; border-radius: 12px; background: rgba(134, 207, 162, .1); border: 1px solid rgba(134, 207, 162, .3); color: var(--mend); font-weight: 500; }
 .flash.bad { background: rgba(233, 120, 106, .1); border-color: rgba(233, 120, 106, .35); color: var(--coral); }
+/* first-voyage guide: a card on the station sheet, a strip in the flight HUD, and a pulse on the control to use next */
+.tut { display: grid; gap: 8px; padding: 14px; border-radius: 16px; border: 1px solid rgba(227, 180, 103, .45);
+  background: linear-gradient(135deg, rgba(227, 180, 103, .13), rgba(227, 180, 103, .03)); box-shadow: inset 3px 0 0 var(--brass); }
+.tut h3 { margin: 0; font: 700 1.1rem/1.2 var(--display); color: #fff; }
+.tut p { margin: 0; font-size: .92rem; }
+.tut-steps { display: flex; gap: 4px; }
+.tut-steps i { flex: 1; height: 4px; border-radius: 2px; background: rgba(141, 149, 166, .25); }
+.tut-steps i.on { background: var(--brass); }
+.tut-acts { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.tut-acts .chip-btn { min-height: 44px; }
+.tut-bar { pointer-events: none; justify-self: start; max-width: calc(100% - 104px); padding: 7px 12px; border-radius: 8px; font-size: .8rem; line-height: 1.3;
+  border-color: rgba(227, 180, 103, .45); box-shadow: inset 3px 0 0 var(--brass); }
+.tut-bar b { display: block; margin-bottom: 2px; font: 700 .64rem/1.2 var(--display); letter-spacing: .14em; text-transform: uppercase; color: var(--brass); }
+.tut-glow { animation: tutGlow 1.4s ease-in-out infinite; }
+@keyframes tutGlow {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(227, 180, 103, .95), 0 0 0 5px rgba(227, 180, 103, .25); }
+  50% { box-shadow: 0 0 0 2px rgba(227, 180, 103, .95), 0 0 0 11px rgba(227, 180, 103, 0); }
+}
 .card-s { padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: linear-gradient(180deg, rgba(22, 27, 37, .7), rgba(15, 19, 28, .7)); }
 
 .hold-card { display: grid; gap: 8px; }
@@ -437,6 +455,7 @@ h1 {
 }
 @media (prefers-reduced-motion: reduce) {
   #dockBtn, .toast { animation: none; }
+  .tut-glow { animation: none; box-shadow: 0 0 0 3px var(--brass); }
 }
 </style>
 
@@ -500,6 +519,7 @@ h1 {
       <button class="auto-btn glass" id="autoBtn" type="button" hidden aria-pressed="false"><svg class="i"><use href="#i-auto"/></svg><span id="autoTxt">Autopilot</span></button>
       <button class="auto-btn glass" id="jumpBtn" type="button" hidden><svg class="i"><use href="#i-jump"/></svg><span id="jumpTxt">Jump</span></button>
     </div>
+    <div class="tut-bar glass" id="tutBar" hidden aria-live="polite"></div>
     <div class="radar-slot" id="radarSlot" aria-hidden="true"></div>
   </div>
   <div class="flight-ctrls" id="flightCtrls" hidden>
@@ -1623,12 +1643,15 @@ h1 {
     get(k) { try { return localStorage.getItem(k); } catch { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch {} }
   };
+  // first-voyage guide: steps 0..TUT_LAST, then -1 once finished or skipped
+  const TUT_LAST = 7, TUT_GRANT = 750;
   function freshSave() {
     return { v: 2, credits: 1000, ship: 'wren', hull: 6, upg: { weapons: 0, engines: 0, racks: 0, plating: 0, turrets: 0 },
       look: { paint: 'stock', trim: 'brass', pattern: 'band', flame: 'brass', canopy: 'blue', name: '' }, gear: { gun: 'pulse', mod: 'none', head: 'stock' }, owned: ['pulse', 'none', 'stock'],
       cargo: {}, cost: {}, stash: {}, at: 'meridian', known: {}, market: {}, events: [], nextEventAt: 0, board: {}, missions: [],
       stats: { trades: 0, profit: 0, bounties: 0, kills: 0, mined: 0, dist: 0, ships: 1, tows: 0, missions: 0, visited: ['meridian'] },
       guild: { trade: 0, combat: 0, mining: 0, survey: 0 }, found: [], charted: [], scanned: [], data: 0, seen: 3, fleet: [], stories: [],
+      tut: { s: 0, from: '', dest: '', hold: 0, paid: false },
       migrated: false, ws: 2, updatedAt: 0 };
   }
   function normalize(s) {
@@ -1653,6 +1676,11 @@ h1 {
     // adventures finished, each once
     if (Array.isArray(s.stories)) f.stories = [...new Set(s.stories.filter(id => STORIES[id]))];
     f.data = Math.floor(num(s.data, 0));
+    // the first-voyage guide: its step, where the first cargo came from and where it sells; saves from before the guide skip it
+    if (s.tut && typeof s.tut === 'object') {
+      const n = Math.floor(num(s.tut.s, -1, -1));
+      f.tut = { s: n > TUT_LAST ? -1 : n, from: ST[s.tut.from] ? s.tut.from : '', dest: ST[s.tut.dest] ? s.tut.dest : '', hold: Math.floor(num(s.tut.hold, 0)), paid: !!s.tut.paid };
+    } else if (s.updatedAt) f.tut = { s: -1, from: '', dest: '', hold: 0, paid: true };
     const portOk = id => ST[id] && (!ST[id].outpost || f.charted.includes(ST[id].sys));
     f.at = portOk(s.at) ? s.at : 'meridian';
     // stored ships: each keeps its own hull, refits, paint and fittings, and waits at a station
@@ -1813,7 +1841,7 @@ h1 {
       const bonus = Math.min(25000, Math.floor(legacyScrap * 5));
       save.credits += bonus; save.migrated = true;
       showNotice(`Welcome back, captain. The scrap you salvaged in the old Driftward was sold for ${fmt(bonus)} credits.`);
-    } else if (save.stats.trades === 0) {
+    } else if (save.stats.trades === 0 && save.tut.s < 0) {
       showNotice('Buy goods where they are made and sell them where they are in demand. Open the map to see each station and how safe each system is.');
     }
     if (save.seen < 3) {
@@ -5892,8 +5920,22 @@ h1 {
 
   // ======================================================= HUD
   const icon = (id, cls) => `<svg class="i${cls ? ' ' + cls : ''}" aria-hidden="true"><use href="#${id}"/></svg>`;
+  // the guide's strip under the course line, while a step has something to say in flight
+  function tutHud() {
+    const t = save.tut, S = t.s >= 0 ? TUT[t.s] : null, text = S && S.fly ? S.fly() : '', bar = $('tutBar');
+    const key = t.s + '|' + text;
+    if (hudCache.tut !== key) {
+      hudCache.tut = key;
+      bar.hidden = !text; bar.textContent = '';
+      if (text) bar.append(el('b', '', `Guide · step ${t.s + 1} of ${TUT_LAST} · ${S.title}`), text);
+    }
+    // messages drop below the strip while it shows
+    const top = text ? Math.round(bar.offsetTop + bar.offsetHeight + 8) : 0;
+    if (hudCache.tutTop !== top) { hudCache.tutTop = top; $('toasts').style.top = top ? `max(${top}px, calc(172px + env(safe-area-inset-top, 0px)))` : ''; }
+  }
   function syncHud() {
     const s = ship();
+    tutHud();
     const credits = Math.floor(save.credits);
     if (hudCache.cr !== credits) { hudCache.cr = credits; $('hCredits').textContent = fmt(credits); }
     const hold = holdUsed() + '/' + s.cargo;
@@ -6003,6 +6045,148 @@ h1 {
       else if (id === 'missions' && save.missions.length) b.appendChild(el('i', 'dot m'));
     }
   }
+  // ---------- first-voyage guide: one trade run and a first contract, step by step
+  // Each step says what to do when docked and in flight, which control to pulse, and when it is done;
+  // tutCheck runs every frame and moves on as soon as the player has done it, however they got there.
+  const tutGood = () => { let best = null; for (const [gid, q] of Object.entries(save.cargo)) if (!best || q > save.cargo[best]) best = gid; return best; };
+  // a station whose contract board starts below Hard, which is safe enough for a first visit
+  const tutSafe = id => (TIER_RANGE[id] || [0, 1])[0] < 2;
+  // the station in the same system that pays best for a good, among those that want it; safe ones first
+  function tutSellAt(gid, from) {
+    const st = ST[from] || ST[save.at]; let best = null;
+    if (!gid) return null;
+    for (const o of ALL_STATIONS) {
+      if (o.sys !== st.sys || o.id === st.id || o.outpost || o.prof[gid] !== 'C') continue;
+      const p = sellPrice(o, gid), safe = tutSafe(o.id);
+      if (!best || (safe && !best.safe) || (safe === best.safe && p > best.p)) best = { o, p, safe };
+    }
+    return best && best.o;
+  }
+  // the easiest contract on a station's board for a new ship: low tier first, then deliveries and mining before fights
+  const TUT_EASE = { deliver: 0, mine: 1, escort: 2, patrol: 3, bounty: 4, rescue: 5, survey: 8, hunt: 9 };
+  const TUT_KIND = { deliver: 'delivery', mine: 'mining order', escort: 'escort', patrol: 'patrol', bounty: 'bounty', rescue: 'rescue', survey: 'survey', hunt: 'warlord hunt' };
+  function tutEasy(st) {
+    let best = null;
+    for (const m of missionBoard(st)) {
+      const k = m.tier * 10 + (TUT_EASE[m.kind] ?? 7);
+      if (!best || k < best.k) best = { m, k };
+    }
+    return best && best.m.tier < 2 ? best.m : null;
+  }
+  // where to find easy work when this station has none: where the voyage started, or the capital
+  const tutWorkAt = () => save.tut.from && tutSafe(save.tut.from) && save.tut.from !== save.at ? save.tut.from : save.at !== 'meridian' ? 'meridian' : null;
+  // the best first run from a station: a good made there that another station in the system wants
+  function tutRoute(st) {
+    let best = null;
+    for (const g of GOODS) {
+      if (g.rare || st.prof[g.id] !== 'P') continue;
+      const to = tutSellAt(g.id, st.id); if (!to) continue;
+      const gain = sellPrice(to, g.id) - buyPrice(st, g.id);
+      if (!best || gain > best.gain) best = { g, to, gain };
+    }
+    return best;
+  }
+  const tutDest = () => save.tut.dest ? ST[save.tut.dest].name : 'a station that wants it';
+  const tutCargo = () => { const g = tutGood(); return g ? G[g].name : 'your cargo'; };
+  let tutGranted = false, tutSkipArmed = false, tutSel = null;
+  // a one-tap course to the station that wants the cargo, while docked and not already set
+  const tutCourse = () => mode === 'docked' && save.tut.dest && navTarget !== save.tut.dest && save.at !== save.tut.dest &&
+    { label: `Set course for ${tutDest()}`, go: () => { navTarget = save.tut.dest; flash = { text: `Course set for ${tutDest()}.` }; renderStation(); } };
+  const TUT = [
+    { title: 'Buy a cargo',
+      dock: () => { const r = tutRoute(ST[save.at]); return r ? `${ST[save.at].name} makes ${r.g.name}, and ${r.to.name} pays more for it. On the Market tab, find ${r.g.name} and tap Buy max.`
+        : 'On the Market tab, buy a good tagged Made here. Goods are cheapest where they are made.'; },
+      fly: () => 'Dock at a station and buy a cargo on its Market tab.',
+      glow: () => { if (mode !== 'docked') return null; if (tab !== 'market') return '#tab-market'; const r = tutRoute(ST[save.at]); return r ? '#bm-' + r.g.id : null; },
+      done: () => holdUsed() > 0,
+      exit: () => { const to = tutSellAt(tutGood(), save.at); save.tut.from = save.at; save.tut.dest = to ? to.id : ''; } },
+    { title: 'Set a course',
+      dock: () => save.tut.dest ? `${tutDest()} wants your ${tutCargo()}. Tap Map, tap ${tutDest()}, then Set course.`
+        : `Tap Map and tap the other stations to see what they want. Pick one that wants your ${tutCargo()} and tap Set course.`,
+      fly: () => save.tut.dest ? `Tap the map button, tap ${tutDest()}, then Set course.` : 'Tap the map button, pick a station that wants your cargo, then Set course.',
+      act: tutCourse,
+      glow: () => !$('mapScreen').hidden ? '#miCourse' : mode === 'docked' ? '#stMapBtn' : '#mapBtn',
+      done: () => !!navTarget && navTarget !== save.at },
+    { title: 'Launch',
+      dock: () => 'Tap Launch to undock. The first time, a card shows the flight controls.',
+      glow: () => '#launchBtn',
+      done: () => mode === 'flying' },
+    { title: 'Fly there',
+      dock: () => `Launch and fly to ${tutDest()}.`,
+      act: tutCourse,
+      fly: () => !navTarget ? `Set a course for ${tutDest()} on the map.`
+        : `Tap Autopilot to fly to ${navName()}, or drag anywhere to steer and push the speed bar up.` + ($('jumpBtn').hidden ? '' : ' Tap Jump to cross the system in seconds.'),
+      glow: () => mode !== 'flying' ? '#launchBtn' : !navTarget ? '#mapBtn' : F && !F.auto && !$('autoBtn').hidden ? '#autoBtn' : !$('jumpBtn').hidden ? '#jumpBtn' : null,
+      done: () => mode === 'flying' ? !!(dockable && !dockable.to && dockable.id !== save.tut.from) : mode === 'docked' && save.at !== save.tut.from },
+    { title: 'Dock',
+      dock: () => `Launch and fly to ${tutDest()}.`,
+      act: tutCourse,
+      fly: () => dockable && !dockable.to ? `You are in reach of ${dockable.name}. Tap ${$('dockBtn').textContent.trim() || 'Dock'} to go aboard.` : `Fly back within reach of ${tutDest()} and tap Dock.`,
+      glow: () => mode === 'flying' ? '#dockBtn' : '#launchBtn',
+      done: () => mode === 'docked' && save.at !== save.tut.from },
+    { title: 'Sell your cargo',
+      enter: () => { save.tut.hold = holdUsed(); },
+      dock: () => `On the Market tab, tap Sell all on ${tutCargo()}. The line under each good in your hold shows what you paid and what you gain on each unit here.`,
+      fly: () => `Dock and sell your ${tutCargo()} on the Market tab.`,
+      glow: () => mode !== 'docked' ? null : tab !== 'market' ? '#tab-market' : tutGood() ? '#sa-' + tutGood() : null,
+      done: () => holdUsed() === 0 || holdUsed() < save.tut.hold },
+    { title: 'Take a contract',
+      dock: () => {
+        const m = tutEasy(ST[save.at]), w = tutWorkAt();
+        if (m) return `Stations post paid work for four guilds: trading, combat, mining and surveying. Open the Missions tab and accept the ${TIERS[m.tier].name.toLowerCase()} ${TUT_KIND[m.kind] || 'contract'}, which suits a new ship.`;
+        return `Contracts at ${ST[save.at].name} are Hard or worse, too much for a new ship. ` + (w ? `${ST[w].name} posts easier work: fly there and accept an Easy or Standard contract on its Missions tab.` : 'Come back later for easier work, or try another station.');
+      },
+      act: () => { if (mode !== 'docked' || tutEasy(ST[save.at])) return null; const w = tutWorkAt(); return w && navTarget !== w && { label: `Set course for ${ST[w].name}`, go: () => { navTarget = w; flash = { text: `Course set for ${ST[w].name}.` }; renderStation(); } }; },
+      fly: () => 'Dock at a station and accept an Easy or Standard contract on its Missions tab.',
+      glow: () => { if (mode !== 'docked') return null; const m = tutEasy(ST[save.at]); return !m ? (navTarget ? '#launchBtn' : null) : tab !== 'missions' ? '#tab-missions' : '#ma-' + m.id; },
+      done: () => save.missions.length > 0 },
+    { title: 'Ready to fly solo',
+      enter: () => { if (!save.tut.paid) { save.tut.paid = true; save.credits += TUT_GRANT; tutGranted = true; } },
+      dock: () => (tutGranted ? `The Port Authority sends you a starter grant of ${fmt(TUT_GRANT)} credits. ` : '') +
+        'Your contract waits in the Logbook, where Set course points you to it. When pirates open fire, raise your shield and your guns aim for you. Refit your ship on the Hangar tab, and replay this guide from the Services tab.',
+      act: () => ({ label: 'Finish', go: () => { save.tut.s = -1; persist(); renderStation(); } }),
+      done: () => mode === 'flying' }
+  ];
+  function tutAdvance() {
+    const t = save.tut, S = TUT[t.s];
+    if (S.exit) S.exit();
+    t.s = t.s >= TUT_LAST ? -1 : t.s + 1;
+    if (t.s >= 0 && TUT[t.s].enter) TUT[t.s].enter();
+    tutSkipArmed = false; hudCache.tut = null;
+    persist();
+    if (t.s >= 0) { tone(660, 0.12, 'triangle', 0.05); tone(990, 0.16, 'triangle', 0.045, null, 0.09); }
+    if (mode === 'docked') renderStation(); else tutGlow();
+  }
+  function tutCheck() {
+    for (let i = 0; i < 4 && save.tut.s >= 0 && TUT[save.tut.s].done(); i++) tutAdvance();
+    if (tutSelector() !== tutSel) tutGlow();
+  }
+  const tutSelector = () => { const t = save.tut; return t.s >= 0 && TUT[t.s].glow ? TUT[t.s].glow() : null; };
+  // pulse the control the current step needs
+  function tutGlow() {
+    tutSel = tutSelector();
+    for (const e of document.querySelectorAll('.tut-glow')) e.classList.remove('tut-glow');
+    const e = tutSel && document.querySelector(tutSel);
+    if (e) e.classList.add('tut-glow');
+  }
+  function tutCard() {
+    const t = save.tut, S = TUT[t.s], c = el('section', 'tut');
+    c.setAttribute('aria-label', 'First-voyage guide');
+    const steps = el('div', 'tut-steps');
+    for (let i = 0; i < TUT_LAST; i++) steps.appendChild(el('i', i <= t.s ? 'on' : ''));
+    c.append(el('p', 'eyebrow', t.s < TUT_LAST ? `First voyage · step ${t.s + 1} of ${TUT_LAST}` : 'First voyage · done'), steps, el('h3', '', S.title), el('p', '', S.dock()));
+    const acts = el('div', 'tut-acts'), a = S.act && S.act();
+    if (a) { const b = el('button', 'chip-btn', a.label); b.type = 'button'; b.addEventListener('click', a.go); acts.appendChild(b); }
+    else acts.appendChild(el('span'));
+    if (t.s < TUT_LAST) {
+      const sk = el('button', 'link', tutSkipArmed ? 'Tap again to skip' : 'Skip the guide'); sk.type = 'button';
+      sk.addEventListener('click', () => { if (!tutSkipArmed) { tutSkipArmed = true; renderStation(); return; } tutSkipArmed = false; t.s = -1; persist(); renderStation(); });
+      acts.appendChild(sk);
+    }
+    c.appendChild(acts);
+    return c;
+  }
+
   function renderStation() {
     if (mode !== 'docked') return;
     const st = ST[save.at], s = ship();
@@ -6019,6 +6203,7 @@ h1 {
     const focusedId = document.activeElement && document.activeElement.id;
     const panel = $('panel'); panel.textContent = '';
     if (flash) panel.appendChild(el('p', 'flash' + (flash.bad ? ' bad' : ''), flash.text));
+    if (save.tut.s >= 0) panel.appendChild(tutCard());
     if (tab === 'market') renderMarket(panel, st);
     else if (tab === 'yard') renderYard(panel, st);
     else if (tab === 'hangar') renderHangar(panel, st);
@@ -6026,6 +6211,7 @@ h1 {
     else if (tab === 'services') renderServices(panel, st);
     else renderNews(panel);
     if (focusedId) { const f = $(focusedId); if (f && !f.disabled && f !== document.activeElement) f.focus({ preventScroll: true }); }
+    tutGlow();
   }
 
   function goodIcon(gid) {
@@ -6580,6 +6766,11 @@ h1 {
     const codes = el('div', 'foot');
     const ex = el('button', 'link', 'Export save'); ex.type = 'button'; ex.id = 'exportBtn'; ex.disabled = !ready; ex.addEventListener('click', () => openCode('export'));
     const im = el('button', 'link', 'Import save'); im.type = 'button'; im.id = 'importBtn'; im.disabled = !ready; im.addEventListener('click', () => openCode('import'));
+    if (save.tut.s < 0) {
+      const tf = el('div', 'foot'), tb = el('button', 'link', 'Replay the guide'); tb.type = 'button';
+      tb.addEventListener('click', () => { save.tut = { ...save.tut, s: 0, from: '', dest: '', hold: 0 }; persist(); tab = 'market'; flash = null; renderStation(); $('station').scrollTop = 0; });
+      tf.append(el('span', 'muted', 'First-voyage guide'), tb); panel.appendChild(tf);
+    }
     codes.append(el('span', 'muted', 'Move progress to another device'), (() => { const s = el('span'); s.style.display = 'flex'; s.style.gap = '14px'; s.append(ex, im); return s; })());
     panel.appendChild(codes);
     setSaveStatus();
@@ -7399,6 +7590,7 @@ h1 {
     if (mode === 'flying' && !paused && F) { updateFlight(dt); }
     if (!paused) stepFx(dt);
     if (mode === 'flying' && F) syncHud();
+    if (ready && save.tut.s >= 0) tutCheck();
     if (mode === 'docked') {
       dockedTick += dt;
       if (dockedTick > 5) { dockedTick = 0; if (ready) tickEvents(false); }
