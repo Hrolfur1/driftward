@@ -19,6 +19,22 @@ The app saves to the phone only, not to a Claude account. On iPhone the home-scr
 
 To update the app after changing `driftward.html`, run `node tools/build-app.js`, then commit and push. `node tools/make-icons.js` redraws the icons. Locally, `node tools/serve.js` serves the build at http://127.0.0.1:5175/app/.
 
+### Test copies
+
+A branch can be tried on a phone without changing the main app. A test copy lives in its own folder under `docs/`, with its own home-screen name, service worker and offline cache, and the main app's service worker leaves that folder alone. It shares the save with the main app in the same browser, because both are on the same site.
+
+- **iPhone test:** https://hrolfur1.github.io/driftward/iphone/ runs the `iphone` branch (notch and home-bar spacing, sound on first tap, no page zoom).
+
+To rebuild it from its branch, then rebuild the main app so its service worker knows about the folder:
+
+```
+git show iphone:driftward.html > ../iphone.html
+node tools/build-app.js --test iphone --label iPhone --src ../iphone.html
+node tools/build-app.js
+```
+
+To remove a test copy, delete its folder and run `node tools/build-app.js` again.
+
 ## Run it locally
 
 ```bash
@@ -29,6 +45,10 @@ Then open http://127.0.0.1:5175. Locally the game saves to the browser's localSt
 
 ## What is in the game
 
+- **First-voyage guide:** a new captain gets a step-by-step guide through one trade run and a first contract: buy a cargo, set a course, launch, fly there, dock, sell, and take a contract.
+  - Each step shows as a card on the station sheet and as a strip under the course line in flight, and the control to use next pulses. A step moves on as soon as the player has done it, however they got there (`tutCheck()` runs every frame).
+  - The suggested run is a good made at the current station that another station in the same system wants, preferring stations whose contract board starts below Hard. The contract step points at the easiest contract on the board, or sends the player back to a station with easier work.
+  - Finishing pays a one-time starter grant of 750 credits (`TUT_GRANT`). The card's Skip the guide link ends it early, and Replay the guide on the Services tab starts it again (without a second grant).
 - **Flight:**
   - Drag anywhere to steer. The speed bar sets speed, and its top notch is Cruise.
   - Shield blocks all hits for a few seconds. Guns auto-aim at pirates.
@@ -162,6 +182,7 @@ The artifact declares the `db` and `user` capabilities. Each player's save is on
 - Bounty missions carry a `sys`; older saves default to their giver's system.
 - `look`, `gear` and `owned` hold the paint job, fitted gun, module and mining head (`gear.head`, default `stock`), and fittings bought.
 - `guild` holds experience per guild. `found`, `charted` and `scanned` record exploration, and `data` holds unsold survey data. `seen` marks that the player has seen the notice about these features.
+- `tut` is the first-voyage guide: `s` is the step (0 to `TUT_LAST`, or -1 when finished or skipped), `from` and `dest` the stations of the first trade run, `hold` the cargo when docking to sell, and `paid` whether the starter grant was paid. Saves from before the guide (with an `updatedAt` but no `tut`) skip it.
 - `stories` lists the adventures finished. An adventure in progress is a mission of kind `story` with its `step`; hunts, escorts (with the freighter's `hp` and `waves` done) and rescues (`aboard`, `sprung`) are missions too, all checked by `cleanMission()`.
 - `stash` holds stored goods: `{ station: { good: { q, c } } }`, units and average price paid. `normalize()` drops unknown stations and goods.
 - `upg.turrets` is the Turret mounts refit, capped at the hull's `mounts`.

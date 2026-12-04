@@ -10,7 +10,12 @@ http.createServer((req, res) => {
   const url = decodeURIComponent(req.url.split('?')[0]);
   if (url === '/app') { res.writeHead(301, { Location: '/app/' }); return res.end(); }
   if (url.startsWith('/app/')) {
-    const p = path.normalize(path.join(docs, url.slice(5) || 'index.html'));
+    let p = path.normalize(path.join(docs, url.slice(5) || 'index.html'));
+    // test copies live in folders such as docs/iphone/
+    if (p.startsWith(docs) && fs.existsSync(p) && fs.statSync(p).isDirectory()) {
+      if (!url.endsWith('/')) { res.writeHead(301, { Location: url + '/' }); return res.end(); }
+      p = path.join(p, 'index.html');
+    }
     if (!p.startsWith(docs) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.writeHead(404); return res.end('Not found'); }
     res.writeHead(200, { 'Content-Type': TYPES[path.extname(p)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
     return res.end(fs.readFileSync(p));
