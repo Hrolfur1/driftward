@@ -423,6 +423,25 @@ h1 {
 .card h2.bad { color: var(--coral); }
 .card p { margin: 0; }
 .stack { display: grid; gap: 10px; }
+
+/* ---------- settings ---------- */
+.card.settings { max-height: calc(100% - 16px); overflow-y: auto; text-align: left; }
+.settings h2, .settings > .eyebrow { text-align: center; }
+.set-group { display: grid; gap: 2px; padding-block: 10px; }
+.card .set-head { margin-bottom: 4px; font: 700 .68rem/1.2 var(--display); letter-spacing: .14em; text-transform: uppercase; color: var(--brass); }
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; }
+.set-row b { display: block; font: 700 .95rem/1.2 var(--display); }
+.set-row small { display: block; margin-top: 2px; color: var(--dim); font-size: .8rem; }
+.switch { flex: none; position: relative; width: 54px; height: 32px; padding: 0; border-radius: 999px; border: 1px solid var(--line); background: rgba(5, 7, 12, .8); transition: background .15s, border-color .15s; }
+.switch i { position: absolute; top: 4px; left: 4px; width: 22px; height: 22px; border-radius: 50%; background: var(--dim); transition: transform .15s, background .15s; }
+.switch[aria-checked="true"] { border-color: var(--brass); background: rgba(227, 180, 103, .22); }
+.switch[aria-checked="true"] i { transform: translateX(22px); background: var(--brass); box-shadow: 0 0 8px rgba(227, 180, 103, .6); }
+.switch:disabled { opacity: .4; }
+.set-slider { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; padding: 4px 0 6px; }
+.set-slider span { font-size: .88rem; }
+.set-slider output { color: var(--ice); font: 600 .82rem/1 var(--body); font-variant-numeric: tabular-nums; }
+.set-slider input { grid-column: 1 / -1; width: 100%; height: 36px; margin: 0; accent-color: var(--brass); touch-action: pan-x; }
+.set-slider.off { opacity: .4; }
 .code-card { text-align: left; }
 .code-card textarea { width: 100%; min-height: 8.5rem; resize: vertical; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px;
   background: rgba(5, 7, 12, .8); color: var(--text); font: 500 .78rem/1.35 ui-monospace, Menlo, Consolas, monospace; word-break: break-all; }
@@ -500,6 +519,7 @@ h1 {
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
     <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
     <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></symbol>
     <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
     <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
     <symbol id="g-water" viewBox="0 0 24 24"><path d="M12 3c3 4.4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-6.6 6-11z"/><path d="M9.5 15a2.5 2.5 0 0 0 2.5 2.5"/></symbol>
@@ -670,10 +690,30 @@ h1 {
         <button class="primary" id="resumeBtn" type="button">Resume</button>
         <button class="ghost" id="menuControls" type="button">How to fly</button>
         <button class="ghost" id="menuFull" type="button" hidden>Full screen</button>
-        <button class="ghost" id="menuSound" type="button">Sound: on</button>
-        <button class="ghost" id="menuMusic" type="button">Music: on</button>
+        <button class="ghost" id="menuSettings" type="button"><svg class="i"><use href="#i-gear"/></svg>Settings</button>
       </div>
       <p class="muted">Progress saves each time you dock or trade. If you close the game in flight, you restart docked at your last station.</p>
+    </div>
+  </div>
+
+  <!-- settings: kept on this device, not in the save -->
+  <div class="overlay gutter" id="settings" hidden>
+    <div class="card glass settings" role="dialog" aria-labelledby="setTitle">
+      <p class="eyebrow">Kept on this device</p>
+      <h2 id="setTitle">Settings</h2>
+      <div class="set-group card-s">
+        <p class="set-head">Sound</p>
+        <div class="set-row"><span><b>Game sound</b><small id="setSoundHelp">Music and effects</small></span><button class="switch" role="switch" id="setSound" type="button" aria-label="Game sound"><i></i></button></div>
+        <div class="set-row"><span><b>Music</b><small>The synth soundtrack</small></span><button class="switch" role="switch" id="setMusic" type="button" aria-label="Music"><i></i></button></div>
+        <label class="set-slider" id="setMusicBox"><span>Music volume</span><output id="setMusicOut">100%</output><input type="range" id="setMusicVol" min="0" max="100" step="5" value="100"></label>
+        <label class="set-slider" id="setSfxBox"><span>Effects volume</span><output id="setSfxOut">100%</output><input type="range" id="setSfxVol" min="0" max="100" step="5" value="100"></label>
+      </div>
+      <div class="set-group card-s">
+        <p class="set-head">Display and feel</p>
+        <div class="set-row"><span><b>Reduce motion</b><small>Fewer sparks, no blinking lights or spinning planets</small></span><button class="switch" role="switch" id="setMotion" type="button" aria-label="Reduce motion"><i></i></button></div>
+        <div class="set-row" id="setBuzzRow"><span><b>Vibration</b><small>Buzz on hits, warnings and big moments</small></span><button class="switch" role="switch" id="setBuzz" type="button" aria-label="Vibration"><i></i></button></div>
+      </div>
+      <button class="primary" id="setDone" type="button">Done</button>
     </div>
   </div>
 
@@ -719,7 +759,8 @@ h1 {
   const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
   const gm = d => (d / 1000).toFixed(1) + ' Gm'; // one world unit is 1,000 km
   const ago = t => { const m = Math.floor((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : `${Math.floor(m / 60)} h ago`; };
-  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // the device's own reduce-motion setting, unless the player picked one in Settings
+  let reduceMotion = (() => { try { const v = localStorage.getItem('driftward-motion'); if (v) return v === 'reduce'; } catch {} return matchMedia('(prefers-reduced-motion: reduce)').matches; })();
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
   const css = getComputedStyle(document.documentElement);
@@ -2597,7 +2638,11 @@ h1 {
   }
 
   // ======================================================= sound
-  let actx = null, noiseBuf = null, muted = local.get('driftward-muted') === '1';
+  // Effects go through one gain (the effects volume); the music has its own. Game sound off silences both.
+  let actx = null, noiseBuf = null, sfxBus = null, muted = local.get('driftward-muted') === '1';
+  const volPref = (k, d) => { const v = parseFloat(local.get(k)); return v >= 0 && v <= 1 ? v : d; };
+  let sfxVol = volPref('driftward-sfx-vol', 1), buzzOn = local.get('driftward-buzz') !== '0';
+  function sfxOut() { if (!sfxBus) { sfxBus = actx.createGain(); sfxBus.gain.value = sfxVol; sfxBus.connect(actx.destination); } return sfxBus; }
   const lastPlayed = {};
   function unlockAudio() {
     if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; try { actx = new AC(); } catch { return; } }
@@ -2605,12 +2650,12 @@ h1 {
   }
   const throttle = (name, ms) => { const t = performance.now(); if (lastPlayed[name] && t - lastPlayed[name] < ms) return false; lastPlayed[name] = t; return true; };
   function tone(freq, dur, type, vol, slideTo, delay = 0) {
-    if (muted || !actx) return;
+    if (muted || !actx || !sfxVol) return;
     const t = actx.currentTime + delay, o = actx.createOscillator(), g = actx.createGain();
     o.type = type; o.frequency.setValueAtTime(freq, t);
     if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur + 0.03);
+    o.connect(g).connect(sfxOut()); o.start(t); o.stop(t + dur + 0.03);
   }
   function noiseBuffer() {
     if (!noiseBuf) {
@@ -2620,11 +2665,11 @@ h1 {
     return noiseBuf;
   }
   function noise(dur, vol, cutoff) {
-    if (muted || !actx) return;
+    if (muted || !actx || !sfxVol) return;
     const t = actx.currentTime, src = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
     src.buffer = noiseBuffer(); f.type = 'lowpass'; f.frequency.value = cutoff;
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    src.connect(f).connect(g).connect(actx.destination); src.start(t); src.stop(t + dur);
+    src.connect(f).connect(g).connect(sfxOut()); src.start(t); src.stop(t + dur);
   }
   const sfx = {
     shot() { if (throttle('shot', 90)) tone(900, 0.05, 'square', 0.015, 500); },
@@ -2645,17 +2690,21 @@ h1 {
       if (t >= 4) tone(2637, 0.9, 'sine', 0.035, null, n.length * 0.075);
     }
   };
-  const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch {} };
+  const buzz = ms => { if (!buzzOn) return; try { navigator.vibrate && navigator.vibrate(ms); } catch {} };
   function setMuted(m) {
     muted = m; local.set('driftward-muted', m ? '1' : '0');
-    $('menuSound').textContent = 'Sound: ' + (m ? 'off' : 'on');
-    const sb = $('soundBtn'); if (sb) sb.textContent = 'Sound: ' + (m ? 'off' : 'on');
     if (m) stopMusic(); else startMusic();
+    syncSettings();
+  }
+  function setSfxVol(v) {
+    sfxVol = v; local.set('driftward-sfx-vol', String(v));
+    if (sfxBus) sfxBus.gain.setTargetAtTime(v, actx.currentTime, 0.02);
+    syncSettings();
   }
 
   // ---------- background music: a small synth band (pad, bass, arpeggio, drums) played a step ahead
   // Two four-bar sections in A minor loop every 16 bars. Drums join only in flight, so stations stay calm.
-  let musicOn = local.get('driftward-music') !== '0', music = null;
+  let musicOn = local.get('driftward-music') !== '0', musicVol = volPref('driftward-music-vol', 1), music = null;
   const MUSIC_VOL = 0.7, MSTEP = 60 / 104 / 4;   // 104 beats a minute, in sixteenth notes
   const mtof = n => 440 * Math.pow(2, (n - 69) / 12);
   const MUSIC_CHORDS = [
@@ -2709,9 +2758,9 @@ h1 {
     music.timer = setTimeout(musicTick, 70);
   }
   function startMusic() {
-    if (music || !musicOn || muted || !actx || document.hidden) return;
+    if (music || !musicOn || !musicVol || muted || !actx || document.hidden) return;
     const out = actx.createGain(), echo = actx.createDelay(1), fb = actx.createGain(), damp = actx.createBiquadFilter();
-    out.gain.setValueAtTime(0, actx.currentTime); out.gain.setTargetAtTime(MUSIC_VOL, actx.currentTime, 1.2);
+    out.gain.setValueAtTime(0, actx.currentTime); out.gain.setTargetAtTime(MUSIC_VOL * musicVol, actx.currentTime, 1.2);
     echo.delayTime.value = MSTEP * 3; fb.gain.value = 0.35; damp.type = 'lowpass'; damp.frequency.value = 1800;
     echo.connect(damp).connect(fb).connect(echo); damp.connect(out); out.connect(actx.destination);
     music = { out, echo, step: 0, next: actx.currentTime + 0.1, timer: 0 };
@@ -2725,10 +2774,14 @@ h1 {
   }
   function setMusic(on, init) {
     musicOn = on; local.set('driftward-music', on ? '1' : '0');
-    const label = 'Music: ' + (on ? 'on' : 'off');
-    $('menuMusic').textContent = label;
-    const mb = $('musicBtn'); if (mb) mb.textContent = label;
     if (on) { if (!init) unlockAudio(); startMusic(); } else stopMusic();
+    syncSettings();
+  }
+  function setMusicVol(v) {
+    musicVol = v; local.set('driftward-music-vol', String(v));
+    if (music) music.out.gain.setTargetAtTime(MUSIC_VOL * v, actx.currentTime, 0.05);
+    if (v) startMusic(); else stopMusic();
+    syncSettings();
   }
 
   // ======================================================= positions
@@ -7055,13 +7108,11 @@ h1 {
     const status = el('span'); const dot = el('i', 'save-dot'); dot.id = 'saveDot'; const txt = el('span'); txt.id = 'saveStatus';
     status.append(dot, txt); foot.appendChild(status);
     const btns = el('span'); btns.style.display = 'flex'; btns.style.gap = '14px';
-    const sb = el('button', 'link', 'Sound: ' + (muted ? 'off' : 'on')); sb.type = 'button'; sb.id = 'soundBtn';
-    sb.addEventListener('click', () => { unlockAudio(); setMuted(!muted); });
+    const sb = el('button', 'link', 'Settings'); sb.type = 'button'; sb.id = 'settingsBtn';
+    sb.addEventListener('click', openSettings);
     const rb = el('button', 'link danger', resetArmed ? 'Tap again to erase everything' : 'Reset progress'); rb.type = 'button'; rb.id = 'resetBtn';
     rb.addEventListener('click', resetClick);
-    const mb = el('button', 'link', 'Music: ' + (musicOn ? 'on' : 'off')); mb.type = 'button'; mb.id = 'musicBtn';
-    mb.addEventListener('click', () => setMusic(!musicOn));
-    btns.append(sb, mb, rb); foot.appendChild(btns); panel.appendChild(foot);
+    btns.append(sb, rb); foot.appendChild(btns); panel.appendChild(foot);
     const codes = el('div', 'foot');
     const ex = el('button', 'link', 'Export save'); ex.type = 'button'; ex.id = 'exportBtn'; ex.disabled = !ready; ex.addEventListener('click', () => openCode('export'));
     const im = el('button', 'link', 'Import save'); im.type = 'button'; im.id = 'importBtn'; im.disabled = !ready; im.addEventListener('click', () => openCode('import'));
@@ -7844,7 +7895,7 @@ h1 {
   }
   function resume() {
     $('menu').hidden = true;
-    if (mode === 'flying' && $('mapScreen').hidden && $('logScreen').hidden && $('coach').hidden) paused = false;
+    if (mode === 'flying' && $('mapScreen').hidden && $('logScreen').hidden && $('coach').hidden && $('settings').hidden) paused = false;
     unlockAudio();
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   }
@@ -7858,8 +7909,36 @@ h1 {
   $('mapBtn').addEventListener('click', openMap);
   $('menuBtn').addEventListener('click', pause);
   $('resumeBtn').addEventListener('click', resume);
-  $('menuSound').addEventListener('click', () => { unlockAudio(); setMuted(!muted); });
-  $('menuMusic').addEventListener('click', () => setMusic(!musicOn));
+  // settings: sound, motion and vibration, kept per device in localStorage
+  let settingsFromMenu = false;
+  function openSettings() {
+    settingsFromMenu = !$('menu').hidden;
+    $('menu').hidden = true; syncSettings(); $('settings').hidden = false; $('setDone').focus({ preventScroll: true });
+  }
+  function closeSettings() {
+    $('settings').hidden = true;
+    if (settingsFromMenu) { $('menu').hidden = false; $('resumeBtn').focus({ preventScroll: true }); }
+  }
+  function syncSettings() {
+    const sw = (id, on, off) => { const b = $(id); b.setAttribute('aria-checked', on ? 'true' : 'false'); b.disabled = !!off; };
+    sw('setSound', !muted); sw('setMusic', musicOn, muted); sw('setMotion', reduceMotion); sw('setBuzz', buzzOn);
+    const sl = (box, input, out, v, off) => { $(input).value = Math.round(v * 100); $(input).disabled = off; $(out).textContent = Math.round(v * 100) + '%'; $(box).classList.toggle('off', off); };
+    sl('setMusicBox', 'setMusicVol', 'setMusicOut', musicVol, muted || !musicOn);
+    sl('setSfxBox', 'setSfxVol', 'setSfxOut', sfxVol, muted);
+    $('setSoundHelp').textContent = muted ? 'Off: the game is silent' : 'Music and effects';
+    $('setBuzzRow').hidden = !navigator.vibrate;
+  }
+  $('menuSettings').addEventListener('click', openSettings);
+  $('setDone').addEventListener('click', closeSettings);
+  $('settings').addEventListener('click', e => { if (e.target === $('settings')) closeSettings(); });
+  $('setSound').addEventListener('click', () => { unlockAudio(); setMuted(!muted); sfx.coin(); });
+  $('setMusic').addEventListener('click', () => setMusic(!musicOn));
+  $('setMusicVol').addEventListener('input', e => setMusicVol(e.target.value / 100));
+  $('setSfxVol').addEventListener('input', e => setSfxVol(e.target.value / 100));
+  $('setSfxVol').addEventListener('change', () => { unlockAudio(); sfx.coin(); });
+  $('setMotion').addEventListener('click', () => { reduceMotion = !reduceMotion; local.set('driftward-motion', reduceMotion ? 'reduce' : 'full'); syncSettings(); });
+  $('setBuzz').addEventListener('click', () => { buzzOn = !buzzOn; local.set('driftward-buzz', buzzOn ? '1' : '0'); buzz(30); syncSettings(); });
+  window.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('settings').hidden) { e.stopImmediatePropagation(); closeSettings(); } }, true);
   // browsers only let sound start from a tap or key, so the music starts on the first one
   for (const ev of ['pointerdown', 'keydown']) document.addEventListener(ev, () => { unlockAudio(); startMusic(); }, true);
   function useDockable() { if (!dockable || mode !== 'flying' || !F || F.dead || F.jump) return; if (dockable.to) useGate(dockable); else dock(dockable); }
