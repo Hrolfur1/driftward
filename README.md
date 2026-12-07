@@ -101,10 +101,10 @@ Then open http://127.0.0.1:5175. Locally the game saves to the browser's localSt
   - Planets sit on a deeper layer than the flight plane, so they move with parallax.
   - The look aims for realism rather than arcade neon. Light comes from the star everywhere: lit sides are bright and far sides close to black, since space has no fill light. Planets get a warm band at the terminator.
   - Ships are built from parts that match their role (cargo pods, turrets, wing guns, armour, radiators, drills, dishes) and roll into turns.
-    - Hulls are drawn as flat paint, with a tile of hull plating (`plating()`) laid over them and the markings on top. The star's light, a lit edge and a small highlight go over all of that.
-    - Exhaust is a white-hot nozzle and a thin translucent plume with shock diamonds.
+    - Hulls are drawn as paint under a tile of weathered plating (`plating()`: panels, streaks and grit), with the markings on top. Light is the colour of the local star (`starLight()`). Each hull is shaded as a rounded body: the flank toward the star is lit, the far flank falls into deep shadow, and a glint runs along the ridge. It has soot behind the engines, a dark band where it meets the wings, a soft sheen and a small hot spot from the star, and lit windows on big hulls.
+    - Exhaust is a white-hot core inside a thin translucent plume with shock diamonds, and nozzles glow dull red even at rest. Attitude jets puff at the bow in hard turns.
   - Stations are tilted wheels of grey metal with dark solar arrays. Gates are metal rings with a faint field. Rocks are pre-rendered tumbling sprites, and ore rocks show mineral glints that flash as they turn.
-  - Weapons fire short white-hot bolts. Explosions are a flash, a brief fireball, and a lit cloud of debris and embers.
+  - Weapons fire short white-hot bolts. Explosions are a flash, a brief fireball, sparks that streak along their flight, and billowing smoke (`puffSprite()`) lit on the star side. Destroyed ships throw tumbling hull plates (`debris`) that glow red at the torn corner and cool; broken rocks throw lit chips.
   - The sky (`buildSky()`) is one tileable picture: a winding galactic band with dust lanes and thousands of faint stars coloured by temperature. Steady foreground stars sit over it, and the star adds a camera bloom (`drawBloom()`) when it is near the view.
   - The HUD uses a muted, near-black palette with thin rules and no glows.
   - The picture above the docked sheet (`drawPortView()`) is a painted scene, built once per port, screen size, time of day and weather, a few steps per frame.
@@ -135,7 +135,7 @@ Then open http://127.0.0.1:5175. Locally the game saves to the browser's localSt
 - **Guilds:** the Traders' Guild, Militia, Miners' Union and Survey Corps each give a rank from 0 to 10 (`GUILD_XP` thresholds).
   - Experience comes from profitable sales, pirate kills, mined rocks, scanned signals, charted systems and contracts.
   - Big ships need ranks to buy (`req`). Saves made before guilds existed are seeded from their stats in `normalize()`.
-- **Economy:** 8 trade goods and 3 rare ores. Each station makes some goods and demands others. Each unit traded moves the price by `PRESS` (0.05%), so a 1,000-unit load moves it about 50% and big hauls still pay; prices recover over about five minutes (`FADE_S`). News events from across the cluster cause temporary shortages and surpluses.
+- **Economy:** 8 trade goods and 11 found materials (see Rarity and materials). Each station makes some goods and demands others. Each unit traded moves the price by `PRESS` (0.05%), so a 1,000-unit load moves it about 50% and big hauls still pay; prices recover over about five minutes (`FADE_S`). News events from across the cluster cause temporary shortages and surpluses.
 - **Storage:** the Market tab's "Storage here" card stores goods at any station and takes them back into the hold. It is free and unlimited, and the average price paid travels with the goods.
 - **Logbook:** the book button in flight (or L), and Log on the docked screen, open the logbook from anywhere: contracts with a Set course button, the captain's rank and guild ranks with stats, and assets (credits, net worth, the ship you fly and its hold, stored ships, and goods stored at each station, each with Set course). It pauses flight like the map.
 - **Ships:** 38 ships, each sold at the yards of particular systems, with trade-in. The biggest are sold only at the deep outposts and Crown Station.

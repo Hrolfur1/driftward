@@ -2783,7 +2783,7 @@ h1 {
   let mode = 'docked'; // docked | flying | tow
   let paused = false;
   let F = null, cam = { x: 0, y: 0, z: 1 }, navTarget = null;
-  let pirates = [], shots = [], bolts = [], cans = [], sparks = [], rings = [];
+  let pirates = [], shots = [], bolts = [], cans = [], sparks = [], rings = [], debris = [];
   let spawnT = 2, heatT = 0, nearRocks = [], dockable = null, towT = -1, hudCache = {}, calmUntil = 0, nanoT = 0;
   const DRONE_WAIT = 4, DRONE_STEP = 3;
   // small numbers that rise and fade over the flight view (repairs, for now)
@@ -2876,6 +2876,18 @@ h1 {
       sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0, max: rand(0.3, 0.9), r: rand(1.5, 4), color });
     }
     rings.push({ x, y, r: r * 0.5, grow: 120 + r * 6, life: 0, max: 0.45, color });
+    // wreckage: a ship's death throws tumbling hull plates, glowing at the edges while hot; a broken rock throws chips
+    const rock = color === C.dim, hull = !rock && r >= 20 && color !== '#ff9a60';
+    if (!rock && !hull) return;
+    const n = reduceMotion ? 3 : Math.min(rock ? 7 : 12, 3 + Math.round(r / (rock ? 6 : 5)));
+    for (let i = 0; i < n; i++) {
+      const a = rand(0, TAU), v = rand(30, 120) * (rock ? 0.6 : 1), m = 4 + Math.floor(Math.random() * 3);
+      const pts = Array.from({ length: m }, (_, j) => { const t = j / m * TAU + rand(-0.3, 0.3), d = rand(0.55, 1); return [Math.cos(t) * d, Math.sin(t) * d * (rock ? 1 : rand(0.35, 0.8))]; });
+      debris.push({ x: x + Math.cos(a) * r * 0.2, y: y + Math.sin(a) * r * 0.2, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: rand(0, TAU), va: rand(-4, 4),
+                    s: r * (rock ? rand(0.12, 0.26) : rand(0.08, 0.22)), pts, col: rock ? pick(['#6e6255', '#5a5149', '#7c6e5e']) : pick(['#4a4d54', '#5a4a46', '#3c3f46']),
+                    hot: !rock, life: 0, max: rock ? rand(1.2, 2) : rand(1.8, 3.2) });
+    }
+    if (debris.length > 140) debris.splice(0, debris.length - 140);
   }
 
   // bigger ships see further, so pirates turn up and give up further out
@@ -3534,6 +3546,8 @@ h1 {
     if (sparks.length > 500) sparks.splice(0, sparks.length - 500);
     for (const r of rings) { r.life += dt; r.r += r.grow * dt; }
     rings = rings.filter(r => r.life < r.max);
+    for (const d of debris) { d.x += d.vx * dt; d.y += d.vy * dt; d.vx *= 0.992; d.vy *= 0.992; d.a += d.va * dt; d.life += dt; }
+    if (debris.length && debris[0].life >= debris[0].max) debris = debris.filter(d => d.life < d.max);
   }
 
   // ======================================================= drawing
@@ -3551,6 +3565,12 @@ h1 {
 
   // ---- colour helpers
   const hexRgb = hex => { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+  // the colour of the local star's light, for lit hulls, smoke and wreckage
+  let LIGHT = '#fff6e8', lightSys = null;
+  function starLight() {
+    if (lightSys !== SYS) { lightSys = SYS; LIGHT = mixHex('#' + SYS.rim.map(v => Math.round(v).toString(16).padStart(2, '0')).join(''), '#ffffff', 0.5); }
+    return LIGHT;
+  }
   function mix(hex, hex2, k) {
     const a = hexRgb(hex), b = hexRgb(hex2);
     return `rgb(${Math.round(a[0] + (b[0] - a[0]) * k)},${Math.round(a[1] + (b[1] - a[1]) * k)},${Math.round(a[2] + (b[2] - a[2]) * k)})`;
@@ -3588,6 +3608,19 @@ h1 {
     gr.addColorStop(0, rgba(color, 1)); gr.addColorStop(0.22, rgba(color, 0.55)); gr.addColorStop(0.6, rgba(color, 0.12)); gr.addColorStop(1, rgba(color, 0));
     g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
     return (glowCache[color] = c);
+  }
+  // smoke: a soft, lumpy puff (noise under a round falloff), one sprite per colour
+  const puffCache = {};
+  function puffSprite(color) {
+    if (puffCache[color]) return puffCache[color];
+    const c = mkCanvas(64), g = c.getContext('2d'), img = g.createImageData(64, 64), [r, gg, b] = hexRgb(color);
+    for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
+      const dx = (x - 31.5) / 32, dy = (y - 31.5) / 32, d = Math.hypot(dx, dy), n = fbm(x / 14, y / 14, 3.7, 4);
+      const a = clamp((1 - d * (0.75 + 0.5 * n)) * 1.6, 0, 1) * (0.55 + 0.6 * n), i = (y * 64 + x) * 4;
+      img.data[i] = r; img.data[i + 1] = gg; img.data[i + 2] = b; img.data[i + 3] = Math.round(clamp(a, 0, 1) * 255);
+    }
+    g.putImageData(img, 0, 0);
+    return (puffCache[color] = c);
   }
   function glow(g, x, y, r, color, alpha) {
     if (alpha <= 0) return;
@@ -4205,11 +4238,12 @@ h1 {
     rect = r; W = r.width; H = r.height; DPR = Math.min(window.devicePixelRatio || 1, 2);
     cvs.width = Math.round(W * DPR); cvs.height = Math.round(H * DPR);
     const n = Math.min(320, Math.round(W * H / 2600));
-    const tints = ['#aabfff', '#cad7ff', '#f8f7ff', '#f8f7ff', '#fff4ea', '#ffe2c0', '#ffd2a1'];
-    stars = Array.from({ length: Math.round(n * 0.6) }, () => {
-      const z = Math.pow(Math.random(), 2.4);
+    // near stars over the galaxy in the sky texture: mostly faint, a few bright with a soft halo, coloured by temperature
+    const tints = ['#9db4ff', '#aabfff', '#cad7ff', '#f8f7ff', '#f8f7ff', '#fff4ea', '#ffe2c0', '#ffd2a1', '#ffb98a'];
+    stars = Array.from({ length: Math.round(n * 0.8) }, () => {
+      const z = Math.pow(Math.random(), 2.6);
       return { x: Math.random() * W, y: Math.random() * H, z, r: z > 0.8 ? 1.6 : z > 0.4 ? 1.2 : 0.9, c: tints[Math.floor(Math.random() * tints.length)],
-               a: 0.25 + z * 0.75, glint: z > 0.93 };
+               a: 0.25 + z * 0.75, glint: z > 0.93, halo: z > 0.78 };
     });
     const motes = (count, f, rMin, rMax, aMin, aMax, cols) => Array.from({ length: count }, () => ({
       x: Math.random(), y: Math.random(), f: f * (0.8 + Math.random() * 0.4), r: rMin + Math.random() * (rMax - rMin),
@@ -4253,6 +4287,13 @@ h1 {
         else { const m = Math.round(h * (0.3 + rnd() * 0.4)); split(x, y, w, m, dep + 1); split(x, y + m, w, h - m, dep + 1); }
       };
       split(0, 0, 128, 128, 0);
+      // weathering: faint streaks along the hull from the bow back, scuffs, and fine grit
+      for (let i = 0; i < 30; i++) {
+        const y = rnd() * 128, x = rnd() * 128, l = 10 + rnd() * 54, hgt = 0.8 + rnd() * 1.6;
+        q.fillStyle = rnd() < 0.75 ? `rgba(0,0,0,${0.04 + rnd() * 0.07})` : `rgba(255,255,255,${0.02 + rnd() * 0.04})`;
+        q.fillRect(x, y, l, hgt); if (x + l > 128) q.fillRect(x - 128, y, l, hgt);
+      }
+      for (let i = 0; i < 260; i++) { q.fillStyle = `rgba(0,0,0,${0.06 + rnd() * 0.12})`; q.fillRect(Math.floor(rnd() * 128), Math.floor(rnd() * 128), 1, 1); }
       plateTile = c;
     }
     let pat = platePats.get(g);
@@ -4303,7 +4344,7 @@ h1 {
     floats = floats.filter(f => f.life < 1.6);
   }
   function drawShip(g, x, y, a, shape, size, base, opts) {
-    const o = opts || {}, s = size, thrust = o.thrust || 0, pt = o.pt || 0, bank = o.bank || 0;
+    const o = opts || {}, s = size, thrust = o.thrust || 0, pt = o.pt || 0, bank = o.bank || 0, LT = starLight();
     const M = o.model || {}, P = M.parts || {}, hull = M.shape || shape;
     const rel = (o.light !== undefined ? o.light : Math.atan2(-y, -x)) - a, lxs = Math.cos(rel), lys = Math.sin(rel);
     const roll = 1 - 0.3 * Math.abs(bank), dark = mix(base, '#030406', 0.65);
@@ -4319,6 +4360,12 @@ h1 {
         const fg = g.createLinearGradient(ex, ey, ex - len, ey);
         fg.addColorStop(0, rgba(hot, 0.5 * Math.min(1, 0.4 + thrust))); fg.addColorStop(0.3, rgba(fc, 0.2)); fg.addColorStop(1, rgba(fc, 0));
         g.fillStyle = fg; g.beginPath(); g.moveTo(ex, ey - w); g.quadraticCurveTo(ex - len * 0.35, ey - w * 0.5, ex - len, ey); g.quadraticCurveTo(ex - len * 0.35, ey + w * 0.5, ex, ey + w); g.closePath(); g.fill();
+        // the white-hot core of the plume, short and narrow
+        if (s * er >= 2.2) {
+          const cl = len * 0.42, cw = w * 0.34, cg2 = g.createLinearGradient(ex, ey, ex - cl, ey);
+          cg2.addColorStop(0, rgba('#f2f6ff', 0.8 * Math.min(1, 0.3 + thrust))); cg2.addColorStop(1, rgba(hot, 0));
+          g.fillStyle = cg2; g.beginPath(); g.moveTo(ex, ey - cw); g.quadraticCurveTo(ex - cl * 0.4, ey - cw * 0.5, ex - cl, ey); g.quadraticCurveTo(ex - cl * 0.4, ey + cw * 0.5, ex, ey + cw); g.closePath(); g.fill();
+        }
         if (thrust > 0.5 && s >= 10) for (let i = 1; i <= 3; i++) glow(g, ex - len * 0.15 * i, ey, w * (0.95 - 0.18 * i), hot, (0.3 - i * 0.07) * thrust);
         glow(g, ex, ey, er * s * 2, hot, 0.28 * thrust + 0.06);
       }
@@ -4328,7 +4375,7 @@ h1 {
     g.lineJoin = 'round';
     const lit = (col, k = 1) => {
       const lg = g.createLinearGradient(lxs * s * 1.2, lys * s * 1.2, -lxs * s * 1.2, -lys * s * 1.2);
-      lg.addColorStop(0, mix(col, '#fff6e8', 0.3 * k)); lg.addColorStop(0.45, col); lg.addColorStop(1, mix(col, '#010203', 0.82)); return lg;
+      lg.addColorStop(0, mix(col, LT, 0.3 * k)); lg.addColorStop(0.45, col); lg.addColorStop(1, mix(col, '#010203', 0.86)); return lg;
     };
     const poly = (pts, my = 1) => { g.beginPath(); pts.forEach(([px, py], i) => g[i ? 'lineTo' : 'moveTo'](px * s, py * s * my)); g.closePath(); };
     const flats = [hull]; for (const my of [1, -1]) { if (P.wings) flats.push(P.wings.map(([px, py]) => [px, py * my])); }
@@ -4415,7 +4462,7 @@ h1 {
       g.fillStyle = sh2; g.fillRect(-s * 3, -s * 2, s * 6, s * 4);
       g.restore();
       const rg = g.createLinearGradient(lxs * s * 1.2, lys * s * 1.2, 0, 0);
-      rg.addColorStop(0, 'rgba(255,244,226,0.6)'); rg.addColorStop(1, 'rgba(255,244,226,0)');
+      rg.addColorStop(0, rgba(LT, 0.6)); rg.addColorStop(1, rgba(LT, 0));
       g.strokeStyle = rg; g.lineWidth = s * 0.05; poly(pc); g.stroke();
     }
     // engine housings
@@ -4424,6 +4471,8 @@ h1 {
       g.fillStyle = lit('#5d6168'); g.fill(); g.strokeStyle = 'rgba(0,0,0,0.55)'; g.lineWidth = s * 0.02; g.stroke();
       g.fillStyle = '#0b0d12'; g.beginPath(); g.ellipse(ex * s, ey * s, er * 0.32 * s, er * 0.85 * s, 0, 0, TAU); g.fill();
       if (thrust > 0) { g.fillStyle = rgba(hot, 0.45 + 0.45 * thrust); g.beginPath(); g.ellipse(ex * s, ey * s, er * 0.18 * s, er * 0.55 * s, 0, 0, TAU); g.fill(); }
+      // the nozzle stays warm: a dull red glow that brightens under thrust
+      if (s * er >= 2.2) { g.globalCompositeOperation = 'lighter'; glow(g, ex * s, ey * s, er * s * 1.2, '#ff6a2a', 0.07 + 0.22 * thrust); g.globalCompositeOperation = 'source-over'; }
     }
     // cargo pods along the spine, ribbed, each its own colour
     for (const [px, py, pl, pw, ci] of mirrored(P.pods)) {
@@ -4447,7 +4496,9 @@ h1 {
       for (let k = 1; k < 4; k++) { const fx = dx + dl * k / 4, hw = dw / 2 * (1 - k / 4); g.beginPath(); g.moveTo(fx * s, (dy - hw) * s); g.lineTo(fx * s, (dy + hw) * s); g.stroke(); }
       if (hd && hd.glow) { g.globalCompositeOperation = 'lighter'; glow(g, (dx + dl) * s, dy * s, dw * s * 1.4, hd.color, 0.35 + (reduceMotion ? 0 : 0.15 * Math.sin(pt * 9))); g.globalCompositeOperation = 'source-over'; }
     }
-    // the hull itself
+    // the hull itself, with a soft dark band where it meets the wings and pods below
+    let wy = 0; for (const [, py] of hull) wy = Math.max(wy, Math.abs(py));
+    g.lineWidth = s * 0.16; g.strokeStyle = 'rgba(0,0,0,0.26)'; poly(hull); g.stroke();
     g.lineWidth = s * 0.03; g.strokeStyle = 'rgba(0,0,0,0.6)'; poly(hull); g.stroke();
     g.fillStyle = base; poly(hull); g.fill();
     g.save(); poly(hull); g.clip();
@@ -4464,16 +4515,44 @@ h1 {
       g.lineTo(sx0 - s * 0.48, s * 1.2); g.lineTo(sx0 - s * 0.3, s * 1.2); g.closePath(); g.fill();
     } else if (pat === 'split') { g.fillStyle = rgba(acc, 0.6); g.fillRect(rear * s - s, -s * 1.5, (-0.05 - rear) * s + s, s * 3); }
     else if (pat === 'racing') { g.fillRect(rear * s, -s * 0.17, (1.5 - rear) * s, s * 0.08); g.fillRect(rear * s, s * 0.09, (1.5 - rear) * s, s * 0.08); }
+    // a rounded hull: darker toward both flanks, brightest along a ridge turned toward the star (and the roll)
+    // with the star off to one side, that flank catches the light and the far one falls into deep shadow
+    const ridge = clamp(lys * 0.45 - bank * 0.3, -0.7, 0.7), rk = (ridge + 1) / 2, flank = Math.abs(lys);
+    const near = flank > 0.35 ? rgba(LT, 0.16 * flank) : 'rgba(0,0,0,0.35)', far = `rgba(0,0,0,${0.45 + 0.4 * flank})`;
+    const vol = g.createLinearGradient(0, -wy * s, 0, wy * s);
+    vol.addColorStop(0, lys < 0 ? near : far); vol.addColorStop(clamp(rk, 0.08, 0.92), 'rgba(0,0,0,0)'); vol.addColorStop(1, lys < 0 ? far : near);
+    g.fillStyle = vol; g.fillRect(-s * 3, -wy * s, s * 6, wy * s * 2);
+    // soot behind the engines
+    const soot = g.createLinearGradient(rear * s, 0, (rear + 0.7) * s, 0);
+    soot.addColorStop(0, 'rgba(14,10,8,0.5)'); soot.addColorStop(1, 'rgba(14,10,8,0)');
+    g.fillStyle = soot; g.fillRect(rear * s, -wy * s, 0.7 * s, wy * s * 2);
     const shd = g.createLinearGradient(lxs * s * 1.3, lys * s * 1.3, -lxs * s * 1.3, -lys * s * 1.3);
-    shd.addColorStop(0, 'rgba(255,246,230,0.2)'); shd.addColorStop(0.4, 'rgba(0,0,0,0)'); shd.addColorStop(1, 'rgba(0,0,0,0.78)');
+    shd.addColorStop(0, rgba(LT, 0.2)); shd.addColorStop(0.4, 'rgba(0,0,0,0)'); shd.addColorStop(1, 'rgba(0,0,0,0.82)');
     g.fillStyle = shd; g.fillRect(-s * 3, -s * 2, s * 6, s * 4);
+    // a glint along the ridge, where the curve of the hull catches the star
+    g.strokeStyle = rgba(LT, clamp(0.06 + 0.16 * (lxs * 0.5 + 0.5), 0.05, 0.22)); g.lineWidth = s * 0.05;
+    g.beginPath(); g.moveTo(s * 1.4, ridge * wy * s * 0.6); g.lineTo(rear * s, ridge * wy * s * 0.6); g.stroke();
+    // lit windows down both sides of a big hull, brightest on the side turned away from the star
+    if (s >= 24) {
+      const [bx0, , bl0] = P.bridge || [0.38, 0, 0.6, 0.26];
+      g.globalCompositeOperation = 'lighter';
+      for (const sd of [-1, 1]) {
+        g.fillStyle = rgba('#ffd9a0', sd * lys < 0 ? 0.5 : 0.14);
+        for (let x = bx0 - bl0 * 0.6, i = 0; x > rear * 0.75; x -= 0.085, i++) if ((i * 7 + (sd > 0 ? 3 : 0)) % 5 > 1) g.fillRect(x * s, sd * wy * 0.5 * s - s * 0.008, s * 0.03, s * 0.016);
+      }
+      g.globalCompositeOperation = 'source-over';
+    }
     const rimG = g.createLinearGradient(lxs * s * 1.2, lys * s * 1.2, 0, 0);
-    rimG.addColorStop(0, 'rgba(255,244,226,0.75)'); rimG.addColorStop(1, 'rgba(255,244,226,0)');
+    rimG.addColorStop(0, rgba(LT, 0.75)); rimG.addColorStop(1, rgba(LT, 0));
     g.strokeStyle = rimG; g.lineWidth = s * 0.08; poly(hull); g.stroke();
+    // the star's reflection: a wide soft sheen and a small hot spot
     const sx = lxs * s * 0.5, sy = lys * s * 0.5 - bank * s * 0.2, shine = clamp(0.16 + 0.2 * bank * lys, 0.06, 0.32);
     const sp = g.createRadialGradient(sx, sy, 0, sx, sy, s * 0.45);
-    sp.addColorStop(0, `rgba(255,250,240,${shine})`); sp.addColorStop(1, 'rgba(255,255,255,0)');
+    sp.addColorStop(0, rgba(LT, shine)); sp.addColorStop(1, rgba(LT, 0));
     g.fillStyle = sp; g.fillRect(-s * 1.5, -s * 1.5, s * 3, s * 3);
+    const hs = g.createRadialGradient(sx * 1.1, sy * 1.1, 0, sx * 1.1, sy * 1.1, s * 0.12);
+    hs.addColorStop(0, `rgba(255,255,255,${shine * 1.6})`); hs.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = hs; g.fillRect(sx * 1.1 - s * 0.12, sy * 1.1 - s * 0.12, s * 0.24, s * 0.24);
     g.restore();
     // armour plates
     for (const [ax, ay, al, aw] of mirrored(P.armor)) {
@@ -4584,6 +4663,11 @@ h1 {
     g.fillStyle = cg; g.beginPath(); g.ellipse(bx * s, cy * s, bl / 2 * s, bw / 2 * s, 0, 0, TAU); g.fill();
     g.strokeStyle = 'rgba(0,0,0,0.7)'; g.lineWidth = s * 0.025; g.stroke();
     g.fillStyle = 'rgba(255,252,244,0.55)'; g.beginPath(); g.ellipse((bx + lxs * bl * 0.22) * s, (cy + lys * bw * 0.24) * s, bl * 0.1 * s, bw * 0.06 * s, Math.atan2(lys, lxs), 0, TAU); g.fill();
+    // attitude jets: small white puffs at the bow while the ship swings into a turn
+    if (!reduceMotion && s >= 10 && Math.abs(bank) > 0.3 && Math.sin(pt * 37 + s) > -0.2) {
+      let front = 0; for (const [px] of hull) front = Math.max(front, px);
+      g.globalCompositeOperation = 'lighter'; glow(g, front * 0.72 * s, -Math.sign(bank) * wy * 0.95 * s, s * 0.2, '#e4ecff', 0.22 * Math.abs(bank)); g.globalCompositeOperation = 'source-over';
+    }
     // nav lights at the widest points (wing tips on winged ships)
     if (o.lights) {
       let top = hull[0], bot = hull[0];
@@ -5637,7 +5721,8 @@ h1 {
       const x = ((s.x - cam.x * Z * f) % W + W) % W, y = ((s.y - cam.y * Z * f) % H + H) % H;
       ctx.globalAlpha = s.a; ctx.fillStyle = s.c;
       ctx.fillRect(x - s.r / 2, y - s.r / 2, s.r, s.r);
-      if (s.glint) { ctx.globalAlpha = s.a * 0.22; ctx.fillRect(x - 4, y - 0.4, 8, 0.8); ctx.fillRect(x - 0.4, y - 4, 0.8, 8); }
+      if (s.glint) { ctx.globalAlpha = s.a * 0.22; ctx.fillRect(x - 5, y - 0.4, 10, 0.8); ctx.fillRect(x - 0.4, y - 5, 0.8, 10); }
+      if (s.halo) { ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, y, s.r * 3.2, s.c, 0.22 * s.a); ctx.globalCompositeOperation = 'source-over'; }
     }
     ctx.globalAlpha = 1;
     drawMotes(motesFar, false);
@@ -5848,16 +5933,43 @@ h1 {
       if (!r._seen) {
         r._seen = true;
         const n = reduceMotion ? 2 : 6;
-        for (let i = 0; i < n; i++) smoke.push({ x: r.x + rand(-1, 1) * r.r, y: r.y + rand(-1, 1) * r.r, r: r.r * rand(0.4, 0.9), g: rand(20, 45), life: 0, max: rand(0.9, 1.6), vx: rand(-20, 20), vy: rand(-20, 20) });
+        for (let i = 0; i < n; i++) smoke.push({ x: r.x + rand(-1, 1) * r.r, y: r.y + rand(-1, 1) * r.r, r: r.r * rand(0.4, 0.9), g: rand(20, 45), life: 0, max: rand(0.9, 1.6), vx: rand(-20, 20), vy: rand(-20, 20), rot: rand(0, TAU), va: rand(-0.6, 0.6) });
       }
     }
     for (const s of smoke) { s.life += dt; s.r += s.g * dt; s.x += s.vx * dt; s.y += s.vy * dt; }
     for (let i = smoke.length - 1; i >= 0; i--) if (smoke[i].life >= smoke[i].max) smoke.splice(i, 1);
+    // smoke billows and thins out; its side toward the star is lit
+    const smokeLit = mixHex(starLight(), '#5a5048', 0.55), dark = puffSprite('#2a2724'), litP = puffSprite(smokeLit);
     for (const s of smoke) {
-      const k = 1 - s.life / s.max, la = Math.atan2(-s.y, -s.x);
-      ctx.fillStyle = rgba('#2e2b28', 0.34 * k); circle(ctx, s.x, s.y, s.r);
-      ctx.fillStyle = rgba('#8a7a66', 0.12 * k); circle(ctx, s.x + Math.cos(la) * s.r * 0.3, s.y + Math.sin(la) * s.r * 0.3, s.r * 0.7);
+      if (!inView(s.x, s.y, s.r * 1.3)) continue;
+      const k = 1 - s.life / s.max, la = Math.atan2(-s.y, -s.x), R = s.r * 1.25;
+      ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.rot + s.va * s.life);
+      ctx.globalAlpha = 0.5 * k; ctx.drawImage(dark, -R, -R, R * 2, R * 2);
+      ctx.rotate(-(s.rot + s.va * s.life)); ctx.globalAlpha = 0.22 * k;
+      ctx.drawImage(litP, Math.cos(la) * R * 0.3 - R * 0.7, Math.sin(la) * R * 0.3 - R * 0.7, R * 1.4, R * 1.4);
+      ctx.restore();
     }
+    ctx.globalAlpha = 1;
+    // wreckage, lit from the star, with a cooling glow along the edges of hot hull plates
+    for (const d of debris) {
+      if (!inView(d.x, d.y, d.s * 2)) continue;
+      const k = d.life / d.max, la = Math.atan2(-d.y, -d.x) - d.a, cl = Math.cos(la) * d.s, sl = Math.sin(la) * d.s;
+      ctx.save(); ctx.translate(d.x, d.y); ctx.rotate(d.a); ctx.globalAlpha = Math.min(1, (1 - k) * 3);
+      ctx.beginPath(); d.pts.forEach(([px, py], i) => ctx[i ? 'lineTo' : 'moveTo'](px * d.s, py * d.s)); ctx.closePath();
+      const lg = ctx.createLinearGradient(cl, sl, -cl, -sl);
+      lg.addColorStop(0, mixHex(d.col, LIGHT, 0.4)); lg.addColorStop(0.5, d.col); lg.addColorStop(1, '#050608');
+      ctx.fillStyle = lg; ctx.fill();
+      // a hot plate glows dull red, brightest at its torn corner, and cools as it tumbles away
+      const h = d.hot ? clamp(1 - k * 1.7, 0, 1) : 0;
+      if (h > 0) {
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = rgba('#ff5a1a', 0.4 * h); ctx.fill();
+        const [tx, ty] = d.pts[0]; glow(ctx, tx * d.s, ty * d.s, d.s * 0.9, h > 0.6 ? '#ffd08a' : '#ff7a3a', 0.8 * h);
+        ctx.globalCompositeOperation = 'source-over';
+      }
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'lighter';
     for (const r of rings) {
       const k = r.life / r.max;
@@ -5866,10 +5978,15 @@ h1 {
       ctx.strokeStyle = rgba('#ffe0c0', 0.18 * (1 - k)); ctx.lineWidth = 1.5 / Z;
       ctx.beginPath(); ctx.arc(r.x, r.y, r.r * 1.6, 0, TAU); ctx.stroke();
     }
+    // sparks streak along their flight, with a hot head
+    ctx.lineCap = 'round';
     for (const s of sparks) {
-      const a = 1 - s.life / s.max;
-      glow(ctx, s.x, s.y, s.r * 2.6, mixHex(s.color, '#ffd8a8', 0.5), a * 0.9);
+      const a = 1 - s.life / s.max, c = mixHex(s.color, '#ffd8a8', 0.5);
+      ctx.globalAlpha = a * 0.85; ctx.strokeStyle = c; ctx.lineWidth = s.r * 0.6;
+      ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x - s.vx * 0.045, s.y - s.vy * 0.045); ctx.stroke();
+      ctx.globalAlpha = 1; glow(ctx, s.x, s.y, s.r * 1.9, c, a * 0.7);
     }
+    ctx.lineCap = 'butt';
     for (const rp of ripples) {
       rp.life += dt;
       const k = rp.life / 0.4;
