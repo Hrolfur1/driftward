@@ -652,6 +652,7 @@ h1 {
         <button class="ghost" id="menuControls" type="button">How to fly</button>
         <button class="ghost" id="menuFull" type="button" hidden>Full screen</button>
         <button class="ghost" id="menuSound" type="button">Sound: on</button>
+        <button class="ghost" id="menuMusic" type="button">Music: on</button>
       </div>
       <p class="muted" id="menuIosTip" hidden>Safari on iPhone can’t go full screen. Tap Share, then Add to Home Screen, and play from the home screen icon. The home screen app keeps its own save, so first dock, tap Export save at the bottom of the Services tab, and paste the code into Import save in the app.</p>
       <p class="muted">Progress saves each time you dock or trade. If you close the game in flight, you restart docked at your last station.</p>
@@ -2554,14 +2555,17 @@ h1 {
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur + 0.03);
   }
-  function noise(dur, vol, cutoff) {
-    if (muted || !actx) return;
+  function noiseBuffer() {
     if (!noiseBuf) {
       noiseBuf = actx.createBuffer(1, Math.floor(actx.sampleRate * 0.8), actx.sampleRate);
       const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
+    return noiseBuf;
+  }
+  function noise(dur, vol, cutoff) {
+    if (muted || !actx) return;
     const t = actx.currentTime, src = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
-    src.buffer = noiseBuf; f.type = 'lowpass'; f.frequency.value = cutoff;
+    src.buffer = noiseBuffer(); f.type = 'lowpass'; f.frequency.value = cutoff;
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(f).connect(g).connect(actx.destination); src.start(t); src.stop(t + dur);
   }
@@ -2583,6 +2587,85 @@ h1 {
     muted = m; local.set('driftward-muted', m ? '1' : '0');
     $('menuSound').textContent = 'Sound: ' + (m ? 'off' : 'on');
     const sb = $('soundBtn'); if (sb) sb.textContent = 'Sound: ' + (m ? 'off' : 'on');
+    if (m) stopMusic(); else startMusic();
+  }
+
+  // ---------- background music: a small synth band (pad, bass, arpeggio, drums) played a step ahead
+  // Two four-bar sections in A minor loop every 16 bars. Drums join only in flight, so stations stay calm.
+  let musicOn = local.get('driftward-music') !== '0', music = null;
+  const MUSIC_VOL = 0.7, MSTEP = 60 / 104 / 4;   // 104 beats a minute, in sixteenth notes
+  const mtof = n => 440 * Math.pow(2, (n - 69) / 12);
+  const MUSIC_CHORDS = [
+    [[57, 60, 64, 67], [53, 57, 60, 64], [48, 52, 55, 59], [55, 59, 62, 64]],   // Am7 Fmaj7 Cmaj7 G6
+    [[53, 57, 60, 64], [55, 59, 62, 64], [52, 55, 59, 62], [57, 60, 64, 67]]    // Fmaj7 G6 Em7 Am7
+  ];
+  // which chord tone the arpeggio plays on each sixteenth; 4 and up are an octave higher
+  const MUSIC_ARP = [
+    [0, 2, 1, 3, 0, 2, 1, 3, 4, 2, 1, 3, 0, 2, 3, 2],
+    [0, 1, 2, 4, 2, 1, 3, 5, 0, 1, 2, 4, 6, 5, 3, 2]
+  ];
+  function mVoice(type, freq, t, dur, vol, cutoff, dests, attack = 0.005, detune = 0) {
+    const o = actx.createOscillator(), f = actx.createBiquadFilter(), g = actx.createGain();
+    o.type = type; o.frequency.value = freq; o.detune.value = detune; f.type = 'lowpass'; f.frequency.value = cutoff;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(f).connect(g); for (const d of dests) g.connect(d);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+  function mHit(t, vol, dur, type, freq, q = 1) {
+    const src = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
+    src.buffer = noiseBuffer(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f).connect(g).connect(music.out); src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.02);
+  }
+  function musicStep(s, t) {
+    const bar = Math.floor(s / 16) % 16, i = s % 16, sec = bar < 8 ? 0 : 1;
+    const ch = MUSIC_CHORDS[sec][bar % 4], out = music.out, wet = [out, music.echo];
+    // pad: the chord's upper notes on two detuned saws, swelling in over the bar
+    if (i === 0) for (const n of ch.slice(1)) for (const d of [-8, 8]) mVoice('sawtooth', mtof(n), t, MSTEP * 16, 0.022, 1100, [out], 0.8, d);
+    // bass: eighth notes on the root, jumping up an octave twice a bar
+    if (i % 2 === 0) mVoice('sawtooth', mtof(ch[0] - 12 + (i === 6 || i === 14 ? 12 : 0)), t, MSTEP * 1.7, 0.08, 520, [out]);
+    // arpeggio: a quiet square wave with an echo
+    const k = MUSIC_ARP[sec][i], n = (k >= 4 ? ch[k - 4] + 12 : ch[k]) + 12;
+    mVoice('square', mtof(n), t, MSTEP * 0.9, 0.028, 2600, wet);
+    if (mode !== 'flying') return;
+    if (i === 0 || i === 8 || (sec && i === 10)) {   // kick
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12);
+      g.gain.setValueAtTime(0.24, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+      o.connect(g).connect(out); o.start(t); o.stop(t + 0.3);
+    }
+    if (i === 4 || i === 12) mHit(t, 0.11, 0.16, 'bandpass', 1900, 0.8);   // snare
+    if (i % 4 === 2) mHit(t, 0.05, 0.05, 'highpass', 7000);                // open hat on the offbeat
+    else if (sec && i % 2) mHit(t, 0.02, 0.03, 'highpass', 9000);          // closed hats in the second section
+  }
+  function musicTick() {
+    if (!music) return;
+    const now = actx.currentTime;
+    if (music.next < now - 0.05) music.next = now + 0.05;   // the page stalled: pick up from now instead of rushing
+    while (music.next < now + 0.25) { musicStep(music.step++, music.next); music.next += MSTEP; }
+    music.timer = setTimeout(musicTick, 70);
+  }
+  function startMusic() {
+    if (music || !musicOn || muted || !actx || document.hidden) return;
+    const out = actx.createGain(), echo = actx.createDelay(1), fb = actx.createGain(), damp = actx.createBiquadFilter();
+    out.gain.setValueAtTime(0, actx.currentTime); out.gain.setTargetAtTime(MUSIC_VOL, actx.currentTime, 1.2);
+    echo.delayTime.value = MSTEP * 3; fb.gain.value = 0.35; damp.type = 'lowpass'; damp.frequency.value = 1800;
+    echo.connect(damp).connect(fb).connect(echo); damp.connect(out); out.connect(actx.destination);
+    music = { out, echo, step: 0, next: actx.currentTime + 0.1, timer: 0 };
+    musicTick();
+  }
+  function stopMusic() {
+    if (!music) return;
+    const m = music; music = null; clearTimeout(m.timer);
+    m.out.gain.cancelScheduledValues(actx.currentTime); m.out.gain.setTargetAtTime(0, actx.currentTime, 0.15);
+    setTimeout(() => m.out.disconnect(), 1500);
+  }
+  function setMusic(on, init) {
+    musicOn = on; local.set('driftward-music', on ? '1' : '0');
+    const label = 'Music: ' + (on ? 'on' : 'off');
+    $('menuMusic').textContent = label;
+    const mb = $('musicBtn'); if (mb) mb.textContent = label;
+    if (on) { if (!init) unlockAudio(); startMusic(); } else stopMusic();
   }
 
   // ======================================================= positions
@@ -6789,7 +6872,9 @@ h1 {
     sb.addEventListener('click', () => { unlockAudio(); setMuted(!muted); });
     const rb = el('button', 'link danger', resetArmed ? 'Tap again to erase everything' : 'Reset progress'); rb.type = 'button'; rb.id = 'resetBtn';
     rb.addEventListener('click', resetClick);
-    btns.append(sb, rb); foot.appendChild(btns); panel.appendChild(foot);
+    const mb = el('button', 'link', 'Music: ' + (musicOn ? 'on' : 'off')); mb.type = 'button'; mb.id = 'musicBtn';
+    mb.addEventListener('click', () => setMusic(!musicOn));
+    btns.append(sb, mb, rb); foot.appendChild(btns); panel.appendChild(foot);
     const codes = el('div', 'foot');
     const ex = el('button', 'link', 'Export save'); ex.type = 'button'; ex.id = 'exportBtn'; ex.disabled = !ready; ex.addEventListener('click', () => openCode('export'));
     const im = el('button', 'link', 'Import save'); im.type = 'button'; im.id = 'importBtn'; im.disabled = !ready; im.addEventListener('click', () => openCode('import'));
@@ -7590,6 +7675,9 @@ h1 {
   $('menuBtn').addEventListener('click', pause);
   $('resumeBtn').addEventListener('click', resume);
   $('menuSound').addEventListener('click', () => { unlockAudio(); setMuted(!muted); });
+  $('menuMusic').addEventListener('click', () => setMusic(!musicOn));
+  // browsers only let sound start from a tap or key, so the music starts on the first one
+  for (const ev of ['pointerdown', 'keydown']) document.addEventListener(ev, () => { unlockAudio(); startMusic(); }, true);
   function useDockable() { if (!dockable || mode !== 'flying' || !F || F.dead || F.jump) return; if (dockable.to) useGate(dockable); else dock(dockable); }
   $('dockBtn').addEventListener('click', useDockable);
   $('towOk').addEventListener('click', () => dock(ST[save.at]));
@@ -7607,7 +7695,8 @@ h1 {
   document.addEventListener('gesturestart', e => e.preventDefault());
   document.addEventListener('contextmenu', e => { if (e.target === cvs) e.preventDefault(); });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { pause(); if (cloud.timer) flushCloud(); }
+    if (document.hidden) { pause(); stopMusic(); if (cloud.timer) flushCloud(); }
+    else if (actx && actx.state === 'running') startMusic();
   });
   window.addEventListener('blur', () => { pause(); fireUp(); });
   window.addEventListener('pagehide', () => { if (cloud.timer) flushCloud(); });
@@ -7633,6 +7722,7 @@ h1 {
   enterSystem(ST[save.at].sys);
   resize();
   setMuted(muted);
+  setMusic(musicOn, true);
   renderStation();
   requestAnimationFrame(frame);
   connectCloud();
