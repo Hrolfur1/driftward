@@ -45,6 +45,11 @@ Then open http://127.0.0.1:5175. Locally the game saves to the browser's localSt
 
 ## What is in the game
 
+- **Rarity and materials:** every good has a rarity, from Common through Uncommon, Rare and Epic to Legendary (`RARITY`, `tier` on each good). Eleven materials are found only, never sold by a station (`rare: true`): salvage scrap, titanium, cobalt, helium-3, platinum, iridium, weapon cores, star crystals, Precursor relics, void matter and neutronium.
+  - Each belt carries one trace mineral in its common rocks (`trace` on each system: helium-3 around blue and violet stars, cobalt around deep-red ones, titanium elsewhere), which any ship can mine. Dense rocks sometimes give iridium instead of platinum, and void rocks now and then a neutronium shard.
+  - Pirate wrecks shed scrap, warships may leave weapon cores, and warlords carry the rarest stock. Derelicts hold Precursor relics, most often beyond the rifts.
+  - Which stations pay well for each material follows from what they already make and buy (`FOUND_WANT`). Shortages can hit materials too, and mining contracts ask for the giver’s belt mineral, iridium and neutronium.
+  - Rare finds glow in their rarity’s colour in flight and chime when scooped. The first of each material counts toward Materials found in the Captain’s log.
 - **Background music:** a quiet retro synth loop in A minor (pad, bass, an echoing arpeggio), made live with Web Audio, so there is no audio file. Drums join only in flight. It starts on the first tap, stops while the page is hidden, and Music: on/off sits next to Sound in the pause menu and on the Services tab. Sound: off silences it too.
 - **First-voyage guide:** a new captain gets a step-by-step guide through one trade run and a first contract: buy a cargo, set a course, launch, fly there, dock, sell, and take a contract.
   - Each step shows as a card on the station sheet and as a strip under the course line in flight, and the control to use next pulses. A step moves on as soon as the player has done it, however they got there (`tutCheck()` runs every frame).
@@ -178,6 +183,7 @@ Then open http://127.0.0.1:5175. Locally the game saves to the browser's localSt
 
 The artifact declares the `db` and `user` capabilities. Each player's save is one document at `data/users/<user id>/voyage`, private to that player. A copy is also kept in localStorage under `driftward-voyage-v2`. On load the game compares the two by `updatedAt` and keeps the newer one, and actions stay locked until that comparison finishes. Outside the artifact (the installed app) there is no account, so localStorage is the only copy.
 - Save codes (Export save and Import save on the Services tab) are `DW1.` and the gzipped save JSON in base64, or `DW0.` and plain JSON where the browser cannot compress. Importing runs the save through `normalize()` and replaces this device's progress. `normalize()` sanitizes every save it loads, so new fields need a default there.
+- `mats` lists the found materials the captain has scooped at least once. Saves from before it count what is in the hold.
 - The Sound and Music switches are kept per device in localStorage (`driftward-muted`, `driftward-music`), not in the save.
 
 - `save.at` is the last station docked at. Its system is the system you load into.

@@ -1,5 +1,5 @@
 // Driftward service worker, written by tools/build-app.js (test copy: iphone)
-const VERSION = 'cdbe15adbf', PREFIX = 'dwtest-iphone-', CACHE = PREFIX + VERSION;
+const VERSION = '8fda4aa21e', PREFIX = 'dwtest-iphone-', CACHE = PREFIX + VERSION;
 const SKIP = [];
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 const mine = k => k.startsWith(PREFIX) && /^[0-9a-f]{10}$/.test(k.slice(PREFIX.length));
