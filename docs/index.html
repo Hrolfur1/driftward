@@ -45,6 +45,14 @@
   --g-plat: #cfd8ef;
   --g-crys: #ff9ad8;
   --g-voidm: #b06aff;
+  --g-scrap: #a39684;
+  --g-ti: #b9c6cf;
+  --g-cobalt: #4f8dff;
+  --g-he3: #9ff0ff;
+  --g-irid: #9ff0c8;
+  --g-cores: #ff6a4a;
+  --g-relic: #d8bf86;
+  --g-neut: #ffe066;
   --glass: rgba(9, 12, 19, .64);
   --glass-line: rgba(210, 222, 235, .12);
   --display: "Oxanium", "Trebuchet MS", system-ui, sans-serif;
@@ -256,6 +264,16 @@ h1 {
 .tag.demand { color: var(--brass); background: rgba(227, 180, 103, .12); }
 .tag.short { color: var(--coral); background: rgba(233, 120, 106, .15); }
 .tag.glut { color: var(--violet); background: rgba(163, 154, 216, .15); }
+/* rarity: common, uncommon, rare, epic, legendary */
+.tag.r0 { color: #a8b0bd; background: rgba(168, 176, 189, .12); }
+.tag.r1 { color: #6fdc8c; background: rgba(111, 220, 140, .13); }
+.tag.r2 { color: #5aa8ff; background: rgba(90, 168, 255, .14); }
+.tag.r3 { color: #c27aff; background: rgba(194, 122, 255, .15); }
+.tag.r4 { color: #ffb53a; background: rgba(255, 181, 58, .16); box-shadow: 0 0 10px rgba(255, 181, 58, .25); }
+.toast.r2::before { background: #5aa8ff; }
+.toast.r3::before { background: #c27aff; }
+.toast.r4::before { background: #ffb53a; }
+.toast.r4 { color: #ffd98a; }
 .gauge { position: relative; height: 5px; border-radius: 3px; background: linear-gradient(90deg, rgba(134, 207, 162, .55), rgba(141, 149, 166, .25) 45%, rgba(227, 180, 103, .6)); }
 .gauge b { position: absolute; top: 50%; width: 11px; height: 11px; margin-left: -5.5px; border-radius: 50%; transform: translateY(-50%); background: #fff; box-shadow: 0 0 0 2px var(--space), 0 0 8px rgba(255, 255, 255, .7); }
 .gauge-labels { display: flex; justify-content: space-between; font-size: .62rem; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
@@ -504,6 +522,14 @@ h1 {
     <symbol id="g-plat" viewBox="0 0 24 24"><path d="M2.5 19l2-5h7l2 5zM10.5 19l2-5h7l2 5z"/><path d="M6.5 14l2-5h7l2 5"/></symbol>
     <symbol id="g-crys" viewBox="0 0 24 24"><path d="M12 2.5l3 6-3 13-3-13z"/><path d="M6.5 9l2.5 4.5-1.5 7L4.5 14zM17.5 9L15 13.5l1.5 7 3-6.5z"/></symbol>
     <symbol id="g-voidm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 6.5a5.5 5.5 0 1 0 5.5 5.5A3 3 0 1 0 12 15"/></symbol>
+    <symbol id="g-scrap" viewBox="0 0 24 24"><path d="M4 8.5l5-3.5 4 2 4.5-1 3 5-2 4 1 4-6 1-3.5-2-4 1L3 14z"/><path d="M9 11l3 2.5 3.5-1"/></symbol>
+    <symbol id="g-ti" viewBox="0 0 24 24"><path d="M3 9.5L7 6h10l4 3.5L17 13H7z"/><path d="M3 9.5V15l4 3.5h10l4-3.5V9.5M7 13v5.5M17 13v5.5"/></symbol>
+    <symbol id="g-cobalt" viewBox="0 0 24 24"><path d="M12 3l7.5 4.2v8.6L12 20l-7.5-4.2V7.2z"/><path d="M4.5 7.2L12 11.5l7.5-4.3M12 11.5V20"/></symbol>
+    <symbol id="g-he3" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><ellipse cx="12" cy="12" rx="9.5" ry="3.6"/><ellipse cx="12" cy="12" rx="3.6" ry="9.5"/></symbol>
+    <symbol id="g-irid" viewBox="0 0 24 24"><path d="M12 2.5l7.5 9.5-7.5 9.5-7.5-9.5z"/><path d="M4.5 12h15M12 2.5L9 12l3 9.5 3-9.5z"/></symbol>
+    <symbol id="g-cores" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4M5.3 5.3l2.8 2.8M15.9 15.9l2.8 2.8M18.7 5.3l-2.8 2.8M8.1 15.9l-2.8 2.8"/></symbol>
+    <symbol id="g-relic" viewBox="0 0 24 24"><path d="M6.5 21V9.5a5.5 5.5 0 0 1 11 0V21z"/><path d="M9.5 13.5h5M12 11v7M4 21h16"/></symbol>
+    <symbol id="g-neut" viewBox="0 0 24 24"><path d="M12 2.5l2.2 6.6 6.8.4-5.3 4.3 1.8 6.7L12 16.7l-5.5 3.8 1.8-6.7-5.3-4.3 6.8-.4z"/><circle cx="12" cy="12" r="1.6"/></symbol>
     <symbol id="g-lux" viewBox="0 0 24 24"><path d="M6.5 3.5h11L21.5 9 12 20.5 2.5 9z"/><path d="M2.5 9h19M9 3.5L12 9l3-5.5M12 20.5L9 9M12 20.5L15 9"/></symbol>
   </svg>
 
@@ -712,17 +738,29 @@ h1 {
   const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
 
   // ======================================================= world data
+  // Rarity, from tier 0 (common) to 4 (legendary): a tag in the market, the glow of a canister in flight and the
+  // chime when you scoop it up.
+  const RARITY = [
+    { name: 'Common', color: '#a8b0bd' }, { name: 'Uncommon', color: '#6fdc8c' }, { name: 'Rare', color: '#5aa8ff' },
+    { name: 'Epic', color: '#c27aff' }, { name: 'Legendary', color: '#ffb53a' }
+  ];
+  // rare: found only, never sold by a station; you mine it, salvage it from wrecks or take it from pirates.
+  // trace: a mineral in common rocks that any ship can mine; each belt carries one (SYSTEMS trace).
   const GOODS = [
-    { id: 'water', name: 'Water ice', base: 18 }, { id: 'ore', name: 'Ore', base: 30 },
-    { id: 'food', name: 'Food', base: 42 }, { id: 'fuel', name: 'Fuel cells', base: 58 },
-    { id: 'alloys', name: 'Alloys', base: 75 }, { id: 'meds', name: 'Medical', base: 115 },
-    { id: 'tech', name: 'Electronics', base: 145 }, { id: 'lux', name: 'Luxuries', base: 170 },
-    // rare ores: only ships with a mining rig can cut them, and no station sells them
-    { id: 'plat', name: 'Platinum', base: 160, rare: true }, { id: 'crys', name: 'Star crystals', base: 300, rare: true },
-    { id: 'voidm', name: 'Void matter', base: 620, rare: true }
+    { id: 'water', name: 'Water ice', base: 18, tier: 0 }, { id: 'ore', name: 'Ore', base: 30, tier: 0 },
+    { id: 'food', name: 'Food', base: 42, tier: 0 }, { id: 'fuel', name: 'Fuel cells', base: 58, tier: 0 },
+    { id: 'alloys', name: 'Alloys', base: 75, tier: 1 }, { id: 'meds', name: 'Medical', base: 115, tier: 1 },
+    { id: 'tech', name: 'Electronics', base: 145, tier: 1 }, { id: 'lux', name: 'Luxuries', base: 170, tier: 1 },
+    { id: 'scrap', name: 'Salvage scrap', base: 24, tier: 0, rare: true },
+    { id: 'ti', name: 'Titanium', base: 90, tier: 1, rare: true, trace: true }, { id: 'cobalt', name: 'Cobalt', base: 110, tier: 1, rare: true, trace: true },
+    { id: 'he3', name: 'Helium-3', base: 130, tier: 1, rare: true, trace: true },
+    { id: 'plat', name: 'Platinum', base: 160, tier: 2, rare: true }, { id: 'irid', name: 'Iridium', base: 230, tier: 2, rare: true },
+    { id: 'cores', name: 'Weapon cores', base: 320, tier: 2, rare: true },
+    { id: 'crys', name: 'Star crystals', base: 300, tier: 3, rare: true }, { id: 'relic', name: 'Precursor relics', base: 520, tier: 3, rare: true },
+    { id: 'voidm', name: 'Void matter', base: 620, tier: 4, rare: true }, { id: 'neut', name: 'Neutronium', base: 1500, tier: 4, rare: true }
   ];
   const G = Object.fromEntries(GOODS.map(g => [g.id, g]));
-  const TRADE_GOODS = GOODS.filter(g => !g.rare);
+  const TRADE_GOODS = GOODS.filter(g => !g.rare), FOUND_GOODS = GOODS.filter(g => g.rare);
   // The star and planets lie below the flight plane (DEPTH): they slide past at 80% speed, and a body drawn
   // with radius r covers r / DEPTH world units. Ships are 12-50 units long, so planets dwarf them.
   const DEPTH = 0.8;
@@ -1105,6 +1143,27 @@ h1 {
         ALL_STATIONS.push(o);
       });
     });
+  }
+  // each belt carries one trace mineral in its common rocks: helium-3 around blue and violet stars, cobalt around
+  // deep-red ones, titanium around the rest
+  for (const S of SYSTEMS) if (!S.trace) {
+    const c = parseInt(S.glow[0].slice(1), 16), r = c >> 16, g = c >> 8 & 255, b = c & 255;
+    S.trace = b > r ? 'he3' : g < 0x70 ? 'cobalt' : 'ti';
+  }
+  // who pays well for the found materials, worked out from what each station already makes and buys
+  const FOUND_WANT = {
+    scrap: p => p.alloys === 'P',
+    ti: (p, s) => !!s.yard,
+    cobalt: p => p.tech === 'P',
+    he3: p => p.fuel === 'P',
+    irid: p => p.plat === 'C' || p.crys === 'C',
+    cores: (p, s) => (s.grade || 0) >= 5 || p.voidm === 'C',
+    relic: p => p.crys === 'C' || p.voidm === 'C',
+    neut: (p, s) => p.voidm === 'C' || (s.grade || 0) >= 6
+  };
+  for (const s of ALL_STATIONS) {
+    s.prof = { ...s.prof };
+    for (const [gid, wants] of Object.entries(FOUND_WANT)) if (!s.prof[gid] && wants(s.prof, s)) s.prof[gid] = 'C';
   }
   const ST = Object.fromEntries(ALL_STATIONS.map(s => [s.id, s]));
   // jump gates come in pairs: [system, angle, distance from its star] at each end
@@ -1538,11 +1597,11 @@ h1 {
   // ring: where a tier's bounty marks are placed, as a fraction of the system's size
   // qty and bonus: delivery contracts · survey: survey contract pay · mine: [ore, amount] orders · xp: guild reward
   const TIERS = [
-    { name: 'Easy', bounty: 700, patrol: 450, kills: 3, ring: [0.33, 0.43], qty: 6, bonus: 300, survey: 600, mine: [['ore', 14]], xp: 20 },
-    { name: 'Standard', bounty: 1600, patrol: 1100, kills: 5, ring: [0.44, 0.59], qty: 12, bonus: 700, survey: 1300, mine: [['plat', 5], ['ore', 26]], xp: 45 },
-    { name: 'Hard', bounty: 3800, patrol: 2600, kills: 8, ring: [0.6, 0.76], qty: 20, bonus: 1600, survey: 2800, mine: [['plat', 10], ['crys', 4]], xp: 100 },
-    { name: 'Elite', bounty: 8500, patrol: 5600, kills: 12, ring: [0.77, 0.96], qty: 32, bonus: 3600, survey: 6000, mine: [['crys', 9], ['voidm', 3]], xp: 200 },
-    { name: 'Legend', bounty: 18000, patrol: 12000, kills: 16, ring: [0.78, 0.97], qty: 48, bonus: 8000, survey: 12000, mine: [['voidm', 8], ['crys', 16]], xp: 400 }
+    { name: 'Easy', bounty: 700, patrol: 450, kills: 3, ring: [0.33, 0.43], qty: 6, bonus: 300, survey: 600, mine: [['ore', 14], ['trace', 3]], xp: 20 },
+    { name: 'Standard', bounty: 1600, patrol: 1100, kills: 5, ring: [0.44, 0.59], qty: 12, bonus: 700, survey: 1300, mine: [['plat', 5], ['ore', 26], ['trace', 6]], xp: 45 },
+    { name: 'Hard', bounty: 3800, patrol: 2600, kills: 8, ring: [0.6, 0.76], qty: 20, bonus: 1600, survey: 2800, mine: [['plat', 10], ['crys', 4], ['irid', 4]], xp: 100 },
+    { name: 'Elite', bounty: 8500, patrol: 5600, kills: 12, ring: [0.77, 0.96], qty: 32, bonus: 3600, survey: 6000, mine: [['crys', 9], ['voidm', 3], ['irid', 9]], xp: 200 },
+    { name: 'Legend', bounty: 18000, patrol: 12000, kills: 16, ring: [0.78, 0.97], qty: 48, bonus: 8000, survey: 12000, mine: [['voidm', 8], ['crys', 16], ['neut', 1]], xp: 400 }
   ];
   const ACES = ['Vex Marrow', 'Ilsa Crane', 'Red Okafor', 'Doc Halloran', 'Juno Sable', 'Teague Rook', 'Mara Venn', 'Old Pike', 'Sister Ash', 'Cato Brandt', 'Nyx Calder', 'Rhett Lowe'];
   const WARLORDS = ['Countess Vray', 'Iron Hesper', 'Ravel the Red', 'Captain Gall', 'Widow Thrace', 'Count Mordaunt', 'The Ashen Duke', 'Old Man Quill'];
@@ -1662,7 +1721,7 @@ h1 {
       cargo: {}, cost: {}, stash: {}, at: 'meridian', known: {}, market: {}, events: [], nextEventAt: 0, board: {}, missions: [],
       stats: { trades: 0, profit: 0, bounties: 0, kills: 0, mined: 0, dist: 0, ships: 1, tows: 0, missions: 0, visited: ['meridian'] },
       guild: { trade: 0, combat: 0, mining: 0, survey: 0 }, found: [], charted: [], scanned: [], data: 0, seen: 3, fleet: [], stories: [],
-      tut: { s: 0, from: '', dest: '', hold: 0, paid: false },
+      tut: { s: 0, from: '', dest: '', hold: 0, paid: false }, mats: [],
       migrated: false, ws: 2, updatedAt: 0 };
   }
   function normalize(s) {
@@ -1713,6 +1772,9 @@ h1 {
       const q = Math.floor(num(s.cargo && s.cargo[g.id], 0));
       if (q > 0) { f.cargo[g.id] = q; f.cost[g.id] = num(s.cost && s.cost[g.id], 0); }
     }
+    // found materials the captain has scooped up at least once; older saves count what is in the hold
+    if (Array.isArray(s.mats)) f.mats = [...new Set(s.mats.filter(id => G[id] && G[id].rare))];
+    for (const id of Object.keys(f.cargo)) if (G[id].rare && !f.mats.includes(id)) f.mats.push(id);
     // goods left in storage: { station: { good: { q: units, c: average price paid } } }
     if (s.stash && typeof s.stash === 'object') for (const [id, box] of Object.entries(s.stash)) {
       if (!ST[id] || !box || typeof box !== 'object') continue;
@@ -1941,7 +2003,8 @@ h1 {
   function makeEvent() {
     if (activeEvents().length >= 3) return null;
     const st = pick(Math.random() < 0.6 && STATIONS.length ? STATIONS : ALL_STATIONS.filter(stationOpen)), kind = Math.random() < 0.55 ? 'short' : 'glut', at = st.sys === 'tamsin' ? st.name : `${st.name} in ${SY[st.sys].name}`;
-    const pool = TRADE_GOODS.filter(g => kind === 'short' ? st.prof[g.id] !== 'P' : st.prof[g.id] !== 'C');
+    // found materials can be in short supply where they are wanted, but no station has a glut of them
+    const pool = GOODS.filter(g => g.rare ? kind === 'short' && st.prof[g.id] === 'C' : kind === 'short' ? st.prof[g.id] !== 'P' : st.prof[g.id] !== 'C');
     const g = pick(pool);
     if (activeEvents().some(e => e.st === st.id && e.good === g.id)) return null;
     const text = kind === 'short'
@@ -2024,8 +2087,16 @@ h1 {
     if (m.kind === 'story') { const S = STORIES[m.story]; return m.step < S.steps.length ? `${S.name} · ${m.step + 1} of ${S.steps.length}` : S.name; }
     return `Survey scan · ${m.code}`;
   }
+  const traceWhere = gid => { const n = SYSTEMS.filter(S => S.trace === gid && !S.deep).map(S => S.name); return n.slice(0, 3).join(', ') + (n.length > 3 ? ' and others' : ''); };
+  // where each mined or found material comes from, for contracts and the market
   const MINE_HOW = { ore: 'Shoot asteroids in any belt, or buy ore at a mining camp.', plat: 'Platinum comes from dense, steel-blue asteroids. Only a ship with a mining rig can crack them.',
-    crys: 'Star crystals grow in pink-glowing core asteroids, which need a grade 2 mining rig.', voidm: 'Void matter lies in the violet asteroids of the deeper uncharted systems. Only a grade 3 rig cuts it.' };
+    crys: 'Star crystals grow in pink-glowing core asteroids, which need a grade 2 mining rig.', voidm: 'Void matter lies in the violet asteroids of the deeper uncharted systems. Only a grade 3 rig cuts it.',
+    scrap: 'Salvage scrap falls out of wrecked pirate ships and derelicts.',
+    irid: 'Iridium hides in dense, steel-blue asteroids alongside platinum. It needs a mining rig.',
+    cores: 'Weapon cores are pulled from the wrecks of pirate gunships and bigger warships.',
+    relic: 'Precursor relics turn up in derelicts, most often beyond the rifts, and in the holds of pirate warlords.',
+    neut: 'Neutronium is the rarest find there is: now and then a void asteroid or a warlord’s hold gives up a shard of it.' };
+  for (const id of ['ti', 'cobalt', 'he3']) MINE_HOW[id] = `${G[id].name} turns up now and then in the common asteroids of some belts, such as those of ${traceWhere(id)}. Any ship can mine it.`;
   // how to fight a boss
   function bossTips(kind) {
     const K = PIRATE_KIND[kind], t = [];
@@ -2101,7 +2172,8 @@ h1 {
       }
     }
     tier = tierOf(); T = TIERS[tier];
-    const [good, qty] = pick(T.mine);
+    let [good, qty] = pick(T.mine);
+    if (good === 'trace') good = SY[st.sys].trace;   // the trace mineral of the giver's own belt
     list.push({ id: missionId(2), kind: 'mine', tier, giver: st.id, good, qty, reward: round10((qty * G[good].base * 1.7 + T.bonus) * S.pay * rand(0.95, 1.15)) });
     tier = tierOf(); T = TIERS[tier];
     const [sx, sy] = markSpot(T, S, t);
@@ -2416,7 +2488,8 @@ h1 {
     if (sg.kind === 'derelict') {
       const n = 2 + sg.depth;
       for (let i = 0; i < n; i++) cans.push({ x: sg.pos[0] + rand(-60, 60), y: sg.pos[1] + rand(-60, 60), vx: rand(-40, 40), vy: rand(-40, 40),
-        good: i === 0 && sg.depth ? ROCK_ORE[Math.min(3, sg.depth + 1)] : pick(TRADE_GOODS.slice(3)).id, qty: Math.ceil(rand(1, 4)), life: 90 });
+        good: i === 0 && sg.depth ? (Math.random() < 0.5 ? 'relic' : ROCK_ORE[Math.min(3, sg.depth + 1)]) : i === 0 && Math.random() < 0.12 ? 'relic'
+          : i === 1 && Math.random() < 0.4 ? 'scrap' : pick(TRADE_GOODS.slice(3)).id, qty: Math.ceil(rand(1, 4)), life: 90 });
       msg += ' Salvage drifts out of the wreck.';
     }
     if (sg.leads && !save.found.includes(sg.leads)) {
@@ -2574,7 +2647,13 @@ h1 {
     warn() { if (throttle('warn', 4000)) { tone(196, 0.35, 'sawtooth', 0.045); tone(196, 0.35, 'sawtooth', 0.045, null, 0.45); } },
     dock() { tone(330, 0.2, 'sine', 0.07); tone(494, 0.3, 'sine', 0.07, null, 0.15); },
     launch() { tone(140, 0.6, 'sawtooth', 0.045, 520); },
-    buy() { [523, 659, 784].forEach((f, i) => tone(f, 0.25, 'triangle', 0.06, null, i * 0.09)); }
+    buy() { [523, 659, 784].forEach((f, i) => tone(f, 0.25, 'triangle', 0.06, null, i * 0.09)); },
+    // a rising chime, one note longer for each step of rarity, with a high bell for a legendary find
+    find(t) {
+      const n = [659, 784, 988, 1319, 1568, 1976].slice(0, 2 + t);
+      n.forEach((f, i) => tone(f, 0.24, 'triangle', 0.055, null, i * 0.075));
+      if (t >= 4) tone(2637, 0.9, 'sine', 0.035, null, n.length * 0.075);
+    }
   };
   const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch {} };
   function setMuted(m) {
@@ -2997,7 +3076,13 @@ h1 {
     save.cost[c.good] = ((save.cost[c.good] || 0) * have) / (have + q);
     save.cargo[c.good] = have + q; c.qty -= q;
     if (c.qty <= 0) c.gone = true;
-    toast(`+${q} ${G[c.good].name}`, 'good', 1600); sfx.scoop();
+    const g = G[c.good], first = g.rare && !save.mats.includes(g.id);
+    if (first) save.mats.push(g.id);
+    if (first || g.tier >= 2) {
+      toast(`${first ? 'New find' : RARITY[g.tier].name + ' find'}: +${q} ${g.name}` + (first ? ` (${RARITY[g.tier].name}) · ${save.mats.length} of ${FOUND_GOODS.length} materials found` : ''),
+        'good r' + g.tier, first ? 3800 : 2200);
+      sfx.find(g.tier);
+    } else { toast(`+${q} ${g.name}`, 'good', 1600); sfx.scoop(); }
   }
 
   function setThrottle(n, quiet) {
@@ -3422,9 +3507,13 @@ h1 {
     if (p.kind !== 'fighter') missionKill(p);
     const [lo, hi] = K.loot, n = p.kind && p.kind !== 'raider' ? lo + Math.floor(Math.random() * (hi - lo + 1)) : Math.random() < 0.5 ? 1 : 0;
     for (let i = 0; i < n; i++) {
-      const rare = K.boss && Math.random() < 0.35, g = rare ? pick(['plat', 'crys', 'voidm']) : pick(TRADE_GOODS.slice(2)).id;
-      cans.push({ x: p.x + rand(-1, 1) * K.r, y: p.y + rand(-1, 1) * K.r, vx: rand(-40, 40), vy: rand(-40, 40), good: g, qty: Math.ceil(rand(K.boss ? 1 : 0, K.boss ? 4 : 3)), life: K.boss ? 90 : 45 });
+      // warlords carry rare stock; warships may leave a weapon core; any wreck may shed scrap
+      const rare = K.boss && Math.random() < 0.35, core = !K.boss && K.hp >= 3 && Math.random() < 0.18;
+      const g = rare ? pick(['plat', 'irid', 'cores', 'crys', 'relic', 'voidm']) : core ? 'cores' : Math.random() < 0.3 ? 'scrap' : pick(TRADE_GOODS.slice(2)).id;
+      cans.push({ x: p.x + rand(-1, 1) * K.r, y: p.y + rand(-1, 1) * K.r, vx: rand(-40, 40), vy: rand(-40, 40), good: g,
+                  qty: core ? 1 + (Math.random() < 0.3 ? 1 : 0) : Math.ceil(rand(K.boss ? 1 : 0, K.boss ? 4 : 3)), life: K.boss ? 90 : 45 });
     }
+    if (K.boss && Math.random() < 0.06) cans.push({ x: p.x, y: p.y, vx: rand(-30, 30), vy: rand(-30, 30), good: 'neut', qty: 1, life: 120 });
   }
   function breakRock(r) {
     r.deadUntil = Date.now() + 150000; r.hp = r.maxHp;
@@ -3434,10 +3523,15 @@ h1 {
     const sd = ship(), rich = (sd.perk === 'mining' ? 1 : 0) + (r.cls ? Math.max(0, sd.rig - r.cls) : 0) + sd.yld;
     const n = r.cls ? 1 + Math.floor(r.r / 34) : 1 + Math.floor(r.r / 22);
     for (let i = 0; i < n; i++) {
-      const good = r.cls ? ROCK_ORE[r.cls] : Math.random() < 0.7 ? 'ore' : 'water';
+      let good = r.cls ? ROCK_ORE[r.cls] : Math.random() < 0.7 ? 'ore' : 'water';
+      // a common rock sometimes holds the belt's trace mineral, and a dense one iridium
+      if (!r.cls && Math.random() < 0.1) good = SYS.trace;
+      else if (r.cls === 1 && Math.random() < 0.25) good = 'irid';
       cans.push({ x: r.x + rand(-r.r, r.r) * 0.4, y: r.y + rand(-r.r, r.r) * 0.4, vx: rand(-60, 60), vy: rand(-60, 60),
-                  good, qty: (r.cls ? 1 : Math.ceil(rand(0.01, 2))) + rich, life: 45 });
+                  good, qty: (r.cls || G[good].trace ? 1 : Math.ceil(rand(0.01, 2))) + rich, life: 45 });
     }
+    // once in a long while a void rock breaks open around a shard of neutronium
+    if (r.cls === 3 && Math.random() < 0.08) cans.push({ x: r.x, y: r.y, vx: rand(-30, 30), vy: rand(-30, 30), good: 'neut', qty: 1, life: 90 });
     save.stats.mined++;
     addXP('mining', [1, 4, 9, 18][r.cls]);
   }
@@ -5666,7 +5760,10 @@ h1 {
     }
     for (const c of cans) {
       if (!inView(c.x, c.y, 30)) continue;
-      if (reduceMotion || (pt * 1.5 + c.x * 0.01) % 1 < 0.15) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, c.x, c.y, 14, GOOD_COLOR[c.good] || C.brass, 0.5); ctx.globalCompositeOperation = 'source-over'; }
+      // rare finds glow all the time in their rarity's colour, larger the rarer they are; the rest blink now and then
+      const tr = G[c.good] ? G[c.good].tier : 0;
+      if (tr >= 2) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, c.x, c.y, 14 + tr * 6, RARITY[tr].color, reduceMotion ? 0.5 : 0.4 + 0.15 * Math.sin(pt * 4 + c.x)); ctx.globalCompositeOperation = 'source-over'; }
+      else if (reduceMotion || (pt * 1.5 + c.x * 0.01) % 1 < 0.15) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, c.x, c.y, 14, GOOD_COLOR[c.good] || C.brass, 0.5); ctx.globalCompositeOperation = 'source-over'; }
       ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(pt * 1.6);
       const cg = ctx.createLinearGradient(0, -7, 0, 7); cg.addColorStop(0, '#d4d6da'); cg.addColorStop(1, '#2a2c30');
       ctx.fillStyle = cg; ctx.fillRect(-9, -6, 18, 12);
@@ -6333,8 +6430,8 @@ h1 {
       const main = el('div', 'g-main');
       const name = el('div', 'g-name', g.name);
       const ev = eventFor(st, g.id), pr = st.prof[g.id];
+      if (g.rare) name.appendChild(el('span', 'tag r' + g.tier, RARITY[g.tier].name));
       if (ev) name.appendChild(el('span', 'tag ' + ev.kind, ev.kind === 'short' ? 'Shortage' : 'Glut'));
-      else if (g.rare) name.appendChild(el('span', 'tag made', 'Mined only'));
       else if (pr === 'P') name.appendChild(el('span', 'tag made', 'Made here'));
       else if (pr === 'C') name.appendChild(el('span', 'tag demand', 'In demand'));
       main.appendChild(name);
@@ -6346,7 +6443,7 @@ h1 {
       main.append(gauge, gl);
       const best = bestKnownSale(g.id, st.id);
       const bn = best ? best.st.name + (best.st.sys !== st.sys ? ` (${SY[best.st.sys].name})` : '') : '';
-      if (g.rare) main.appendChild(el('div', 'g-hint', best ? `Best sale seen: ${fmt(best.price)} at ${bn}, ${ago(best.t)}` : 'No station sells it. Asteroids with a mining rig are the only source.'));
+      if (g.rare) main.appendChild(el('div', 'g-hint', best ? `Best sale seen: ${fmt(best.price)} at ${bn}, ${ago(best.t)}` : `No station sells it. ${MINE_HOW[g.id] || ''}`));
       else if (best && best.price > buy) main.appendChild(el('div', 'g-hint up', `+${fmt(best.price - buy)} a unit selling at ${bn} (seen ${ago(best.t)})`));
       else if (best) main.appendChild(el('div', 'g-hint', `Best sale seen: ${fmt(best.price)} at ${bn}, ${ago(best.t)}`));
       else main.appendChild(el('div', 'g-hint', 'No other prices seen yet'));
@@ -6841,7 +6938,7 @@ h1 {
       ['Distance flown', `${fmt(ss.dist / 1000)} Gm`], ['Ships bought', fmt(ss.ships - 1)], ['Missions completed', fmt(ss.missions)], ['Times towed', fmt(ss.tows)], ['Stations visited', `${ss.visited.length} of ${ALL_STATIONS.length}`],
       ['Systems visited', `${SYSTEMS.filter(S => ss.visited.some(id => ST[id].sys === S.id)).length} of ${SYSTEMS.length}`],
       ['Signals surveyed', `${save.scanned.length} of ${SIGNALS.length}`], ['Deep systems found', `${save.found.length} of ${SYSTEMS.filter(S => S.deep).length}`],
-      ['Deep systems charted', `${save.charted.length} of ${SYSTEMS.filter(S => S.deep).length}`]];
+      ['Deep systems charted', `${save.charted.length} of ${SYSTEMS.filter(S => S.deep).length}`], ['Materials found', `${save.mats.length} of ${FOUND_GOODS.length}`]];
     for (const [k, v] of rows) { const d = el('div'); d.append(el('dt', '', k), el('dd', '', v)); log.appendChild(d); }
     panel.appendChild(log);
   }
@@ -7325,7 +7422,7 @@ h1 {
     if (mapSel && mapSel.startsWith('sys:')) {
       const S = SY[mapSel.slice(4)], sts = ALL_STATIONS.filter(s => s.sys === S.id && stationOpen(s)), yards = sts.filter(s => s.yard);
       $('miName').textContent = `${S.name} system`;
-      $('miLine1').textContent = S.about;
+      $('miLine1').textContent = `${S.about} Its belt carries ${G[S.trace].name.toLowerCase()}.`;
       if (S.deep) {
         const left = SIGNALS.filter(x => x.sys === S.id && !save.scanned.includes(x.id)).length, ch = save.charted.includes(S.id);
         $('miLine2').textContent = (ch ? `Charted. ${sts.map(s => s.name).join(', ')} is open, and any ship can cross the rift from ${SY[S.from].name}.`
