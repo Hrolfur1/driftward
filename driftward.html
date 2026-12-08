@@ -32,6 +32,8 @@
   --g-meds: #ff8f9e;
   --g-tech: #6fe6d6;
   --g-lux: #d59bff;
+  --g-plates: #9fb4c8;
+  --g-parts: #f0a860;
   --g-plat: #cfd8ef;
   --g-crys: #ff9ad8;
   --g-voidm: #b06aff;
@@ -466,6 +468,32 @@ h1 {
 .store-card { display: grid; gap: 10px; }
 .store-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 10px; }
 .store-row .tbtn { min-width: 64px; }
+/* ---------- outposts, materials and market cycles ---------- */
+.op-status { display: grid; gap: 10px; }
+.op-facts { margin: 0; display: grid; gap: 6px; font-size: .84rem; }
+.op-facts div { display: flex; justify-content: space-between; gap: 12px; }
+.op-facts dt { color: var(--dim); }
+.op-facts dd { margin: 0; text-align: right; }
+.op-facts dd.bad { color: var(--coral); }
+.op-card { display: grid; gap: 10px; }
+.op-all { justify-self: start; }
+.mats { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.mat { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px 4px 6px; border-radius: 999px; border: 1px solid var(--line); background: rgba(5, 7, 12, .5); font-size: .76rem; line-height: 1.1; color: var(--text); white-space: nowrap; }
+.mat svg { color: var(--gc); font-size: .95rem; }
+.mat.miss { border-color: rgba(233, 120, 106, .55); color: var(--coral); }
+.mat.buy { border-color: rgba(227, 180, 103, .55); color: var(--brass); }
+.mat.use { color: var(--dim); }
+.trends { display: grid; gap: 10px; }
+.trend-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
+.trend { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 8px; align-items: center; }
+.trend .g-icon { width: 30px; height: 30px; font-size: 1rem; border-radius: 9px; grid-row: span 2; }
+.trend .t-name { font-size: .82rem; font-weight: 600; line-height: 1.15; min-width: 0; overflow-wrap: anywhere; }
+.trend b { font: 700 .82rem/1 var(--display); color: var(--dim); }
+.trend b.up { color: var(--brass); }
+.trend b.down { color: var(--ice); }
+.trend .t-dir { grid-column: 2 / 4; font-size: .72rem; color: var(--dim); }
+.trend .t-dir.up { color: var(--brass); }
+.trend .t-dir.down { color: var(--ice); }
 .map-info { display: grid; gap: 8px; padding-block: 14px calc(16px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: linear-gradient(180deg, var(--deep), var(--space)); }
 .map-info h3 { margin: 0; font: 700 1.2rem/1.1 var(--display); color: #fff; }
 .map-info p { margin: 0; font-size: .88rem; color: var(--dim); }
@@ -540,6 +568,8 @@ h1 {
     <symbol id="g-cores" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4M5.3 5.3l2.8 2.8M15.9 15.9l2.8 2.8M18.7 5.3l-2.8 2.8M8.1 15.9l-2.8 2.8"/></symbol>
     <symbol id="g-relic" viewBox="0 0 24 24"><path d="M6.5 21V9.5a5.5 5.5 0 0 1 11 0V21z"/><path d="M9.5 13.5h5M12 11v7M4 21h16"/></symbol>
     <symbol id="g-neut" viewBox="0 0 24 24"><path d="M12 2.5l2.2 6.6 6.8.4-5.3 4.3 1.8 6.7L12 16.7l-5.5 3.8 1.8-6.7-5.3-4.3 6.8-.4z"/><circle cx="12" cy="12" r="1.6"/></symbol>
+    <symbol id="g-plates" viewBox="0 0 24 24"><path d="M3 8l9-4.5L21 8l-9 4.5z"/><path d="M3 12l9 4.5 9-4.5M3 16l9 4.5 9-4.5"/></symbol>
+    <symbol id="g-parts" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/><circle cx="12" cy="12" r="6.5"/></symbol>
     <symbol id="g-lux" viewBox="0 0 24 24"><path d="M6.5 3.5h11L21.5 9 12 20.5 2.5 9z"/><path d="M2.5 9h19M9 3.5L12 9l3-5.5M12 20.5L9 9M12 20.5L15 9"/></symbol>
   </svg>
 
@@ -639,7 +669,7 @@ h1 {
     </div>
     <canvas id="mapC" aria-label="Map of the system. Tap a station to see what it trades."></canvas>
     <div class="map-info gutter" id="mapInfo">
-      <div class="legend" id="mapLegend"><span><i style="background:transparent;border:2px solid var(--ice)"></i>Jump gate</span><span><i style="background:var(--brass);border-radius:2px;transform:rotate(45deg)"></i>Station</span><span><i style="background:transparent;border:2px solid var(--brass)"></i>Landing port</span><span><i style="background:var(--ice)"></i>You</span><span><i style="background:rgba(233,120,106,.55)"></i>Pirate space</span><span><i style="background:var(--g-ore)"></i>Asteroid belt</span><span><i style="background:var(--violet)"></i>Bounty</span><span><i style="background:var(--ice)"></i>Survey point</span><span><i style="background:transparent;border:2px solid var(--violet)"></i>Rift</span><span><i style="background:transparent;border:2px solid var(--ice);border-radius:1px;transform:rotate(45deg)"></i>Signal</span></div>
+      <div class="legend" id="mapLegend"><span><i style="background:transparent;border:2px solid var(--ice)"></i>Jump gate</span><span><i style="background:var(--brass);border-radius:2px;transform:rotate(45deg)"></i>Station</span><span><i style="background:transparent;border:2px solid var(--brass)"></i>Landing port</span><span><i style="background:var(--mend);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)"></i>Your outpost</span><span><i style="background:transparent;border:1.5px solid var(--ice);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)"></i>Outpost site</span><span><i style="background:var(--ice)"></i>You</span><span><i style="background:rgba(233,120,106,.55)"></i>Pirate space</span><span><i style="background:var(--g-ore)"></i>Asteroid belt</span><span><i style="background:var(--violet)"></i>Bounty</span><span><i style="background:var(--ice)"></i>Survey point</span><span><i style="background:transparent;border:2px solid var(--violet)"></i>Rift</span><span><i style="background:transparent;border:2px solid var(--ice);border-radius:1px;transform:rotate(45deg)"></i>Signal</span></div>
       <h3 id="miName">Tap a station</h3>
       <p id="miLine1">Prices you have seen show up here.</p>
       <p id="miLine2"></p>
@@ -664,6 +694,20 @@ h1 {
       <button class="tab" role="tab" id="lt-assets" type="button"><svg class="i"><use href="#i-crate"/></svg><span>Assets</span></button>
     </div></div>
     <div class="log-body gutter" id="logBody" role="tabpanel"></div>
+  </section>
+
+  <!-- outpost: opened by flying to a site; the game pauses while it is open -->
+  <section class="map-screen log-screen" id="opScreen" hidden aria-label="Outpost">
+    <div class="map-top gutter">
+      <div>
+        <p class="eyebrow" id="opEyebrow">Outpost</p>
+        <h2 id="opTitle">Outpost</h2>
+      </div>
+      <div class="map-btns">
+        <button class="round-btn glass" id="opClose" type="button" aria-label="Close outpost"><svg class="i"><use href="#i-close"/></svg></button>
+      </div>
+    </div>
+    <div class="log-body gutter" id="opBody"></div>
   </section>
 
   <!-- save code: export your progress as text, or load progress from a code -->
@@ -782,6 +826,8 @@ h1 {
     { id: 'food', name: 'Food', base: 42, tier: 0 }, { id: 'fuel', name: 'Fuel cells', base: 58, tier: 0 },
     { id: 'alloys', name: 'Alloys', base: 75, tier: 1 }, { id: 'meds', name: 'Medical', base: 115, tier: 1 },
     { id: 'tech', name: 'Electronics', base: 145, tier: 1 }, { id: 'lux', name: 'Luxuries', base: 170, tier: 1 },
+    // made goods: hull plates are pressed from alloys and titanium, machine parts from alloys and electronics. Shipyards need both.
+    { id: 'plates', name: 'Hull plates', base: 240, tier: 1, made: true }, { id: 'parts', name: 'Machine parts', base: 210, tier: 1, made: true },
     { id: 'scrap', name: 'Salvage scrap', base: 24, tier: 0, rare: true },
     { id: 'ti', name: 'Titanium', base: 90, tier: 1, rare: true, trace: true }, { id: 'cobalt', name: 'Cobalt', base: 110, tier: 1, rare: true, trace: true },
     { id: 'he3', name: 'Helium-3', base: 130, tier: 1, rare: true, trace: true },
@@ -1195,8 +1241,101 @@ h1 {
   for (const s of ALL_STATIONS) {
     s.prof = { ...s.prof };
     for (const [gid, wants] of Object.entries(FOUND_WANT)) if (!s.prof[gid] && wants(s.prof, s)) s.prof[gid] = 'C';
+    // made goods: foundries press hull plates and shipyards buy them; tech cities make machine parts for mines, skimmers and big yards
+    const p = s.prof;
+    if (p.alloys === 'P') p.plates = 'P'; else if (s.yard) p.plates = 'C';
+    if (p.tech === 'P') p.parts = 'P'; else if (p.ore === 'P' || p.fuel === 'P' || (s.grade || 0) >= 5) p.parts = 'C';
   }
+  // supply chains: what a station that makes a good uses to make it. Selling it the inputs brings the price of what it
+  // makes down; buying up what it makes leaves it short of inputs; a shortage of an input pushes the output up.
+  const CHAIN = { alloys: ['ore', 'fuel'], fuel: ['water'], food: ['water'], meds: ['food', 'water'], tech: ['alloys'], lux: ['food'],
+                  plates: ['alloys'], parts: ['alloys', 'tech'] };
   const ST = Object.fromEntries(ALL_STATIONS.map(s => [s.id, s]));
+
+  // ---- what it takes to build a ship: its price in credits, plus materials worked out from that price and the
+  // guild it serves. Common ones can be bought at the yard; rare ones must be in your hold or stored at the station.
+  const shipFamily = d => d.req ? Object.entries(d.req).sort((a, b) => b[1] - a[1])[0][0] : 'trade';
+  const shipMatsMemo = {};
+  function shipMats(d) {
+    if (shipMatsMemo[d.id]) return shipMatsMemo[d.id];
+    const p = d.price, r = Math.sqrt(p), fam = shipFamily(d), m = {};
+    if (p) { m.plates = Math.max(1, Math.round(r / 25)); m.alloys = Math.max(1, Math.round(r / 25)); m.tech = Math.max(1, Math.round(r / 40)); }
+    if (p >= 20000) m.parts = Math.round(r / 35);
+    if (p >= 40000) m.ti = Math.round(r / 45);
+    if (p >= 80000) m[{ combat: 'cobalt', mining: 'cobalt', trade: 'he3', survey: 'he3' }[fam]] = Math.round(r / 55);
+    if (p >= 200000) m[{ combat: 'cores', trade: 'plat', mining: 'irid', survey: 'crys' }[fam]] = Math.round(r / 70);
+    if (p >= 800000) m.voidm = Math.round(r / 160);
+    if (p >= 1500000) m.neut = Math.round(r / 300);
+    return (shipMatsMemo[d.id] = m);
+  }
+
+  // ---- outposts: a captain can claim one site on each world, one in each belt and one near each star, then build on
+  // it. A world's kind (lava, garden, ocean...) sets what can be built there. Structures run on power from the
+  // system's grid: each outpost core gives 2, solar harvesters and geothermal plants give more, and if the grid is
+  // short every powered structure in that system slows down to match.
+  const WORLD_KIND = {};
+  for (const [k, list] of Object.entries(EXT_WORLDS)) for (const id of list) WORLD_KIND[id] = k;
+  const LAND_NAME = { lava: 'Lava world', garden: 'Garden world', desert: 'Desert world', ocean: 'Ocean world', swamp: 'Swamp world', ice: 'Ice world', gas: 'Gas giant' };
+  const MAX_OUTPOSTS = 10, OP_SLOTS = [3, 5, 7], OP_STORE = [300, 700, 1200], OP_CORE_POWER = 2, OP_RATIONS = 4;
+  const OP_FOUND = [15000, { alloys: 15, tech: 5 }];
+  const OP_UPGRADE = [null, [30000, { plates: 12, parts: 6 }], [90000, { plates: 30, parts: 16, ti: 10 }]];
+  function starPower(S) { const [r, g, b] = S.rim, hot = b > r ? 1.35 : g < 180 ? 0.8 : 1; return clamp(Math.round(S.starR / 2000 * 6 * hot), 3, 12); }
+  const SITES = [], SITE = {};
+  {
+    const hs = str => { let h = 7; for (const ch of str) h = Math.imul(h ^ ch.charCodeAt(0), 2654435761); return (h >>> 0) / 4294967296; };
+    for (const b of ALL_BODIES) {
+      // a spot on the world's face, as far as can be from its landing ports
+      const ports = ALL_STATIONS.filter(s => s.body === b.id && s.site);
+      let best = null, bd = -1;
+      for (let i = 0; i < 6; i++) {
+        const a = hs(b.id) * TAU + i * TAU / 6, off = [+(Math.cos(a) * 0.34).toFixed(3), +(Math.sin(a) * 0.34).toFixed(3)];
+        const d = ports.length ? Math.min(...ports.map(p => Math.hypot(p.site[0] - off[0], p.site[1] - off[1]))) : 9;
+        if (d > bd) { bd = d; best = off; }
+      }
+      SITES.push({ id: 'w.' + b.id, kind: 'world', sys: b.sys, body: b.id, off: best, land: WORLD_KIND[b.like || b.id] || 'ice', name: b.name });
+    }
+    for (const S of SYSTEMS) {
+      const ab = S.beltA + Math.PI + 0.35, db = (S.belt[0] + S.belt[1]) / 2, as = S.beltA + Math.PI / 2, ds = S.starR / DEPTH + 2700;
+      SITES.push({ id: 'b.' + S.id, kind: 'belt', sys: S.id, pos: [Math.round(Math.cos(ab) * db), Math.round(Math.sin(ab) * db)], name: `${S.name} belt` });
+      SITES.push({ id: 's.' + S.id, kind: 'star', sys: S.id, pos: [Math.round(Math.cos(as) * ds), Math.round(Math.sin(as) * ds)], name: `${S.name} corona` });
+    }
+    for (const s of SITES) { s.op = true; SITE[s.id] = s; }
+  }
+  const siteKindName = s => s.kind === 'belt' ? 'Asteroid belt' : s.kind === 'star' ? 'Near the star' : LAND_NAME[s.land];
+  const onLand = (...k) => s => s.kind === 'world' && k.includes(s.land);
+  // make, use: units an hour. power: given (+) or drawn (−). store: extra storage.
+  const STRUCT = {
+    mine: { name: 'Mining rig', on: s => s.kind === 'belt' || onLand('lava', 'desert', 'ice')(s), power: -1, cost: [6000, { alloys: 8, tech: 2 }],
+      make: s => s.kind === 'belt' ? { ore: 50, [SY[s.sys].trace]: 4 } : s.land === 'desert' ? { ore: 36, ti: 3 } : { ore: s.land === 'ice' ? 20 : 40 },
+      about: 'Digs ore. Desert rigs find titanium, and belt rigs the belt’s trace mineral.' },
+    ice: { name: 'Ice drill', on: s => s.kind === 'belt' || onLand('ice', 'ocean')(s), power: -1, cost: [4000, { alloys: 6 }],
+      make: s => ({ water: s.land === 'ice' ? 60 : s.land === 'ocean' ? 40 : 30 }), about: 'Melts ice into water.' },
+    farm: { name: 'Farm dome', on: onLand('garden', 'ocean', 'swamp'), power: -1, cost: [5000, { alloys: 6, tech: 2 }],
+      make: s => ({ food: s.land === 'garden' ? 45 : s.land === 'swamp' ? 35 : 30 }), about: 'Grows food. Food in storage feeds your crews.' },
+    skim: { name: 'Gas skimmer', on: onLand('gas'), power: -1, cost: [9000, { alloys: 10, tech: 4 }], make: () => ({ fuel: 30, he3: 3 }),
+      about: 'Scoops the giant’s upper air for fuel and helium-3.' },
+    geo: { name: 'Geothermal plant', on: onLand('lava'), power: 6, cost: [12000, { alloys: 12, tech: 6 }], make: () => ({}),
+      about: 'Taps the lava for power. Feeds every outpost you own in this system.' },
+    solar: { name: 'Solar harvester', on: s => s.kind === 'star', power: s => starPower(SY[s.sys]), cost: [14000, { alloys: 12, tech: 6, ti: 4 }], make: () => ({ fuel: 10 }),
+      about: 'Mirror fields in the star’s glare. Powers every outpost you own in this system and charges fuel cells. Hotter, bigger stars give more.' },
+    crystal: { name: 'Crystal forge', on: s => s.kind === 'star', power: -3, cost: [45000, { plates: 10, tech: 10, cobalt: 6 }], make: () => ({ crys: 1.2 }),
+      about: 'Grows star crystals in focused starlight.' },
+    deep: { name: 'Deep-core drill', on: s => s.kind === 'belt', power: -4, cost: [50000, { plates: 12, parts: 8, ti: 8 }],
+      make: s => { const [d, c, v] = SY[s.sys].ores, m = { plat: 30 * d, irid: 10 * c, crys: 12 * c }; if (v) { m.voidm = 15 * v; m.neut = 1.5 * v; } return m; },
+      about: 'Bores into the dense rocks for platinum, iridium and crystals; in the deep belts, void matter and neutronium.' },
+    smelter: { name: 'Smelter', on: () => true, power: -2, cost: [12000, { alloys: 10, tech: 4 }], use: { ore: 24, fuel: 3 }, make: () => ({ alloys: 16 }),
+      about: 'Ore and fuel cells in, alloys out.' },
+    press: { name: 'Plate press', on: () => true, power: -3, cost: [20000, { alloys: 14, tech: 6, ti: 4 }], use: { alloys: 16, ti: 2 }, make: () => ({ plates: 10 }),
+      about: 'Alloys and titanium in, hull plates out.' },
+    fab: { name: 'Parts fabricator', on: () => true, power: -3, cost: [24000, { plates: 6, tech: 10, cobalt: 3 }], use: { alloys: 8, tech: 6 }, make: () => ({ parts: 12 }),
+      about: 'Alloys and electronics in, machine parts out.' },
+    lab: { name: 'Bio lab', on: onLand('garden', 'ocean', 'swamp'), power: -2, cost: [16000, { alloys: 8, tech: 8 }], use: { food: 20, water: 20 }, make: () => ({ meds: 14 }),
+      about: 'Food and water in, medical supplies out.' },
+    arms: { name: 'Arms works', on: () => true, power: -4, cost: [60000, { plates: 14, parts: 10, cobalt: 8 }], use: { alloys: 10, plat: 2, cobalt: 2 }, make: () => ({ cores: 6 }),
+      about: 'Alloys, platinum and cobalt in, weapon cores out.' },
+    depot: { name: 'Storage depot', on: () => true, power: 0, cost: [5000, { alloys: 12 }], store: 400, make: () => ({}), about: 'Adds 400 units of storage.' }
+  };
+  const structPower = (id, site) => { const p = STRUCT[id].power; return typeof p === 'function' ? p(site) : p; };
   // jump gates come in pairs: [system, angle, distance from its star] at each end
   const GATES = [];
   for (const [a, aa, ad, b, ba, bd] of [['tamsin', 0.9, 47000, 'calyx', 3.6, 42000], ['tamsin', 4.3, 50000, 'vesper', 1.6, 44000],
@@ -1260,8 +1399,9 @@ h1 {
   }
   // the system being flown: these change when you pass through a gate. raw: before the save is loaded, list everything.
   let SYS = SY.tamsin, BODIES = [], STATIONS = [], SYS_GATES = [], SYS_SIGNALS = [], STAR_R = 2400, STAR_W = 3000, BELT_IN = 40000, BELT_OUT = 44000, EDGE = 82000;
+  let SYS_SITES = [];
   function setSystem(id, raw) {
-    SYS = SY[id];
+    SYS = SY[id]; SYS_SITES = SITES.filter(s => s.sys === id);
     BODIES = ALL_BODIES.filter(b => b.sys === id); STATIONS = ALL_STATIONS.filter(s => s.sys === id && (raw || stationOpen(s)));
     SYS_GATES = GATES.filter(g => g.sys === id && (raw || gateKnown(g))); SYS_SIGNALS = SIGNALS.filter(s => s.sys === id);
     STAR_R = SYS.starR; STAR_W = STAR_R / DEPTH; [BELT_IN, BELT_OUT] = SYS.belt; EDGE = SYS.edge;
@@ -1752,7 +1892,7 @@ h1 {
       cargo: {}, cost: {}, stash: {}, at: 'meridian', known: {}, market: {}, events: [], nextEventAt: 0, board: {}, missions: [],
       stats: { trades: 0, profit: 0, bounties: 0, kills: 0, mined: 0, dist: 0, ships: 1, tows: 0, missions: 0, visited: ['meridian'] },
       guild: { trade: 0, combat: 0, mining: 0, survey: 0 }, found: [], charted: [], scanned: [], data: 0, seen: 3, fleet: [], stories: [],
-      tut: { s: 0, from: '', dest: '', hold: 0, paid: false }, mats: [],
+      tut: { s: 0, from: '', dest: '', hold: 0, paid: false }, mats: [], outposts: [],
       migrated: false, ws: 2, updatedAt: 0 };
   }
   function normalize(s) {
@@ -1851,6 +1991,16 @@ h1 {
         const b = s.board[st.id];
         if (b && typeof b.t === 'number' && Array.isArray(b.list)) f.board[st.id] = { t: b.t, list: b.list.map(cleanMission).filter(Boolean).map(grow).slice(0, BOARD_N) };
       }
+    }
+    // outposts: { id: site, lvl: 1-3, b: structures in build order, s: stored goods (fractions kept), t: when it last produced, name }
+    if (Array.isArray(s.outposts)) for (const o of s.outposts) {
+      const site = o && SITE[o.id];
+      if (!site || f.outposts.length >= MAX_OUTPOSTS || f.outposts.some(x => x.id === o.id)) continue;
+      const e = { id: o.id, lvl: clamp(Math.floor(num(o.lvl, 1, 1)), 1, 3), b: [], s: {}, t: Math.min(num(o.t, Date.now()), Date.now()), name: '' };
+      if (Array.isArray(o.b)) for (const b of o.b) if (STRUCT[b] && STRUCT[b].on(site) && e.b.length < OP_SLOTS[e.lvl - 1]) e.b.push(b);
+      if (o.s && typeof o.s === 'object') for (const g of GOODS) { const v = num(o.s[g.id], 0); if (v > 0) e.s[g.id] = Math.min(v, 1e6); }
+      if (typeof o.name === 'string') e.name = o.name.replace(/[^\p{L}\p{N} '’.-]/gu, '').slice(0, 24);
+      f.outposts.push(e);
     }
     f.updatedAt = num(s.updatedAt, 0);
     f.hull = clamp(num(s.hull, 999), 0, statsFor(f).hull);
@@ -2005,11 +2155,28 @@ h1 {
   }
   const activeEvents = () => { const now = Date.now(); return save.events.filter(e => e.until > now); };
   function eventFor(st, gid) { return activeEvents().find(e => e.st === st.id && e.good === gid) || null; }
+  // Market cycles: each trade good's price across the whole cluster swells and sags over hours and days, the same for
+  // every captain. Two slow waves per good, so the pattern doesn't repeat for weeks.
+  const CYCLE_WHY = {
+    water: ['Colony ships are filling their tanks', 'New ice claims flood the market'], ore: ['The foundries are running flat out', 'Mines are digging faster than smelters can take'],
+    food: ['Bad harvests across the core', 'Bumper harvests in the farm systems'], fuel: ['Convoys are burning through fuel', 'Skimmers report record yields'],
+    alloys: ['A shipbuilding boom eats every ingot', 'Smelters are stacking unsold alloys'], meds: ['A fever is spreading through the stations', 'Clinics are well stocked'],
+    tech: ['Refit demand is soaring', 'A glut of cheap chips from the labs'], lux: ['The capital is in a spending mood', 'Belt-tightening across the cluster'],
+    plates: ['Admiralty orders for new hulls', 'Yards are cancelling hull orders'], parts: ['Mining camps are short of spares', 'Fabricators are oversupplied']
+  };
+  function cycle(gid, at = Date.now()) {
+    const g = G[gid]; if (g.rare) return 1;
+    const i = GOODS.indexOf(g), h = at / 3.6e6;
+    return 1 + 0.14 * Math.sin(h / (9 + i * 1.7) + i * 2.3) + 0.07 * Math.sin(h / (31 + i * 4.1) + i * 0.9);
+  }
+  const cycleTrend = gid => cycle(gid) - cycle(gid, Date.now() - 3.6e6);
   function eqMult(st, gid) {
     const pr = st.prof[gid];
-    let m = pr === 'P' ? 0.62 : pr === 'C' ? (st.cMult || 1.42) : 1;
+    let m = (pr === 'P' ? 0.62 : pr === 'C' ? (st.cMult || 1.42) : 1) * cycle(gid);
     const ev = eventFor(st, gid);
     if (ev) m *= ev.mult;
+    // a station short of the inputs for what it makes charges more for it; a glut of inputs makes it cheaper
+    if (pr === 'P' && CHAIN[gid]) for (const inp of CHAIN[gid]) { const e2 = eventFor(st, inp); if (e2) m *= e2.kind === 'short' ? 1.22 : 0.86; }
     return m;
   }
   const mid = (st, gid) => G[gid].base * eqMult(st, gid) * (1 + pressure(st.id, gid));
@@ -2057,6 +2224,69 @@ h1 {
     persist();
   }
 
+  // ---------- outposts: production runs on real time. An outpost is settled (brought up to now) whenever you look at
+  // it, and every outpost in a system is settled before its power grid changes, so the grid is steady in between.
+  const outpostAt = id => save.outposts.find(o => o.id === id) || null;
+  const opName = o => o.name || SITE[o.id].name + ' outpost';
+  const sumOf = obj => Object.values(obj).reduce((a, v) => a + v, 0);
+  const opStored = o => sumOf(o.s);
+  const opCap = o => OP_STORE[o.lvl - 1] + o.b.reduce((a, b) => a + (STRUCT[b].store || 0), 0);
+  function gridOf(sys) {
+    let sup = 0, dem = 0, n = 0;
+    for (const o of save.outposts) {
+      const site = SITE[o.id]; if (site.sys !== sys) continue;
+      n++; sup += OP_CORE_POWER;
+      for (const b of o.b) { const p = structPower(b, site); if (p > 0) sup += p; else dem -= p; }
+    }
+    return { n, sup, dem, eff: dem ? Math.min(1, sup / dem) : 1 };
+  }
+  // what an outpost makes and uses an hour at full stores, after power and rations
+  function opRates(o) {
+    const site = SITE[o.id], eff = gridOf(site.sys).eff, fed = (o.s.food || 0) >= 1 || o.b.some(b => STRUCT[b].make(site).food), boost = fed && o.b.length ? 1.2 : 1, net = {};
+    for (const id of o.b) {
+      const S = STRUCT[id], k = boost * (structPower(id, site) < 0 ? eff : 1);
+      for (const [g, r] of Object.entries(S.make(site))) net[g] = (net[g] || 0) + r * k;
+      for (const [g, r] of Object.entries(S.use || {})) net[g] = (net[g] || 0) - r * k;
+    }
+    if (fed && o.b.length) net.food = (net.food || 0) - OP_RATIONS;
+    return { net, fed: fed && o.b.length > 0, eff };
+  }
+  function settle(o, now = Date.now()) {
+    let h = Math.min(168, (now - o.t) / 3.6e6);   // a week at most piles up while you are away
+    o.t = now;
+    if (!(h > 0) || !o.b.length) return;
+    const site = SITE[o.id], eff = gridOf(site.sys).eff, cap = opCap(o);
+    while (h > 1e-9) {
+      const dt = Math.min(h, 0.25); h -= dt;
+      const fed = (o.s.food || 0) >= OP_RATIONS * dt;
+      if (fed) { o.s.food -= OP_RATIONS * dt; if (o.s.food < 1e-6) delete o.s.food; }
+      for (const id of o.b) {
+        const S = STRUCT[id], make = S.make(site), use = S.use || {};
+        if (!Object.keys(make).length) continue;
+        const k = dt * (fed ? 1.2 : 1) * (structPower(id, site) < 0 ? eff : 1);
+        let f = 1;
+        for (const [g, r] of Object.entries(use)) f = Math.min(f, (o.s[g] || 0) / (r * k));
+        const grow = (sumOf(make) - sumOf(use)) * k;
+        if (grow > 0) f = Math.min(f, Math.max(0, cap - opStored(o)) / grow);
+        if (!(f > 0)) continue;
+        for (const [g, r] of Object.entries(use)) { o.s[g] -= r * k * f; if (o.s[g] < 1e-6) delete o.s[g]; }
+        for (const [g, r] of Object.entries(make)) o.s[g] = (o.s[g] || 0) + r * k * f;
+      }
+    }
+  }
+  function settleAll() { const now = Date.now(); for (const o of save.outposts) settle(o, now); }
+  // materials for building at an outpost come from its storage first, then your hold
+  const opHave = (o, g) => Math.floor(o ? o.s[g] || 0 : 0) + (save.cargo[g] || 0);
+  const matsShort = (o, mats) => Object.entries(mats).filter(([g, q]) => opHave(o, g) < q);
+  function payMats(o, mats) {
+    for (const [g, q] of Object.entries(mats)) {
+      let left = q;
+      if (o) { const t = Math.min(left, Math.floor(o.s[g] || 0)); o.s[g] = (o.s[g] || 0) - t; left -= t; if (o.s[g] < 1e-6) delete o.s[g]; }
+      if (left) { save.cargo[g] -= left; if (!save.cargo[g]) { delete save.cargo[g]; delete save.cost[g]; } }
+    }
+  }
+  const fmtRate = r => { const a = Math.abs(r); return (a >= 10 ? fmt(a) : a >= 1 ? a.toFixed(1).replace(/\.0$/, '') : a.toFixed(2).replace(/0$/, '')); };
+
   // ======================================================= missions
   // A course (navTarget) is a station id, a gate id, "m:<mission id>" for a bounty's or survey's marked position,
   // or "s:<signal id>". A course into another system leads to the next gate on the way there.
@@ -2099,6 +2329,7 @@ h1 {
     if (ST[navTarget]) { const s = ST[navTarget]; if (s.sys === SYS.id) return { kind: 'station', st: s, pos: stationPos(s, t), name: s.name }; sys = s.sys; name = s.name; }
     else if (GT[navTarget]) { const g = GT[navTarget]; if (g.sys === SYS.id) return { kind: 'gate', gate: g, pos: g.pos, name: g.name }; sys = g.sys; name = g.name; }
     else if (navTarget.startsWith('s:')) { const sg = SIG[navTarget.slice(2)]; if (!sg) return null; if (sg.sys === SYS.id) return { kind: 'signal', sig: sg, pos: sg.pos, name: sigName(sg) }; sys = sg.sys; name = sigName(sg); }
+    else if (navTarget.startsWith('o:')) { const sd = SITE[navTarget.slice(2)]; if (!sd) return null; if (sd.sys === SYS.id) return { kind: 'site', pos: sitePos(sd, t), name: siteNavName(sd) }; sys = sd.sys; name = siteNavName(sd); }
     else { const m = navMission(); if (!m || !marked(m)) return null; if (m.sys === SYS.id) return { kind: 'mission', pos: [m.x, m.y], name: markName(m) }; sys = m.sys; name = markName(m); }
     const g = routeGate(SYS.id, sys);
     return g ? { kind: 'gate', gate: g, pos: g.pos, name: g.name, via: name } : null;
@@ -2794,6 +3025,18 @@ h1 {
     const d = w + 220, a = s.phase + 16 / d * t;   // orbital stations skim the cloud tops, drifting at a dockable 16 units a second
     return [bx + Math.cos(a) * d, by + Math.sin(a) * d];
   }
+  // outpost sites: on a world's face like a landing port, or fixed in the belt and near the star
+  function sitePos(sd, t) {
+    if (sd.pos) return sd.pos;
+    const b = BODY[sd.body], [bx, by] = bodyPos(b, t), w = b.r / DEPTH;
+    return [bx + sd.off[0] * w, by + sd.off[1] * w];
+  }
+  function nearSite(x, y, t) {
+    let best = null, bd = DOCK_R;
+    for (const sd of SYS_SITES) { const [sx, sy] = sitePos(sd, t), d = Math.hypot(sx - x, sy - y); if (d < bd) { bd = d; best = sd; } }
+    return best;
+  }
+  const siteNavName = sd => { const o = outpostAt(sd.id); return o ? opName(o) : sd.name + ' site'; };
   function nearestStation(t, x, y, list = STATIONS) {
     let best = { st: null, x: 1e9, y: 1e9, d: Infinity };   // a deep system has no station until it is charted
     for (const s of list) {
@@ -3290,7 +3533,7 @@ h1 {
       const acc = s.thrust * (F.cruise > 1 ? 2.6 : 1) * dt, k = dv > acc ? acc / dv : 1;
       F.vx += dvx * k; F.vy += dvy * k;
       F.thrusting = target > 5 ? clamp(0.25 + 0.75 * target / (s.speed * 1.2), 0, 1) : (dv > 5 ? 0.15 : 0);
-      dockable = near.d < DOCK_R ? near.st : nearGate(F.x, F.y, DOCK_R);
+      dockable = near.d < DOCK_R ? near.st : nearGate(F.x, F.y, DOCK_R) || nearSite(F.x, F.y, t);
     } else dockable = null;
     // repair drones: after DRONE_WAIT seconds without a hit, weld 5% of the hull (at least 1) every DRONE_STEP seconds
     F.hitAgo += dt;
@@ -4911,6 +5154,12 @@ h1 {
       g.fillStyle = sg; circle(g, x, y, r + 0.6);
     }
     for (const s of STATIONS) if (s.site && s.body === b.id) drawSite(g, s, x + s.site[0] * r, y + s.site[1] * r, pt);
+    for (const sd of SYS_SITES) {
+      if (sd.body !== b.id) continue;
+      const o = outpostAt(sd.id), sx = x + sd.off[0] * r, sy = y + sd.off[1] * r;
+      if (o) drawOutpostWorld(g, sd, o, sx, sy, pt);
+      else if (F) { const [wx, wy] = sitePos(sd, t); if (Math.hypot(wx - F.x, wy - F.y) < 6000) drawSiteBeacon(g, sx, sy, 70, 1, pt); }
+    }
     if (b.rings) drawRings(g, b, x, y, false, lx, ly);
   }
   const mixMemo = new Map();   // called per ship and per spark every frame, so results are kept
@@ -5017,6 +5266,81 @@ h1 {
       glow(g, sx + Math.cos(a) * 54, sy + Math.sin(a) * 54, on ? 10 : 5, acc, on ? 1 : 0.45);
     }
     g.globalCompositeOperation = 'source-over';
+  }
+
+  // ---- outposts: domes round a landing pad on a world's face (deep layer), a dug-in rock station in the belt, and a
+  // ring of mirrors near the star. An unclaimed site shows as a dashed beacon ring while you are close.
+  function drawSiteBeacon(g, x, y, R, w, pt) {
+    const pulse = reduceMotion ? 0.5 : (pt * 0.5) % 1;
+    g.strokeStyle = rgba(C.ice, 0.5 * (1 - pulse)); g.lineWidth = 2 * w; g.beginPath(); g.arc(x, y, R * (0.6 + 0.6 * pulse), 0, TAU); g.stroke();
+    g.strokeStyle = rgba(C.ice, 0.55); g.setLineDash([8 * w, 8 * w]); g.beginPath(); g.arc(x, y, R, 0, TAU); g.stroke(); g.setLineDash([]);
+    g.fillStyle = rgba(C.ice, 0.85);
+    g.beginPath(); g.moveTo(x, y - 9 * w); g.lineTo(x + 6 * w, y); g.lineTo(x, y + 9 * w); g.lineTo(x - 6 * w, y); g.closePath(); g.fill();
+  }
+  function domes(g, x, y, k, seed, scale) {
+    for (let i = 0; i < k; i++) {
+      const a = i / k * TAU + seed, d = (44 + (i % 2) * 12) * scale, dx = x + Math.cos(a) * d, dy = y + Math.sin(a) * d * 0.85, rr = (10 + (i * 7 % 3) * 3) * scale;
+      const dg = g.createRadialGradient(dx - rr * 0.35, dy - rr * 0.45, rr * 0.1, dx, dy, rr);
+      dg.addColorStop(0, '#eef6ff'); dg.addColorStop(0.4, '#8ea6c2'); dg.addColorStop(1, '#17202e');
+      g.strokeStyle = 'rgba(160,180,200,0.35)'; g.lineWidth = 2.5 * scale; g.beginPath(); g.moveTo(x, y); g.lineTo(dx, dy); g.stroke();
+      g.fillStyle = dg; circle(g, dx, dy, rr);
+    }
+  }
+  function drawOutpostWorld(g, sd, o, sx, sy, pt) {
+    const seed = sd.body.length * 1.7;
+    g.globalCompositeOperation = 'lighter'; glow(g, sx, sy, 300, '#9ff0d0', 0.16);
+    for (let i = 0; i < 18; i++) { const a = hash3(i, seed * 10, 3) * TAU, d = 90 + hash3(i, 4, seed * 10) * 120; glow(g, sx + Math.cos(a) * d, sy + Math.sin(a) * d * 0.85, 4 + hash3(i, 7, 2) * 6, '#c8ffe8', 0.5); }
+    g.globalCompositeOperation = 'source-over';
+    domes(g, sx, sy, Math.max(3, o.b.length + 2), seed, 1.9);
+    g.fillStyle = 'rgba(14,20,30,0.92)'; circle(g, sx, sy, 50);
+    g.strokeStyle = rgba(C.mend, 0.95); g.lineWidth = 4; g.beginPath(); g.arc(sx, sy, 42, 0, TAU); g.stroke();
+    g.strokeStyle = 'rgba(232,238,255,0.6)'; g.lineWidth = 5; g.beginPath(); g.moveTo(sx - 14, sy - 17); g.lineTo(sx - 14, sy + 17); g.moveTo(sx + 14, sy - 17); g.lineTo(sx + 14, sy + 17); g.moveTo(sx - 14, sy); g.lineTo(sx + 14, sy); g.stroke();
+    g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 10; i++) {
+      const a = i / 10 * TAU, on = reduceMotion || (pt * 1.2 + i / 10) % 1 < 0.25;
+      glow(g, sx + Math.cos(a) * 58, sy + Math.sin(a) * 58, on ? 11 : 5, C.mend, on ? 1 : 0.4);
+    }
+    g.globalCompositeOperation = 'source-over';
+  }
+  function drawOutpostRig(g, sd, o, x, y, pt, Z) {
+    const la = Math.atan2(-y, -x), lx = Math.cos(la), ly = Math.sin(la), X = x, Y = y, SC = 1.7;
+    g.save(); g.translate(X, Y); g.scale(SC, SC); x = 0; y = 0;
+    g.globalCompositeOperation = 'lighter'; glow(g, x, y, 260, sd.kind === 'star' ? '#ffe0a0' : '#9ff0d0', 0.12); g.globalCompositeOperation = 'source-over';
+    if (sd.kind === 'star') {
+      // mirror petals facing the star, more of them for each solar harvester
+      const solar = o.b.filter(b => b === 'solar').length, n = 6 + solar * 4, face = la;
+      for (let i = 0; i < n; i++) {
+        const a = i / n * TAU, R = 92 + (i % 2) * 22, px = x + Math.cos(a) * R, py = y + Math.sin(a) * R;
+        g.strokeStyle = 'rgba(120,130,150,0.5)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(px, py); g.stroke();
+        g.save(); g.translate(px, py); g.rotate(face + Math.PI / 2);
+        const shine = 0.55 + 0.45 * Math.abs(Math.cos(a - face));
+        const mg = g.createLinearGradient(-18, 0, 18, 0); mg.addColorStop(0, '#20304a'); mg.addColorStop(0.5, mixHex('#6080b0', '#fff2c8', shine * 0.7)); mg.addColorStop(1, '#1a2438');
+        g.fillStyle = mg; g.fillRect(-18, -7, 36, 14); g.strokeStyle = 'rgba(200,215,235,0.5)'; g.lineWidth = 1; g.strokeRect(-18, -7, 36, 14);
+        g.restore();
+      }
+      if (o.b.includes('crystal')) { g.globalCompositeOperation = 'lighter'; glow(g, x + lx * 40, y + ly * 40, 40, '#ff9ad8', 0.5 + (reduceMotion ? 0 : 0.2 * Math.sin(pt * 3))); g.globalCompositeOperation = 'source-over'; }
+      const hg = g.createRadialGradient(x + lx * 10, y + ly * 10, 2, x, y, 26); hg.addColorStop(0, '#f4f8ff'); hg.addColorStop(0.5, '#7c8ca4'); hg.addColorStop(1, '#151b26');
+      g.fillStyle = hg; circle(g, x, y, 26);
+    } else {
+      // a rock with modules bolted on, lit from the star
+      const rg = g.createRadialGradient(x + lx * 30, y + ly * 30, 6, x, y, 78); rg.addColorStop(0, '#8a8072'); rg.addColorStop(0.6, '#3a352f'); rg.addColorStop(1, '#141218');
+      g.fillStyle = rg; g.beginPath();
+      for (let i = 0; i < 11; i++) { const a = i / 11 * TAU, r = 64 * (0.78 + 0.3 * Math.abs(Math.sin(i * 2.3 + 1.1))); g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
+      g.closePath(); g.fill();
+      domes(g, x, y, Math.max(2, o.b.length + 1), 0.6, 0.8);
+      if (o.b.includes('deep')) { g.strokeStyle = 'rgba(200,210,225,0.7)'; g.lineWidth = 6; g.beginPath(); g.moveTo(x - lx * 20, y - ly * 20); g.lineTo(x - lx * 95, y - ly * 95); g.stroke(); }
+      g.fillStyle = 'rgba(14,20,30,0.92)'; circle(g, x, y, 20);
+      g.strokeStyle = rgba(C.mend, 0.95); g.lineWidth = 2; g.beginPath(); g.arc(x, y, 15, 0, TAU); g.stroke();
+    }
+    g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 4; i++) {
+      const a = i / 4 * TAU + 0.4, on = reduceMotion || (pt * 0.9 + i / 4) % 1 < 0.2;
+      glow(g, x + Math.cos(a) * 46, y + Math.sin(a) * 46, on ? 9 : 4, C.mend, on ? 1 : 0.35);
+    }
+    g.globalCompositeOperation = 'source-over';
+    g.restore();
+    g.font = `700 ${12 / Z}px Oxanium, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'top';
+    g.fillStyle = C.mend; g.fillText(opName(o).toUpperCase(), X, Y + 135 * SC);
   }
 
   // ---- port views: the picture above the docked sheet. Landing ports show a skyscraper city under the planet's sky;
@@ -5864,6 +6188,24 @@ h1 {
       ctx.fillStyle = mc; ctx.fillText(m.kind === 'bounty' ? `BOUNTY · ${m.ace.toUpperCase()}` : m.kind === 'survey' ? `SURVEY POINT · ${m.code}` : m.kind === 'hunt' ? `WARLORD · ${m.name.toUpperCase()}`
         : m.kind === 'story' && !isEscort(m) ? `${STORIES[m.story].name.toUpperCase()}${stepGoal(stepOf(m)) === 'scan' ? ' · SCAN HERE' : ''}` : markName(m).toUpperCase(), m.x, m.y + 92);
     }
+    // outposts in the belt and near the star; a beacon at unclaimed sites while you are close
+    for (const sd of SYS_SITES) {
+      const [x, y] = sitePos(sd, t);
+      if (!inView(x, y, 420)) continue;
+      if (F && dockable === sd) {
+        const pulse = reduceMotion ? 0 : (pt * 0.8) % 1;
+        ctx.strokeStyle = rgba(C.mend, 0.7 * (1 - pulse)); ctx.lineWidth = 3 / Z;
+        ctx.beginPath(); ctx.arc(x, y, DOCK_R * (0.75 + 0.25 * pulse), 0, TAU); ctx.stroke();
+      }
+      if (sd.kind === 'world') continue;
+      const o = outpostAt(sd.id);
+      if (o) drawOutpostRig(ctx, sd, o, x, y, pt, Z);
+      else if (F && Math.hypot(x - F.x, y - F.y) < 6000) {
+        drawSiteBeacon(ctx, x, y, 150, 1 / Math.max(0.35, Z), pt);
+        ctx.font = `700 ${12 / Z}px Oxanium, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+        ctx.fillStyle = rgba(C.ice, 0.85); ctx.fillText(`OUTPOST SITE · ${sd.name.toUpperCase()}`, x, y + 160);
+      }
+    }
     // signals, seen only by a survey drive: a turning frame, a pulse, and a wreck for derelicts
     if (F && ship().scan) for (const sg of SYS_SIGNALS) {
       const [x, y] = sg.pos;
@@ -6351,11 +6693,11 @@ h1 {
       } else line.append('No course set. Open the map to pick one.');
       if (cruise) line.appendChild(el('span', 'cruise', cruise));
     }
-    const dockKey = dockable && F && !F.dead ? dockable.id : '';
+    const dockKey = dockable && F && !F.dead ? dockable.id + (dockable.op && outpostAt(dockable.id) ? '+' : '') : '';
     if (hudCache.dock !== dockKey) {
       hudCache.dock = dockKey;
       $('dockBtn').hidden = !dockKey;
-      if (dockKey) $('dockBtn').textContent = dockable.rift ? `Cross the rift to ${SY[dockable.to].name}` : dockable.to ? `Jump to ${SY[dockable.to].name} · ${fmt(SY[dockable.to].toll)} cr` : (dockable.site ? 'Land at ' : 'Dock at ') + dockable.name;
+      if (dockKey) $('dockBtn').textContent = dockable.op ? (outpostAt(dockable.id) ? 'Outpost · ' + opName(outpostAt(dockable.id)) : 'Claim site · ' + dockable.name) : dockable.rift ? `Cross the rift to ${SY[dockable.to].name}` : dockable.to ? `Jump to ${SY[dockable.to].name} · ${fmt(SY[dockable.to].toll)} cr` : (dockable.site ? 'Land at ' : 'Dock at ') + dockable.name;
     }
   }
 
@@ -6467,11 +6809,11 @@ h1 {
       fly: () => !navTarget ? `Set a course for ${tutDest()} on the map.`
         : `Tap Autopilot to fly to ${navName()}, or drag anywhere to steer and push the speed bar up.` + ($('jumpBtn').hidden ? '' : ' Tap Jump to cross the system in seconds.'),
       glow: () => mode !== 'flying' ? '#launchBtn' : !navTarget ? '#mapBtn' : F && !F.auto && !$('autoBtn').hidden ? '#autoBtn' : !$('jumpBtn').hidden ? '#jumpBtn' : null,
-      done: () => mode === 'flying' ? !!(dockable && !dockable.to && dockable.id !== save.tut.from) : mode === 'docked' && save.at !== save.tut.from },
+      done: () => mode === 'flying' ? !!(dockable && !dockable.to && !dockable.op && dockable.id !== save.tut.from) : mode === 'docked' && save.at !== save.tut.from },
     { title: 'Dock',
       dock: () => `Launch and fly to ${tutDest()}.`,
       act: tutCourse,
-      fly: () => dockable && !dockable.to ? `You are in reach of ${dockable.name}. Tap ${$('dockBtn').textContent.trim() || 'Dock'} to go aboard.` : `Fly back within reach of ${tutDest()} and tap Dock.`,
+      fly: () => dockable && !dockable.to && !dockable.op ? `You are in reach of ${dockable.name}. Tap ${$('dockBtn').textContent.trim() || 'Dock'} to go aboard.` : `Fly back within reach of ${tutDest()} and tap Dock.`,
       glow: () => mode === 'flying' ? '#dockBtn' : '#launchBtn',
       done: () => mode === 'docked' && save.at !== save.tut.from },
     { title: 'Sell your cargo',
@@ -6684,6 +7026,8 @@ h1 {
         save.credits -= p; spent += p; q++;
         save.cargo[gid] = (save.cargo[gid] || 0) + 1;
         addPressure(st.id, gid, PRESS);
+        // buying what a station makes uses up its inputs, so it pays more for them
+        if (st.prof[gid] === 'P' && CHAIN[gid]) for (const inp of CHAIN[gid]) addPressure(st.id, inp, PRESS * 0.4);
       }
       if (!q) return;
       const have = save.cargo[gid];
@@ -6697,6 +7041,8 @@ h1 {
         save.credits += p; earned += p; q++;
         save.cargo[gid]--;
         addPressure(st.id, gid, -PRESS);
+        // selling a station its inputs lets it make more, so what it makes gets cheaper there
+        for (const [out, ins] of Object.entries(CHAIN)) if (st.prof[out] === 'P' && ins.includes(gid)) addPressure(st.id, out, -PRESS * 0.5);
       }
       if (!q) return;
       const profit = earned - (save.cost[gid] || 0) * q;
@@ -6755,6 +7101,41 @@ h1 {
   const gradeOf = st => st.yard ? st.grade || 1 : 0;
   function traitList(d) { const ul = el('ul', 'traits'); for (const t of shipTraits(d)) ul.appendChild(el('li', '', t)); return ul; }
   const bestYards = min => ALL_STATIONS.filter(s => stationOpen(s) && gradeOf(s) >= min).map(s => s.sys === SYS.id ? s.name : `${s.name} (${SY[s.sys].name})`);
+  // a row of material chips: what is needed, and how much of it is on hand
+  function matChips(mats, have, buyable) {
+    const box = el('div', 'mats');
+    for (const [g, q] of Object.entries(mats)) {
+      const h = have(g), c = el('span', 'mat' + (h >= q ? '' : buyable && buyable(g) ? ' buy' : ' miss'));
+      c.style.setProperty('--gc', GOOD_COLOR[g]); c.innerHTML = icon('g-' + g);
+      c.append(`${G[g].name} ${fmt(Math.min(h, q))}/${fmt(q)}`); box.appendChild(c);
+    }
+    return box;
+  }
+  // a ship's materials at this yard: taken from this station's storage first, then the hold. Common goods that are
+  // missing are bought here at the market price; found materials have to be brought in.
+  function yardMats(def, st) {
+    const box = save.stash[st.id] || {}, r = { list: [], buy: 0, blocked: [], fromHold: 0 };
+    for (const [g, q] of Object.entries(shipMats(def))) {
+      const inBox = box[g] ? box[g].q : 0, inHold = save.cargo[g] || 0, miss = Math.max(0, q - inBox - inHold);
+      if (miss && G[g].rare) r.blocked.push([g, miss]);
+      else if (miss) r.buy += miss * buyPrice(st, g);
+      r.fromHold += Math.min(inHold, Math.max(0, q - inBox));
+      r.list.push({ g, q, inBox, inHold, miss });
+    }
+    return r;
+  }
+  function payYardMats(def, st) {
+    const ym = yardMats(def, st), box = save.stash[st.id] || {};
+    save.credits -= ym.buy;
+    for (const m of ym.list) {
+      if (m.miss && !G[m.g].rare) addPressure(st.id, m.g, PRESS * m.miss);
+      let left = m.q - m.miss;
+      const t = Math.min(left, m.inBox); if (t) { box[m.g].q -= t; left -= t; if (!box[m.g].q) delete box[m.g]; }
+      if (left) { save.cargo[m.g] -= left; if (!save.cargo[m.g]) { delete save.cargo[m.g]; delete save.cost[m.g]; } }
+    }
+    if (save.stash[st.id] && !Object.keys(save.stash[st.id]).length) delete save.stash[st.id];
+    return ym.buy;
+  }
   function renderYard(panel, st) {
     const cur = SH[save.ship], tradeIn = Math.round(cur.price * 0.6), used = slotsUsed(), grade = gradeOf(st);
     const curCard = el('div', 'ship-card current');
@@ -6775,7 +7156,7 @@ h1 {
       panel.appendChild(el('h3', 'subhead', 'Ships for sale'));
       for (const id of st.yard) {
         if (id === save.ship) continue;
-        const def = SH[id], net = def.price - tradeIn, cargoNow = holdUsed(), newCargo = effStats(def).cargo;
+        const def = SH[id], ym = yardMats(def, st), net = def.price - tradeIn + ym.buy, cargoNow = holdUsed() - ym.fromHold, newCargo = effStats(def).cargo;
         const card = el('div', 'ship-card'), t2 = el('div', 'ship-top');
         t2.appendChild(shipPortrait(def));
         const i2 = el('div'); i2.append(el('div', 'ship-name', def.name), el('div', 'ship-role', `${def.role} · ${def.slots} refit slots`));
@@ -6784,23 +7165,33 @@ h1 {
         if (shipTraits(def).length) card.appendChild(traitList(def));
         if (def.req) card.appendChild(el('p', 'upg-req' + (reqMet(def) ? '' : ' bad'), `Needs ${reqText(def)}${reqMet(def) ? ' ✓' : '. Ranks come from work for each guild; see Services.'}`));
         if (used > def.slots) card.appendChild(el('p', 'warn', `Only ${def.slots} of your ${used} refit levels fit this hull. The rest are stripped.`));
+        if (ym.list.length) {
+          const mb = el('div', 'upg-req');
+          mb.append(el('b', '', 'Materials'), ym.blocked.length ? ` · bring ${ym.blocked.map(([g, q]) => `${q} more ${G[g].name}`).join(', ')} in your hold or storage here`
+            : ym.buy ? ` · the yard buys what is missing for ${fmt(ym.buy)} cr, included below` : ' · all on hand');
+          mb.appendChild(matChips(Object.fromEntries(ym.list.map(m => [m.g, m.q])), g => { const m = ym.list.find(x => x.g === g); return m.inBox + m.inHold; }, g => !G[g].rare));
+          card.appendChild(mb);
+        }
         const row = el('div', 'price-row'), txt = el('span');
         if (net >= 0) txt.append('After trade-in you pay ', el('b', 'cr', fmt(net) + ' cr'));
         else txt.append('Trading down pays you ', el('b', 'cr', fmt(-net) + ' cr'));
         row.appendChild(txt);
         const b = el('button', 'pbtn'); b.type = 'button'; b.id = 'ship-' + id;
         if (!reqMet(def)) { b.textContent = 'Guild rank too low'; b.disabled = true; }
+        else if (ym.blocked.length) { b.textContent = `Missing ${ym.blocked.map(([g]) => G[g].name).join(', ')}`; b.disabled = true; }
         else if (cargoNow > newCargo) { b.textContent = `Sell cargo first (holds ${newCargo})`; b.disabled = true; }
         else if (save.credits < net) { b.textContent = `Need ${fmt(net - save.credits)} more`; b.disabled = true; }
         else { b.textContent = `Trade in · buy the ${def.name}`; b.disabled = !ready; b.addEventListener('click', () => buyShip(id)); }
         row.appendChild(b); card.appendChild(row);
         // or pay full price and keep the ship you fly, stored here
         const row2 = el('div', 'price-row'), t3 = el('span'), b2 = el('button', 'tbtn keep'); b2.type = 'button'; b2.id = 'keep-' + id;
-        t3.append(`Or keep your ${cur.name} and pay `, el('b', 'cr', fmt(def.price) + ' cr'));
+        const full = def.price + ym.buy;
+        t3.append(`Or keep your ${cur.name} and pay `, el('b', 'cr', fmt(full) + ' cr'));
         if (!reqMet(def)) { b2.textContent = 'Guild rank too low'; b2.disabled = true; }
+        else if (ym.blocked.length) { b2.textContent = 'Materials missing'; b2.disabled = true; }
         else if (save.fleet.length >= MAX_FLEET) { b2.textContent = `Fleet full (${MAX_FLEET + 1} ships)`; b2.disabled = true; }
         else if (cargoNow > def.cargo) { b2.textContent = `Sell cargo first (holds ${def.cargo})`; b2.disabled = true; }
-        else if (save.credits < def.price) { b2.textContent = `Need ${fmt(def.price - save.credits)} more`; b2.disabled = true; }
+        else if (save.credits < full) { b2.textContent = `Need ${fmt(full - save.credits)} more`; b2.disabled = true; }
         else { b2.textContent = 'Buy and keep both'; b2.disabled = !ready; b2.addEventListener('click', () => buyShip(id, true)); }
         row2.append(t3, b2); card.appendChild(row2);
         panel.appendChild(card);
@@ -6841,12 +7232,14 @@ h1 {
     }
   }
   function buyShip(id, keep) {
-    const cur = SH[save.ship], def = SH[id], net = keep ? def.price : def.price - Math.round(cur.price * 0.6);
-    if (!ready || save.credits < net || holdUsed() > (keep ? def.cargo : effStats(def).cargo) || !reqMet(def) || (keep && save.fleet.length >= MAX_FLEET)) return;
+    const cur = SH[save.ship], def = SH[id], st = ST[save.at], ym = yardMats(def, st), net = (keep ? def.price : def.price - Math.round(cur.price * 0.6)) + ym.buy;
+    if (!ready || ym.blocked.length || save.credits < net || holdUsed() - ym.fromHold > (keep ? def.cargo : effStats(def).cargo) || !reqMet(def) || (keep && save.fleet.length >= MAX_FLEET)) return;
     unlockAudio();
+    payYardMats(def, st);
+    const net0 = net - ym.buy;
     if (keep) {
       // the old ship stays docked here with its refits; the new one comes bare, in the same paint and fittings
-      save.credits -= net; save.stats.ships++;
+      save.credits -= net0; save.stats.ships++;
       storeActive(save.at);
       save.ship = id; for (const u of UPG) save.upg[u.id] = 0; save.look = { ...save.look, name: '' }; save.hull = ship().hull;
       hudCache = {}; lookDraft = null;
@@ -6854,7 +7247,7 @@ h1 {
       sfx.buy(); persist(); renderStation();
       return;
     }
-    save.credits -= net; save.ship = id; save.stats.ships++;
+    save.credits -= net0; save.ship = id; save.stats.ships++;
     let stripped = 0;
     if (save.upg.turrets > (def.mounts || 0)) { stripped += save.upg.turrets - (def.mounts || 0); save.upg.turrets = def.mounts || 0; }
     while (slotsUsed() > def.slots) { const u = UPG.reduce((a, b) => save.upg[b.id] > save.upg[a.id] ? b : a); save.upg[u.id]--; stripped++; }
@@ -7200,6 +7593,20 @@ h1 {
   }
   function renderNews(panel) {
     const now = Date.now(), act = activeEvents(), past = save.events.filter(e => e.until <= now).reverse().slice(0, 5);
+    // cluster-wide market cycles: where each trade good's price stands against usual, and which way it is moving
+    const tr = el('div', 'trends card-s'), cy = TRADE_GOODS.map(g => ({ g, v: cycle(g.id), d: cycleTrend(g.id) }));
+    const up = cy.reduce((a, b) => b.v > a.v ? b : a), dn = cy.reduce((a, b) => b.v < a.v ? b : a);
+    tr.append(el('div', 'upg-name', 'Market cycles across the cluster'),
+      el('p', 'g-hint', `${CYCLE_WHY[up.g.id][0]}: ${up.g.name.toLowerCase()} is ${Math.round((up.v - 1) * 100)}% over its usual price. ${CYCLE_WHY[dn.g.id][1]}: ${dn.g.name.toLowerCase()} is ${Math.round((1 - dn.v) * 100)}% under.`));
+    const grid = el('div', 'trend-grid');
+    for (const c of cy) {
+      const pct = Math.round((c.v - 1) * 100), row = el('div', 'trend');
+      row.append(goodIcon(c.g.id), el('span', 't-name', c.g.name), el('b', pct > 0 ? 'up' : pct < 0 ? 'down' : '', (pct > 0 ? '+' : pct < 0 ? '−' : '') + Math.abs(pct) + '%'),
+        el('span', 't-dir ' + (c.d > 0.002 ? 'up' : c.d < -0.002 ? 'down' : ''), c.d > 0.002 ? 'rising' : c.d < -0.002 ? 'falling' : 'steady'));
+      grid.appendChild(row);
+    }
+    tr.append(grid, el('p', 'g-hint', 'Cycles move every station’s price together. Buy what is low and rising, sell what is high. Stations that make a good also get cheaper when you sell them its inputs.'));
+    panel.appendChild(tr);
     if (!act.length) panel.appendChild(el('p', 'muted', 'Quiet on the wire. New stories arrive every few minutes while you fly.'));
     for (const e of act) {
       const n = el('div', 'news-item card-s'), ic = el('span', 'news-ic ' + e.kind);
@@ -7219,6 +7626,213 @@ h1 {
         n.append(ic, body); panel.appendChild(n);
       }
     }
+  }
+
+  // ---------- outposts: the screen you reach by flying to a site. The game pauses while it is open.
+  let opOpen = null, opFlash = null, opWasFlying = false, opArm = -1;
+  function openOutpost(id) {
+    if (!SITE[id]) return;
+    if (!$('mapScreen').hidden) closeMap();
+    if (!$('logScreen').hidden) closeLog();
+    opWasFlying = mode === 'flying' && !paused;
+    if (mode === 'flying') paused = true;
+    stick.id = null; stick.x = stick.y = 0; fireHeld = false; pinch = null; flightPtr.clear();
+    opOpen = id; opFlash = null; opArm = -1; settleAll();
+    $('opScreen').hidden = false; renderOutpost(); $('opBody').scrollTop = 0;
+    $('opClose').focus({ preventScroll: true });
+  }
+  function closeOutpost() {
+    $('opScreen').hidden = true; opOpen = null; hudCache = {};
+    if (mode === 'flying' && opWasFlying) paused = false;
+  }
+  function siteAbout(site) {
+    const S = SY[site.sys];
+    if (site.kind === 'star') return `A steady orbit just outside ${S.name}’s heat. Each solar harvester here gives ${starPower(S)} power to every outpost you own in this system, and crystal forges grow star crystals in the light.`;
+    if (site.kind === 'belt') {
+      const [, c, v] = S.ores, deep = ['platinum', c ? 'iridium and star crystals' : '', v ? 'void matter and neutronium' : ''].filter(Boolean).join(', ');
+      return `A quiet stretch of the ${S.name} belt. Rigs dig ore and ${G[S.trace].name.toLowerCase()}; a deep-core drill finds ${deep}.`;
+    }
+    return `${LAND_NAME[site.land]}. ` + { lava: 'Rich in ore, and hot enough under the crust for geothermal power.', garden: 'Good soil: farm domes and bio labs do best here.',
+      desert: 'Dry and mineral-rich: rigs dig ore and titanium.', ocean: 'Seas to drill for water and to farm, with room for bio labs.', swamp: 'Warm wetlands that farm well.',
+      ice: 'A frozen crust full of water, over thin ore.', gas: 'Skimmers scoop fuel and helium-3 from the upper air.' }[site.land];
+  }
+  // one line on what a structure does here: what it makes and uses an hour, and its power
+  function structLine(id, site) {
+    const S = STRUCT[id], mk = Object.entries(S.make(site)), us = Object.entries(S.use || {}), p = structPower(id, site), parts = [];
+    if (mk.length) parts.push('Makes ' + mk.map(([g, r]) => `${fmtRate(r)} ${G[g].name.toLowerCase()}`).join(', ') + ' an hour');
+    if (us.length) parts.push('uses ' + us.map(([g, r]) => `${fmtRate(r)} ${G[g].name.toLowerCase()}`).join(', '));
+    if (S.store) parts.push(`+${S.store} storage`);
+    parts.push(p > 0 ? `gives ${p} power` : p < 0 ? `draws ${-p} power` : 'no power');
+    return parts.join(' · ');
+  }
+  function opBtn(text, cls, disabled, fn, id) {
+    const b = el('button', cls, text); b.type = 'button'; if (id) b.id = id; b.disabled = !ready || disabled;
+    if (!disabled) b.addEventListener('click', fn);
+    return b;
+  }
+  function renderOutpost() {
+    const site = SITE[opOpen]; if (!site) return;
+    const o = outpostAt(site.id), body = $('opBody'), focusedId = document.activeElement && document.activeElement.id;
+    body.textContent = '';
+    $('opEyebrow').textContent = `${siteKindName(site)} · ${SY[site.sys].name} system`;
+    $('opTitle').textContent = o ? opName(o) : site.name;
+    if (opFlash) body.appendChild(el('p', 'flash' + (opFlash.bad ? ' bad' : ''), opFlash.text));
+    body.appendChild(el('p', 'about', siteAbout(site)));
+    if (!o) renderClaim(body, site); else renderOutpostBody(body, site, o);
+    if (focusedId) { const f = $(focusedId); if (f && !f.disabled) f.focus({ preventScroll: true }); }
+  }
+  function renderClaim(body, site) {
+    const [cr, mats] = OP_FOUND, card = el('div', 'card-s op-card'), here = Object.values(STRUCT).filter(x => x.on(site)).map(x => x.name);
+    card.append(el('div', 'upg-name', 'Found an outpost'),
+      el('p', 'upg-fx', `A habitat and landing pad with ${OP_STORE[0]} units of storage, room for ${OP_SLOTS[0]} structures and ${OP_CORE_POWER} power of its own. Can be built here: ${here.join(', ')}.`));
+    card.appendChild(matChips(mats, g => opHave(null, g)));
+    const short = matsShort(null, mats);
+    const label = save.outposts.length >= MAX_OUTPOSTS ? `${MAX_OUTPOSTS} outposts is the most you can run`
+      : short.length ? `Bring ${short.map(([g, q]) => `${q - opHave(null, g)} ${G[g].name}`).join(', ')} in your hold`
+      : save.credits < cr ? `Need ${fmt(cr - save.credits)} more cr` : `Found outpost · ${fmt(cr)} cr`;
+    card.appendChild(opBtn(label, 'pbtn', save.outposts.length >= MAX_OUTPOSTS || short.length > 0 || save.credits < cr, () => foundOutpost(site), 'opFound'));
+    body.appendChild(card);
+    body.appendChild(el('p', 'muted', `Buy alloys and electronics at any station and bring them here. Outposts keep working while you are away, up to a week at a time, until their storage fills. Collect what they make here and sell it anywhere. You run ${save.outposts.length} of ${MAX_OUTPOSTS}.`));
+  }
+  function foundOutpost(site) {
+    const [cr, mats] = OP_FOUND;
+    if (!ready || outpostAt(site.id) || save.outposts.length >= MAX_OUTPOSTS || save.credits < cr || matsShort(null, mats).length) return;
+    unlockAudio(); settleAll();
+    save.credits -= cr; payMats(null, mats);
+    save.outposts.push({ id: site.id, lvl: 1, b: [], s: {}, t: Date.now(), name: '' });
+    opFlash = { text: `Outpost founded at ${site.name}. Build a structure to start production.` };
+    sfx.buy(); buzz([30, 40, 60]); hudCache = {}; persist(); renderOutpost();
+  }
+  function renderOutpostBody(body, site, o) {
+    settle(o);
+    const rates = opRates(o), grid = gridOf(site.sys), cap = opCap(o), stored = opStored(o), lots = OP_SLOTS[o.lvl - 1];
+    const card = el('div', 'card-s op-status'), top = el('div', 'hold-top'), meter = el('div', 'hold-meter');
+    top.append(el('span', 'eyebrow', 'Storage'), el('span', 'num', `${fmt(Math.floor(stored))} / ${fmt(cap)}`));
+    for (const g of GOODS) { const q = o.s[g.id]; if (!(q >= 0.5)) continue; const seg = el('i'); seg.style.width = (q / cap * 100) + '%'; seg.style.background = GOOD_COLOR[g.id]; meter.appendChild(seg); }
+    card.append(top, meter);
+    const facts = el('dl', 'op-facts'), fact = (k, v, cls) => { const d = el('div'); d.append(el('dt', '', k), el('dd', cls || '', v)); facts.appendChild(d); };
+    fact('Power grid', `${grid.sup} made · ${grid.dem} used` + (grid.eff < 1 ? ` · running at ${Math.round(grid.eff * 100)}%` : ''), grid.eff < 1 ? 'bad' : '');
+    if (grid.n > 1) fact('Grid shared with', `${grid.n - 1} other outpost${grid.n > 2 ? 's' : ''} in ${SY[site.sys].name}`);
+    fact('Crews', !o.b.length ? 'Waiting for work' : rates.fed ? `Fed: 20% faster, eating ${OP_RATIONS} food an hour` : 'No food in storage: normal pace');
+    fact('Structures', `${o.b.length} of ${lots} lots · level ${o.lvl} outpost`);
+    card.appendChild(facts);
+    const net = Object.entries(rates.net).filter(([, r]) => Math.abs(r) >= 0.005).sort((a, b) => b[1] - a[1]);
+    if (net.length) {
+      const nb = el('div', 'mats');
+      for (const [g, r] of net) { const c = el('span', 'mat' + (r < 0 ? ' use' : '')); c.style.setProperty('--gc', GOOD_COLOR[g]); c.innerHTML = icon('g-' + g); c.append(`${r < 0 ? '−' : '+'}${fmtRate(r)} ${G[g].name} an hour`); nb.appendChild(c); }
+      card.appendChild(nb);
+    }
+    if (o.b.length && stored >= cap - 0.5) card.appendChild(el('p', 'warn', 'Storage is full, so production has stopped. Load goods into your hold or build a storage depot.'));
+    if (grid.eff < 1) card.appendChild(el('p', 'warn', `The grid is short of power, so powered structures in ${SY[site.sys].name} run at ${Math.round(grid.eff * 100)}%. Build a solar harvester near the star${SYSTEMS.length && ALL_BODIES.some(b => b.sys === site.sys && (WORLD_KIND[b.like || b.id]) === 'lava') ? ' or a geothermal plant on a lava world' : ''}.`));
+    body.appendChild(card);
+
+    // goods: move them between storage and your hold
+    body.appendChild(el('h3', 'subhead', 'Goods'));
+    const room = ship().cargo - holdUsed(), goods = GOODS.filter(g => (o.s[g.id] || 0) >= 1 || save.cargo[g.id]);
+    if (!goods.length) body.appendChild(el('p', 'muted', 'Storage and hold are both empty.'));
+    else {
+      const sc = el('div', 'store-card card-s'), th = el('div', 'hold-top');
+      th.append(el('span', 'eyebrow', 'Your hold'), el('span', 'num', `${holdUsed()} / ${ship().cargo}`));
+      sc.appendChild(th);
+      for (const g of goods) {
+        const kept = Math.floor(o.s[g.id] || 0), inHold = save.cargo[g.id] || 0, row = el('div', 'store-row'), txt = el('div');
+        txt.append(el('div', 'g-name', g.name), el('div', 'g-hint', `${fmt(kept)} here · ${fmt(inHold)} in hold`));
+        row.append(goodIcon(g.id), txt, opBtn('Unload', 'tbtn sell', !inHold || stored >= cap - 0.5, () => opMove(o, g.id, false), 'opu-' + g.id),
+          opBtn('Load', 'tbtn buy', !kept || room <= 0, () => opMove(o, g.id, true), 'opl-' + g.id));
+        sc.appendChild(row);
+      }
+      sc.appendChild(opBtn('Load everything that fits', 'ghost sm op-all', room <= 0 || !GOODS.some(g => (o.s[g.id] || 0) >= 1), () => opLoadAll(o), 'opAll'));
+      body.appendChild(sc);
+    }
+
+    // structures built, then what can be built
+    body.appendChild(el('h3', 'subhead', `Structures · ${o.b.length} of ${lots}`));
+    if (!o.b.length) body.appendChild(el('p', 'muted', 'Empty lots. Build something below to start production.'));
+    o.b.forEach((id, i) => {
+      const S = STRUCT[id], row = el('div', 'upg card-s'), left = el('div');
+      left.append(el('div', 'upg-name', S.name), el('div', 'upg-fx', structLine(id, site)));
+      row.append(left, opBtn(opArm === i ? 'Tap again' : 'Dismantle', 'tbtn sell', false, () => dismantle(o, i), 'opd-' + i));
+      body.appendChild(row);
+    });
+    if (o.lvl < 3) {
+      const [cr, mats] = OP_UPGRADE[o.lvl], row = el('div', 'upg card-s'), left = el('div'), short = matsShort(o, mats);
+      left.append(el('div', 'upg-name', `Expand to level ${o.lvl + 1}`), el('div', 'upg-fx', `${OP_SLOTS[o.lvl]} lots and ${fmt(OP_STORE[o.lvl])} storage`), matChips(mats, g => opHave(o, g)));
+      row.append(left, opBtn(short.length ? 'Missing materials' : save.credits < cr ? `Need ${fmt(cr - save.credits)} more` : `Expand · ${fmt(cr)} cr`, 'pbtn', short.length > 0 || save.credits < cr, () => expandOutpost(o), 'opx'));
+      body.appendChild(row);
+    }
+    body.appendChild(el('h3', 'subhead', 'Build'));
+    body.appendChild(el('p', 'muted', 'Materials come from this outpost’s storage first, then your hold.'));
+    for (const [id, S] of Object.entries(STRUCT)) {
+      if (!S.on(site)) continue;
+      const [cr, mats] = S.cost, row = el('div', 'upg card-s'), left = el('div'), short = matsShort(o, mats);
+      left.append(el('div', 'upg-name', S.name), el('div', 'upg-fx', S.about), el('div', 'upg-req', structLine(id, site)), matChips(mats, g => opHave(o, g)));
+      const label = o.b.length >= lots ? 'No free lot' : short.length ? 'Missing materials' : save.credits < cr ? `Need ${fmt(cr - save.credits)} more` : `Build · ${fmt(cr)} cr`;
+      row.append(left, opBtn(label, 'pbtn', o.b.length >= lots || short.length > 0 || save.credits < cr, () => buildStruct(o, id), 'opb-' + id));
+      body.appendChild(row);
+    }
+  }
+  function opMove(o, gid, load) {
+    if (!ready) return;
+    settle(o);
+    const g = G[gid];
+    if (load) {
+      const q = Math.min(Math.floor(o.s[gid] || 0), ship().cargo - holdUsed()); if (q <= 0) return;
+      const have = save.cargo[gid] || 0;
+      save.cost[gid] = (save.cost[gid] || 0) * have / (have + q); save.cargo[gid] = have + q;
+      o.s[gid] -= q; if (o.s[gid] < 1e-6) delete o.s[gid];
+      if (g.rare && !save.mats.includes(gid)) save.mats.push(gid);
+      opFlash = { text: `Loaded ${fmt(q)} ${g.name} into the hold.` };
+    } else {
+      const q = Math.min(save.cargo[gid] || 0, Math.floor(opCap(o) - opStored(o))); if (q <= 0) return;
+      save.cargo[gid] -= q; if (!save.cargo[gid]) { delete save.cargo[gid]; delete save.cost[gid]; }
+      o.s[gid] = (o.s[gid] || 0) + q;
+      opFlash = { text: `Unloaded ${fmt(q)} ${g.name} into storage.` };
+    }
+    opArm = -1; sfx.scoop(); hudCache = {}; persist(); renderOutpost();
+  }
+  function opLoadAll(o) {
+    if (!ready) return;
+    settle(o);
+    let n = 0;
+    for (const g of [...GOODS].sort((a, b) => b.base - a.base)) {   // the most valuable first
+      const q = Math.min(Math.floor(o.s[g.id] || 0), ship().cargo - holdUsed()); if (q <= 0) continue;
+      const have = save.cargo[g.id] || 0;
+      save.cost[g.id] = (save.cost[g.id] || 0) * have / (have + q); save.cargo[g.id] = have + q;
+      o.s[g.id] -= q; if (o.s[g.id] < 1e-6) delete o.s[g.id];
+      if (g.rare && !save.mats.includes(g.id)) save.mats.push(g.id);
+      n += q;
+    }
+    if (!n) return;
+    opFlash = { text: `Loaded ${fmt(n)} units into the hold.` + (GOODS.some(g => (o.s[g.id] || 0) >= 1) ? ' The hold is full; the rest waits here.' : '') };
+    opArm = -1; sfx.scoop(); hudCache = {}; persist(); renderOutpost();
+  }
+  function buildStruct(o, id) {
+    const S = STRUCT[id], site = SITE[o.id], [cr, mats] = S.cost;
+    if (!ready || !S.on(site) || o.b.length >= OP_SLOTS[o.lvl - 1] || save.credits < cr || matsShort(o, mats).length) return;
+    unlockAudio(); settleAll();
+    save.credits -= cr; payMats(o, mats); o.b.push(id);
+    opFlash = { text: `${S.name} built. ${structLine(id, site)}.` };
+    opArm = -1; sfx.buy(); buzz([30, 40, 60]); hudCache = {}; persist(); renderOutpost();
+  }
+  function expandOutpost(o) {
+    if (o.lvl >= 3) return;
+    const [cr, mats] = OP_UPGRADE[o.lvl];
+    if (!ready || save.credits < cr || matsShort(o, mats).length) return;
+    unlockAudio(); settleAll();
+    save.credits -= cr; payMats(o, mats); o.lvl++;
+    opFlash = { text: `Expanded to level ${o.lvl}: ${OP_SLOTS[o.lvl - 1]} lots and ${fmt(OP_STORE[o.lvl - 1])} storage.` };
+    opArm = -1; sfx.buy(); persist(); renderOutpost();
+  }
+  // dismantling frees the lot and returns half the credits it cost; the materials are lost
+  function dismantle(o, i) {
+    if (!ready || !o.b[i]) return;
+    if (opArm !== i) { opArm = i; renderOutpost(); return; }
+    settleAll();
+    const id = o.b[i], cr = Math.round(STRUCT[id].cost[0] / 2);
+    o.b.splice(i, 1); save.credits += cr; opArm = -1;
+    if (opStored(o) > opCap(o)) opFlash = { text: `${STRUCT[id].name} dismantled for ${fmt(cr)} credits. Storage is over its limit until you load some out.`, bad: true };
+    else opFlash = { text: `${STRUCT[id].name} dismantled for ${fmt(cr)} credits.` };
+    sfx.coin(); persist(); renderOutpost();
   }
 
   // ======================================================= system map
@@ -7262,6 +7876,13 @@ h1 {
     if (u >= 1) mapAnim = null;
   }
   // map markers: a planet's station and landing port are spread out from it, so each can be seen and tapped
+  function mapSitePos(sd, t) {
+    const k = mapScale(), [cx, cy] = mapOrigin(), [x, y] = sitePos(sd, t);
+    if (!sd.body) return [cx + x * k, cy + y * k];
+    const b = BODY[sd.body], [bx, by] = bodyPos(b, t), dx = x - bx, dy = y - by, d = Math.hypot(dx, dy) || 1;
+    const dd = Math.max(d * k, Math.max(5, b.r * k * 1.7) + 8);
+    return [cx + bx * k + dx / d * dd, cy + by * k + dy / d * dd];
+  }
   function mapPos(s, t) {
     const k = mapScale(), [cx, cy] = mapOrigin(), [x, y] = stationPos(s, t);
     if (!s.body) return [cx + x * k, cy + y * k];
@@ -7292,6 +7913,7 @@ h1 {
   function chartHome(id) { chartZ = 2.2; chartCX = SY[id].at[0]; chartCY = SY[id].at[1]; chartClamp(); }
   function chartZoomAt(z, cx, cy, sx, sy) { chartZ = clamp(z, 1, CHART_MAXZ); const [kx, ky] = chartK(); chartCX = cx - (sx - mapW / 2) / kx; chartCY = cy - (sy - mapH / 2 + 6) / ky; chartClamp(); }
   const selSys = sel => !sel ? null : sel.startsWith('sys:') ? sel.slice(4) : ST[sel] ? ST[sel].sys : GT[sel] ? GT[sel].sys : sel.startsWith('s:') && SIG[sel.slice(2)] ? SIG[sel.slice(2)].sys
+    : sel.startsWith('o:') && SITE[sel.slice(2)] ? SITE[sel.slice(2)].sys
     : sel.startsWith('m:') && activeMission(sel.slice(2)) ? activeMission(sel.slice(2)).sys || null : null;
   function setMapHead() {
     const chart = mapView === 'chart';
@@ -7373,6 +7995,19 @@ h1 {
         if (!(mode === 'docked' && r.at === save.at)) { const b = el('button', 'ghost sm', navTarget === r.at ? 'Course set' : 'Set course'); b.type = 'button'; b.disabled = navTarget === r.at; b.addEventListener('click', () => logCourse(r.at, ST[r.at].name)); c.appendChild(b); }
         body.appendChild(c);
       }
+    }
+    body.appendChild(el('h3', 'subhead', `Outposts · ${save.outposts.length} of ${MAX_OUTPOSTS}`));
+    if (!save.outposts.length) body.appendChild(el('p', 'muted', 'No outposts yet. Fly to a world, the asteroid belt or the space near a star and tap Claim site. The system map shows every site as a small hexagon.'));
+    settleAll();
+    for (const o of save.outposts) {
+      const sd = SITE[o.id], c = el('div', 'asset card-s'), tt = el('div'), gr = gridOf(sd.sys), dest = 'o:' + o.id;
+      tt.append(el('div', 'a-name', opName(o)), el('div', 'a-sub', `${siteKindName(sd)} · ${SY[sd.sys].name} · ${o.b.length} structure${o.b.length === 1 ? '' : 's'} · storage ${fmt(Math.floor(opStored(o)))}/${fmt(opCap(o))}` + (gr.eff < 1 ? ` · power ${Math.round(gr.eff * 100)}%` : '')));
+      c.appendChild(tt);
+      const b = el('button', 'ghost sm', navTarget === dest ? 'Course set' : 'Set course'); b.type = 'button'; b.disabled = navTarget === dest;
+      b.addEventListener('click', () => logCourse(dest, opName(o))); c.appendChild(b);
+      const held = Object.entries(o.s).filter(([, q]) => q >= 1).map(([g, q]) => [g, Math.floor(q)]);
+      c.appendChild(held.length ? goodsLine(held) : el('div', 'a-goods', 'Storage empty'));
+      body.appendChild(c);
     }
     body.appendChild(el('h3', 'subhead', 'Station storage'));
     const ids = Object.keys(save.stash).filter(id => stashUnits(id));
@@ -7544,6 +8179,21 @@ h1 {
       }
       mapLabel(g, placed, s.name.toUpperCase(), x, y, sel ? C.brass : C.text);
     }
+    // outpost sites: yours as filled hexagons with a name, unclaimed ones as small hollow hexagons
+    const hex = (x, y, r) => { g.beginPath(); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + Math.PI / 6; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.closePath(); };
+    for (const sd of SITES) {
+      if (sd.sys !== mapSys) continue;
+      const o = outpostAt(sd.id), [x, y] = mapSitePos(sd, t), sel = mapSel === 'o:' + sd.id;
+      if (sel) { const pr = reduceMotion ? 0.5 : (pt * 0.9) % 1; g.strokeStyle = rgba(C.brass, 1 - pr); g.lineWidth = 2; g.beginPath(); g.arc(x, y, 9 + pr * 12, 0, TAU); g.stroke(); }
+      if (o) {
+        g.globalCompositeOperation = 'lighter'; glow(g, x, y, sel ? 20 : 14, C.mend, 0.6); g.globalCompositeOperation = 'source-over';
+        hex(x, y, 5.5); g.fillStyle = C.mend; g.fill(); g.strokeStyle = C.space; g.lineWidth = 1.5; g.stroke();
+        mapLabel(g, placed, opName(o).toUpperCase(), x, y, sel ? C.brass : C.mend);
+      } else {
+        hex(x, y, 3.5); g.strokeStyle = sel ? C.brass : rgba(C.ice, 0.45); g.lineWidth = 1.5; g.stroke();
+        if (sel) mapLabel(g, placed, (sd.name + ' site').toUpperCase(), x, y, C.brass);
+      }
+    }
     // signals show on the map while you fly a survey hull
     if (ship().scan) for (const sg of SIGNALS) {
       if (sg.sys !== mapSys) continue;
@@ -7618,6 +8268,15 @@ h1 {
       courseBtn(mapSel);
       return;
     }
+    if (mapSel && mapSel.startsWith('o:') && SITE[mapSel.slice(2)]) {
+      const sd = SITE[mapSel.slice(2)], o = outpostAt(sd.id), [yx, yy] = you(), [sx, sy] = sitePos(sd, nowS());
+      $('miName').textContent = o ? opName(o) : `${sd.name} · outpost site`;
+      $('miLine1').textContent = `${sd.sys === SYS.id ? gm(Math.hypot(sx - yx, sy - yy)) + ' away' : away(sd.sys)}. ${siteAbout(sd)}`;
+      if (o) { settle(o); $('miLine2').textContent = `Your outpost: ${o.b.length ? o.b.map(b => STRUCT[b].name).join(', ') : 'nothing built yet'}. Storage ${fmt(Math.floor(opStored(o)))} of ${fmt(opCap(o))}.`; }
+      else $('miLine2').textContent = `Unclaimed. Fly here and tap Claim site to found an outpost: ${fmt(OP_FOUND[0])} cr and ${Object.entries(OP_FOUND[1]).map(([g, q]) => q + ' ' + G[g].name.toLowerCase()).join(' and ')} from your hold.`;
+      courseBtn(mapSel);
+      return;
+    }
     if (mapSel && GT[mapSel]) {
       const gt = GT[mapSel], S = SY[gt.to], [yx, yy] = you();
       $('miName').textContent = gt.name;
@@ -7653,6 +8312,7 @@ h1 {
     if (mapView === 'chart') { bd = 32; for (const S of SYSTEMS) if (sysKnown(S)) consider('sys:' + S.id, ...chartPos(S)); }
     else {
       const k = mapScale(), [ox, oy] = mapOrigin();
+      for (const sd of SITES) if (sd.sys === mapSys) consider('o:' + sd.id, ...mapSitePos(sd, t));
       for (const s of ALL_STATIONS) if (s.sys === mapSys && stationOpen(s)) consider(s.id, ...mapPos(s, t));
       for (const gt of GATES) if (gt.sys === mapSys && gateKnown(gt)) consider(gt.id, ox + gt.pos[0] * k, oy + gt.pos[1] * k);
       if (ship().scan) for (const sg of SIGNALS) if (sg.sys === mapSys) consider('s:' + sg.id, ox + sg.pos[0] * k, oy + sg.pos[1] * k);
@@ -7818,6 +8478,7 @@ h1 {
 
   window.addEventListener('keydown', e => {
     if (e.target instanceof HTMLButtonElement && (e.key === ' ' || e.key === 'Enter')) return;
+    if (!$('opScreen').hidden) { if (e.key === 'Escape') closeOutpost(); return; }
     if (mode === 'flying' && (e.key.startsWith('Arrow') || e.key === ' ')) e.preventDefault();
     keys[e.key] = true;
     if (mode !== 'flying') return;
@@ -7895,7 +8556,7 @@ h1 {
   }
   function resume() {
     $('menu').hidden = true;
-    if (mode === 'flying' && $('mapScreen').hidden && $('logScreen').hidden && $('coach').hidden && $('settings').hidden) paused = false;
+    if (mode === 'flying' && $('mapScreen').hidden && $('logScreen').hidden && $('opScreen').hidden && $('coach').hidden && $('settings').hidden) paused = false;
     unlockAudio();
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   }
@@ -7905,6 +8566,7 @@ h1 {
   $('stLogBtn').addEventListener('click', () => openLog());
   $('logBtn').addEventListener('click', () => openLog());
   $('logClose').addEventListener('click', closeLog);
+  $('opClose').addEventListener('click', closeOutpost);
   for (const id of ['missions', 'ranks', 'assets']) $('lt-' + id).addEventListener('click', () => { logTab = id; renderLog(); });
   $('mapBtn').addEventListener('click', openMap);
   $('menuBtn').addEventListener('click', pause);
@@ -7941,7 +8603,7 @@ h1 {
   window.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('settings').hidden) { e.stopImmediatePropagation(); closeSettings(); } }, true);
   // browsers only let sound start from a tap or key, so the music starts on the first one
   for (const ev of ['pointerdown', 'keydown']) document.addEventListener(ev, () => { unlockAudio(); startMusic(); }, true);
-  function useDockable() { if (!dockable || mode !== 'flying' || !F || F.dead || F.jump) return; if (dockable.to) useGate(dockable); else dock(dockable); }
+  function useDockable() { if (!dockable || mode !== 'flying' || !F || F.dead || F.jump) return; if (dockable.op) openOutpost(dockable.id); else if (dockable.to) useGate(dockable); else dock(dockable); }
   $('dockBtn').addEventListener('click', useDockable);
   $('towOk').addEventListener('click', () => dock(ST[save.at]));
   $('noticeOk').addEventListener('click', () => { $('notice').hidden = true; });
