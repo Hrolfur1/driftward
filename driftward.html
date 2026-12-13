@@ -91,6 +91,16 @@ svg.i { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; s
 .seg-bar { position: relative; width: 8.5rem; height: 5px; border-radius: 1px; background: rgba(141, 149, 166, .2); overflow: hidden; }
 .seg-bar i { position: absolute; inset: 0 auto 0 0; width: 100%; background: var(--mend); transition: width .2s; }
 .seg-bar.low i { background: var(--coral); }
+.bar-line.pw { appearance: none; border: 0; background: none; padding: 0; margin: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+.bar-line.pw .seg-bar { width: 3.6rem; display: block; }
+.bar-line.pw svg.fu { color: var(--brass); }
+.bar-line.pw svg.ba { color: var(--ice); }
+#hFuel { background: var(--brass); }
+#hBat { background: var(--ice); }
+.bar-line.pw .seg-bar::after { background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), rgba(5, 7, 12, .9) calc(25% - 1px) 25%); }
+.bar-line.pw.dry { animation: drywarn 1s steps(2) infinite; }
+@keyframes drywarn { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .bar-line.pw.dry { animation: none; } }
 .seg-bar::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(12.5% - 1px), rgba(5, 7, 12, .9) calc(12.5% - 1px) 12.5%); }
 .pips { display: flex; gap: 4px; }
 .pips i { width: 14px; height: 5px; border-radius: 1px; background: rgba(141, 149, 166, .2); }
@@ -506,6 +516,7 @@ h1 {
 @media (max-width: 420px) {
   .g-btns { grid-template-columns: repeat(2, 1fr); }
   .seg-bar { width: 6.5rem; }
+  .bar-line.pw .seg-bar { width: 2.75rem; }
   .sbar { grid-template-columns: 3.8rem minmax(0, 1fr) 2.6rem 2.6rem; }
   /* Map, Log, full screen and Launch in one row on a phone */
   .launch-bar { gap: 8px; }
@@ -530,6 +541,8 @@ h1 {
     <symbol id="i-crate" viewBox="0 0 24 24"><path d="M3 7.5l9-4.5 9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5l9 4.5 9-4.5M12 12v9"/></symbol>
     <symbol id="i-hull" viewBox="0 0 24 24"><path d="M12 2.5l8.5 5v9L12 21.5l-8.5-5v-9z"/><path d="M8 12h8M12 8v8"/></symbol>
     <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7.5 3v6c0 4.5-3.2 7.6-7.5 9-4.3-1.4-7.5-4.5-7.5-9V6z"/></symbol>
+    <symbol id="i-fuel" viewBox="0 0 24 24"><path d="M12 3c3.5 4.5 6 8 6 11a6 6 0 0 1-12 0c0-3 2.5-6.5 6-11z"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.5 2.5L5 13.5h6l-1 8 8.5-11h-6z"/></symbol>
     <symbol id="i-map" viewBox="0 0 24 24"><path d="M3 6.5l6-3 6 3 6-3v14l-6 3-6-3-6 3z"/><path d="M9 3.5v14M15 6.5v14"/></symbol>
     <symbol id="i-log" viewBox="0 0 24 24"><path d="M5.5 3.5h11a2 2 0 0 1 2 2v15h-11a2 2 0 0 1-2-2z"/><path d="M5.5 18.5a2 2 0 0 1 2-2h11M9 7.5h6M9 11h6"/></symbol>
     <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 5v14M15.5 5v14"/></symbol>
@@ -583,6 +596,7 @@ h1 {
         <span class="chip"><svg class="i"><use href="#i-crate"/></svg><b id="hHold">0/0</b></span>
         <span class="chip" id="hWing" hidden title="Fighters ready"><svg class="i"><use href="#i-ship"/></svg><b id="hWingN">0/0</b></span>
         <div class="bar-line" title="Hull"><svg class="i"><use href="#i-hull"/></svg><div class="seg-bar" id="hHullBar"><i id="hHull"></i></div></div>
+        <button class="bar-line pw" id="hPower" type="button" aria-label="Fuel and battery"><svg class="i fu"><use href="#i-fuel"/></svg><span class="seg-bar" id="hFuelBar"><i id="hFuel"></i></span><svg class="i ba"><use href="#i-bolt"/></svg><span class="seg-bar" id="hBatBar"><i id="hBat"></i></span></button>
       </div>
       <div class="hud-btns">
         <button class="round-btn glass" id="logBtn" type="button" aria-label="Logbook"><svg class="i"><use href="#i-log"/></svg></button>
@@ -732,6 +746,7 @@ h1 {
       <h2>Holding position</h2>
       <div class="stack">
         <button class="primary" id="resumeBtn" type="button">Resume</button>
+        <button class="ghost" id="menuPower" type="button"><svg class="i"><use href="#i-fuel"/></svg>Fuel and power</button>
         <button class="ghost" id="menuControls" type="button">How to fly</button>
         <button class="ghost" id="menuFull" type="button" hidden>Full screen</button>
         <button class="ghost" id="menuSettings" type="button"><svg class="i"><use href="#i-gear"/></svg>Settings</button>
@@ -774,6 +789,7 @@ h1 {
         <li><span class="ci"><svg class="i"><use href="#i-jump"/></svg></span><div><b>Jump across the system</b><p>Set a course on the map, then tap Jump. The hyperdrive charges for two seconds and drops you out near your destination. Pirates close by block it.</p></div></li>
         <li><span class="ci"><svg class="i"><use href="#i-map"/></svg></span><div><b>Pinch to zoom out to the map</b><p>Pinch two fingers together to pull back into the system map, centred on you. Drag it to look around, pinch to zoom, and pinch out past the whole system for the star chart.</p></div></li>
         <li><span class="ci"><svg class="i"><use href="#i-auto"/></svg></span><div><b>Let the autopilot fly</b><p>Pick a station or mission on the map, then tap Autopilot. Steer to take back control.</p></div></li>
+        <li><span class="ci"><svg class="i"><use href="#i-fuel"/></svg></span><div><b>Watch your fuel and battery</b><p>The gold gauge is fuel: engines burn it, faster in cruise. The blue one is battery for guns and the shield. Tap the gauges for options, and refuel on the Services tab.</p></div></li>
       </ul>
       <p class="muted">Keyboard: A/D turn · W/S speed · X stop · Q shield · Space fire · J jump · G autopilot · E dock, land or use a gate · M map. Mouse wheel: scroll down to zoom out to the map.</p>
       <button class="primary" id="coachOk" type="button">Fly</button>
@@ -787,6 +803,24 @@ h1 {
       <h2 class="bad">Towed back to port</h2>
       <p id="towText"></p>
       <button class="primary" id="towOk" type="button">Continue</button>
+    </div>
+  </div>
+  <!-- fuel and power: burn fuel cells, call a tanker, or eject when the tank runs dry -->
+  <div class="overlay gutter" id="power" hidden>
+    <div class="card glass">
+      <p class="eyebrow">Fuel and power</p>
+      <h2 id="powerTitle">Fuel and power</h2>
+      <p id="powerText"></p>
+      <div class="stack" id="powerActs"></div>
+    </div>
+  </div>
+  <!-- alongside one of your own ships parked in space -->
+  <div class="overlay gutter" id="nearShip" hidden>
+    <div class="card glass">
+      <p class="eyebrow">Alongside</p>
+      <h2 id="nsTitle">Your ship</h2>
+      <p id="nsText"></p>
+      <div class="stack" id="nsActs"></div>
     </div>
   </div>
 </div>
@@ -969,34 +1003,34 @@ h1 {
       prof: { alloys: 'P', fuel: 'P', ore: 'C', water: 'C', food: 'C', plat: 'C' }, about: 'Smelters on a scorched world. Buys raw ore and water, ships alloys and fuel cells.' },
     { id: 'ring', name: 'Verdance Ring', body: 'verdance', phase: 1.9, repair: true, yard: ['wren', 'mule', 'kestrel', 'courier', 'moth'], grade: 2,
       prof: { food: 'P', lux: 'P', tech: 'C', meds: 'C', alloys: 'C' }, about: 'A farming ring over a garden world. Grows food and luxuries.' },
-    { id: 'meridian', name: 'Port Meridian', body: 'meridian', phase: 4.4, repair: true, yard: ['wren', 'mule', 'kestrel', 'courier', 'pathfinder', 'bulwark', 'sentry'], grade: 3,
+    { id: 'meridian', name: 'Port Meridian', body: 'meridian', phase: 4.4, repair: true, yard: ['wren', 'mule', 'kestrel', 'courier', 'pathfinder', 'bulwark', 'sentry', 'drogue'], grade: 3,
       prof: { tech: 'P', meds: 'P', food: 'C', lux: 'C', fuel: 'C' }, about: 'The system capital. Makes electronics and medicine, pays well for comfort.' },
     { id: 'shoal', name: 'Shoal Station', fixed: beltSpot('tamsin', 42000), repair: true, yard: null,
       prof: { ore: 'P', water: 'P', food: 'C', meds: 'C', fuel: 'C' }, about: 'A mining camp anchored in the asteroid belt. Rocks out, supplies in.' },
-    { id: 'skimmer', name: 'Gallow Skimmer', body: 'gallow', phase: 0.9, repair: true, yard: ['mule', 'bulwark', 'leviathan', 'tortoise'], grade: 3,
+    { id: 'skimmer', name: 'Gallow Skimmer', body: 'gallow', phase: 0.9, repair: true, yard: ['mule', 'bulwark', 'leviathan', 'tortoise', 'wellspring'], grade: 3,
       prof: { fuel: 'P', water: 'P', alloys: 'C', tech: 'C', food: 'C' }, about: 'Gas skimmers around a ringed giant. Builds the big freighters.' },
     { id: 'outpost', name: 'Reach Outpost', body: 'reach', phase: 3.1, repair: true, yard: ['kestrel', 'corsair', 'hornet'], grade: 4, cMult: 1.65,
       prof: { lux: 'P', meds: 'C', tech: 'C', alloys: 'C', food: 'C', crys: 'C' }, about: 'Frontier ice moon in pirate space. Rare crystals out, pays top rates for everything else.' },
     // surface ports: site is where the port sits on the planet's face, as a fraction of its radius
     { id: 'cinder', name: 'Cinderfall', body: 'ember', site: [-0.32, 0.3], repair: true, yard: null,
       prof: { ore: 'P', alloys: 'P', water: 'C', food: 'C', meds: 'C' }, about: 'A mining town on Ember’s basalt plains, between the lava lakes. Cheap ore and alloys; water and food fetch a premium.' },
-    { id: 'haven', name: 'Greenhaven', body: 'verdance', site: [0.28, -0.22], repair: true, yard: ['wren', 'mule', 'courier'], grade: 2,
+    { id: 'haven', name: 'Greenhaven', body: 'verdance', site: [0.28, -0.22], repair: true, yard: ['wren', 'mule', 'courier', 'drogue'], grade: 2,
       prof: { food: 'P', lux: 'P', water: 'P', tech: 'C', alloys: 'C', fuel: 'C' }, about: 'A spaceport among Verdance’s farmland. Food, wine and water out; machinery and fuel in.' },
-    { id: 'tidewater', name: 'Tidewater', body: 'meridian', site: [-0.2, -0.34], repair: true, yard: ['kestrel', 'courier', 'bulwark', 'corsair', 'sentry', 'hornet'], grade: 3,
+    { id: 'tidewater', name: 'Tidewater', body: 'meridian', site: [-0.2, -0.34], repair: true, yard: ['kestrel', 'courier', 'bulwark', 'corsair', 'sentry', 'hornet', 'drogue'], grade: 3,
       prof: { meds: 'P', tech: 'P', lux: 'C', ore: 'C', food: 'C' }, about: 'Meridian’s island capital, built on reefs above the ocean. Hospitals and labs; it pays well for luxuries.' },
     { id: 'frost', name: 'Frostpoint', body: 'reach', site: [0.3, 0.26], repair: true, yard: null, cMult: 1.6,
       prof: { water: 'P', lux: 'P', food: 'C', fuel: 'C', meds: 'C', tech: 'C' }, about: 'An ice-mining camp under the frozen crust of Cold Reach. Ice and crystals out; it pays frontier rates for supplies.' },
     // Calyx
     { id: 'kiln', sys: 'calyx', name: 'Kiln Works', body: 'brand', phase: 2.2, repair: true, yard: null,
       prof: { alloys: 'P', fuel: 'P', ore: 'C', water: 'C', food: 'C', meds: 'C', plat: 'C' }, about: 'Foundry rigs hung over a molten world. Ore in, alloys and fuel out; always short of water and food.' },
-    { id: 'dustport', sys: 'calyx', name: 'Dustport', body: 'cairn', site: [0.24, 0.3], repair: true, yard: ['mule', 'prospector', 'ox', 'burrow'], grade: 4,
+    { id: 'dustport', sys: 'calyx', name: 'Dustport', body: 'cairn', site: [0.24, 0.3], repair: true, yard: ['mule', 'prospector', 'ox', 'burrow', 'drogue'], grade: 4,
       prof: { ore: 'P', water: 'P', food: 'C', meds: 'C', lux: 'C', tech: 'C' }, about: 'A red-dust boomtown on Cairn. Ore and ground ice out; it pays well for anything that makes life bearable.' },
     { id: 'rubble', sys: 'calyx', name: 'Rubble Yard', fixed: beltSpot('calyx', 27000), repair: true, yard: ['prospector', 'burrow'], grade: 3,
       prof: { ore: 'P', alloys: 'P', food: 'C', fuel: 'C', tech: 'C' }, about: 'A miners’ co-op in the richest belt in the cluster. Prospector cutters are built here.' },
-    { id: 'deep', sys: 'calyx', name: 'Thole Deep', body: 'thole', phase: 0.5, repair: true, yard: ['ox', 'bulwark', 'leviathan', 'dredger', 'warden', 'tortoise'], grade: 5,
+    { id: 'deep', sys: 'calyx', name: 'Thole Deep', body: 'thole', phase: 0.5, repair: true, yard: ['ox', 'bulwark', 'leviathan', 'dredger', 'warden', 'tortoise', 'wellspring', 'dynamo'], grade: 5,
       prof: { fuel: 'P', water: 'P', tech: 'C', lux: 'C', meds: 'C' }, about: 'Gas skimmers and the heaviest dry docks in the cluster. Big freighters and grade 5 refits.' },
     // Vesper
-    { id: 'vhigh', sys: 'vesper', name: 'Vesper High', body: 'vale', phase: 1.0, repair: true, yard: ['courier', 'pathfinder', 'heron', 'lancer', 'warden', 'paladin', 'lantern'], grade: 5,
+    { id: 'vhigh', sys: 'vesper', name: 'Vesper High', body: 'vale', phase: 1.0, repair: true, yard: ['courier', 'pathfinder', 'heron', 'lancer', 'warden', 'paladin', 'lantern', 'dynamo'], grade: 5,
       prof: { food: 'P', lux: 'P', ore: 'C', alloys: 'C', fuel: 'C', water: 'C' }, about: 'An orbital garden city over Vale. Fine food and luxuries out; raw materials in, at good prices.' },
     { id: 'spire', sys: 'vesper', name: 'Spire', body: 'lumen', site: [-0.26, 0.22], repair: true, yard: ['heron', 'lancer', 'horizon', 'regent', 'lantern'], grade: 6,
       prof: { tech: 'P', meds: 'P', ore: 'C', water: 'C', alloys: 'C', crys: 'C' }, about: 'Lumen’s tower city above a violet sea. The best electronics and medicine, and the finest shipwrights.' },
@@ -1010,11 +1044,11 @@ h1 {
     { id: 'refuge', sys: 'hollow', name: 'Last Refuge', body: 'shard', site: [0.2, -0.3], repair: true, yard: null, cMult: 1.75,
       prof: { water: 'P', lux: 'P', tech: 'C', food: 'C', meds: 'C', alloys: 'C' }, about: 'A buried settlement under Shard’s dark ice. Crystals out; it pays dearly for supplies.' },
     // outposts of the deep systems (outpost: closed until you chart the system)
-    { id: 'mereport', sys: 'halcyon', name: 'Mere Station', body: 'mere', phase: 1.4, repair: true, yard: ['pathfinder', 'horizon', 'dredger', 'lantern'], grade: 5, cMult: 1.6, outpost: true,
+    { id: 'mereport', sys: 'halcyon', name: 'Mere Station', body: 'mere', phase: 1.4, repair: true, yard: ['pathfinder', 'horizon', 'dredger', 'lantern', 'dynamo'], grade: 5, cMult: 1.6, outpost: true,
       prof: { food: 'P', water: 'P', plat: 'C', tech: 'C', meds: 'C', alloys: 'C' }, about: 'A survey camp grown into a port above Mere’s green seas. Pays well for platinum and machinery.' },
     { id: 'cinderhold', sys: 'ashfall', name: 'Cinderhold', body: 'pyre', phase: 0.7, repair: true, yard: ['ox', 'dredger', 'argosy', 'quarry'], grade: 6, cMult: 1.65, outpost: true,
       prof: { ore: 'P', alloys: 'P', crys: 'C', food: 'C', water: 'C', lux: 'C' }, about: 'A refinery hung over Pyre’s lava seas. Star crystals in; cheap alloys out.' },
-    { id: 'pearlgate', sys: 'thalassa', name: 'Pearl Haven', body: 'abyss', phase: 2.6, repair: true, yard: ['horizon', 'argosy', 'dreadnought', 'aegis', 'trident'], grade: 7, cMult: 1.75, outpost: true,
+    { id: 'pearlgate', sys: 'thalassa', name: 'Pearl Haven', body: 'abyss', phase: 2.6, repair: true, yard: ['horizon', 'argosy', 'dreadnought', 'aegis', 'trident', 'lifeline'], grade: 7, cMult: 1.75, outpost: true,
       prof: { food: 'P', meds: 'P', voidm: 'C', crys: 'C', tech: 'C', fuel: 'C' }, about: 'A floating city over Abyss, the deepest ocean known. Buys void matter and crystals.' },
     { id: 'gloamhaven', sys: 'gloam', name: 'Red Anchorage', body: 'umbra', phase: 4.0, repair: true, yard: ['wraith', 'colossus', 'dreadnought', 'hive', 'citadel'], grade: 8, cMult: 1.9, outpost: true,
       prof: { fuel: 'P', lux: 'P', voidm: 'C', plat: 'C', meds: 'C', food: 'C' }, about: 'A fortified anchorage in Umbra’s rings, built by the fleets that broke Gloam’s pirates.' },
@@ -1024,7 +1058,7 @@ h1 {
       prof: { water: 'P', ore: 'P', voidm: 'C', plat: 'C', food: 'C', meds: 'C' }, about: 'A mining post on a frozen moon of the white dwarf. Void matter is worth a fortune here.' }
 ,
     // Aurum
-    { id: 'crownport', sys: 'aurum', name: 'Crown Station', body: 'crown', phase: 2.4, repair: true, yard: ['warden', 'paladin', 'aegis', 'regent', 'bastion', 'hive', 'monarch', 'trident', 'citadel'], grade: 7,
+    { id: 'crownport', sys: 'aurum', name: 'Crown Station', body: 'crown', phase: 2.4, repair: true, yard: ['warden', 'paladin', 'aegis', 'regent', 'bastion', 'hive', 'monarch', 'trident', 'citadel', 'lifeline'], grade: 7,
       prof: { tech: 'P', meds: 'P', lux: 'C', food: 'C', fuel: 'C', plat: 'C' }, about: 'The seat of the cluster’s government, hung over Crown. Its admiralty yards build every warship there is, up to the Monarch carriers.' },
     { id: 'crowncity', sys: 'aurum', name: 'Crown City', body: 'crown', site: [0.2, -0.26], repair: true, yard: ['courier', 'heron', 'lancer', 'sentry', 'moth'], grade: 5,
       prof: { lux: 'P', tech: 'P', food: 'C', water: 'C', ore: 'C' }, about: 'The capital’s towers, a city of forty million. Luxuries and electronics out; food and water in.' },
@@ -1036,7 +1070,7 @@ h1 {
       prof: { food: 'P', water: 'P', tech: 'C', alloys: 'C', lux: 'C' }, about: 'A tethered tower over Regal’s oceans. Fish and fresh water out.' },
     { id: 'saltreach', sys: 'aurum', name: 'Saltreach', body: 'regal', site: [0.26, 0.24], repair: true, yard: null,
       prof: { meds: 'P', food: 'P', alloys: 'C', fuel: 'C', tech: 'C' }, about: 'Floating hospitals and kelp farms on Regal’s calm seas.' },
-    { id: 'sceptreyard', sys: 'aurum', name: 'Sceptre Yards', body: 'sceptre', phase: 1.2, repair: true, yard: ['mule', 'ox', 'leviathan', 'argosy'], grade: 6,
+    { id: 'sceptreyard', sys: 'aurum', name: 'Sceptre Yards', body: 'sceptre', phase: 1.2, repair: true, yard: ['mule', 'ox', 'leviathan', 'argosy', 'wellspring', 'lifeline'], grade: 6,
       prof: { fuel: 'P', water: 'P', alloys: 'C', tech: 'C', food: 'C' }, about: 'Gas skimmers and freighter docks in Sceptre’s rings. The great haulers are built here.' },
     { id: 'gildedbelt', sys: 'aurum', name: 'Gilded Belt', fixed: beltSpot('aurum', 48000), repair: true, yard: ['prospector', 'burrow'], grade: 3,
       prof: { ore: 'P', water: 'P', food: 'C', meds: 'C', fuel: 'C' }, about: 'The capital’s own mining camp, tidy and well guarded.' },
@@ -1047,7 +1081,7 @@ h1 {
       prof: { lux: 'P', food: 'P', fuel: 'C', tech: 'C', ore: 'C' }, about: 'A resort city in Orchid’s valleys. It spends freely and grows its own wine.' },
     { id: 'azurequay', sys: 'cassia', name: 'Azure Quay', body: 'lagoon', site: [0.22, 0.3], repair: true, yard: null,
       prof: { meds: 'P', water: 'P', lux: 'C', alloys: 'C', food: 'C' }, about: 'Banks and clinics on Lagoon’s island chains.' },
-    { id: 'lagoonhigh', sys: 'cassia', name: 'Lagoon High', body: 'lagoon', phase: 4.0, repair: true, yard: ['heron', 'courier', 'sentry', 'warden'], grade: 5,
+    { id: 'lagoonhigh', sys: 'cassia', name: 'Lagoon High', body: 'lagoon', phase: 4.0, repair: true, yard: ['heron', 'courier', 'sentry', 'warden', 'drogue', 'dynamo'], grade: 5,
       prof: { tech: 'P', meds: 'P', ore: 'C', water: 'C', fuel: 'C' }, about: 'An orbital exchange over Lagoon. Fast ships for people with money.' },
     { id: 'marbledock', sys: 'cassia', name: 'Marble Dock', body: 'marble', phase: 2.9, repair: true, yard: null,
       prof: { fuel: 'P', alloys: 'P', food: 'C', lux: 'C', meds: 'C' }, about: 'Skimmers in the white bands of Marble.' },
@@ -1594,7 +1628,32 @@ h1 {
       parts: { hulls: [[[0.2, 0.42], [0.05, 0.56], [-0.45, 0.56], [-0.55, 0.42]]], decks: [[-0.92, 1.14, 0.15, -0.06, -0.05]],
                hangars: [[0.32, 0.17, 0.36, 0.04], [-0.38, 0.17, 0.3, 0.04]], armor: [[0.55, 0.36, 0.35, 0.06]],
                turrets: [[0.85, 0.28, 0.05], [-0.2, 0.5, 0.05], [-0.8, 0.3, 0.05]], engines: [[-1.12, 0.1, 0.06], [-1.12, 0.24, 0.06], [-1.1, 0.36, 0.05]],
-               guns: [[1.18, 0.2, 0.08]], bridge: [-0.1, 0.3, 0.24, 0.1], masts: [[-0.12, 0.3, 0.22, 2.0]], radiators: [[-0.72, 0.5, 0.22, 0.08]], stripe: -0.72 } }
+               guns: [[1.18, 0.2, 0.08]], bridge: [-0.1, 0.3, 0.24, 0.1], masts: [[-0.12, 0.3, 0.22, 2.0]], radiators: [[-0.72, 0.5, 0.22, 0.08]], stripe: -0.72 } },
+    // support ships: aid.fuel is a reserve tank for other ships, filled when you refuel at a station; aid.charge lets the
+    // ship recharge other ships' batteries from that reserve
+    { id: 'drogue', name: 'Drogue', role: 'Fuel tender', price: 9500, cargo: 14, hull: 9, speed: 290, thrust: 460, turn: 3.8, guns: 1, shield: 2, size: 16, color: '#c89a4a', slots: 7,
+      aid: { fuel: 160 },
+      shape: [[1.1, 0], [0.85, 0.26], [0.2, 0.32], [-0.85, 0.28], [-1.0, 0], [-0.85, -0.28], [0.2, -0.32], [0.85, -0.26]],
+      parts: { pods: [[-0.15, 0.44, 0.78, 0.28, 2]], engines: [[-1.0, 0.14, 0.12]], guns: [[0.8, 0.14, 0.2]], bridge: [0.7, 0, 0.32, 0.22],
+               masts: [[-0.95, 0, 0.55, 3.14]], radiators: [[-0.55, 0.34, 0.22, 0.12]], stripe: 0.25 } },
+    { id: 'wellspring', name: 'Wellspring', role: 'Fuel tanker', price: 52000, req: { trade: 2 }, cargo: 40, hull: 22, speed: 220, thrust: 300, turn: 2.4, guns: 2, shield: 4, size: 34, color: '#b0884a', slots: 12, tur: 1,
+      aid: { fuel: 900 },
+      shape: [[1.2, 0], [1.0, 0.2], [0.5, 0.22], [-1.05, 0.2], [-1.15, 0], [-1.05, -0.2], [0.5, -0.22], [1.0, -0.2]],
+      parts: { pods: [[0.42, 0.33, 0.4, 0.24, 2], [-0.02, 0.33, 0.4, 0.24, 2], [-0.46, 0.33, 0.4, 0.24, 2]], spars: [[-0.75, 0.2, -0.75, 0.36, 0.04]],
+               engines: [[-1.12, 0.1, 0.1]], turrets: [[0.78, 0, 0.08]], guns: [[1.05, 0.1, 0.18]], bridge: [0.9, 0, 0.22, 0.2],
+               masts: [[-1.1, 0, 0.6, 3.14]], radiators: [[-0.85, 0.42, 0.18, 0.16]], stripe: 0.75 } },
+    { id: 'dynamo', name: 'Dynamo', role: 'Power tender', price: 88000, req: { trade: 3 }, cargo: 30, hull: 20, speed: 260, thrust: 380, turn: 3.0, guns: 2, shield: 5, size: 28, color: '#4a7ab8', slots: 12,
+      aid: { fuel: 360, charge: true },
+      shape: [[1.25, 0], [0.9, 0.22], [0.1, 0.3], [-0.8, 0.26], [-1.0, 0], [-0.8, -0.26], [0.1, -0.3], [0.9, -0.22]],
+      parts: { ring: [-0.15, 0.6, 0.12, 8], sails: [[-0.15, 0.95, 0.5, 0.36]], engines: [[-1.0, 0.13, 0.11]], guns: [[0.95, 0.13, 0.2]],
+               bridge: [0.8, 0, 0.3, 0.2], dish: [0.35, 0, 0.14], masts: [[-0.95, 0, 0.45, 3.14]], stripe: -0.55 } },
+    { id: 'lifeline', name: 'Lifeline', role: 'Support carrier', price: 420000, req: { trade: 6 }, cargo: 120, hull: 60, speed: 215, thrust: 280, turn: 1.8, guns: 3, shield: 8, size: 70, color: '#5a6a7a', slots: 20, tur: 2,
+      aid: { fuel: 3000, charge: true },
+      shape: [[1.22, 0], [1.05, 0.22], [0.5, 0.3], [-1.0, 0.3], [-1.12, 0.16], [-1.12, -0.16], [-1.0, -0.3], [0.5, -0.3], [1.05, -0.22]],
+      parts: { pods: [[0.55, 0.42, 0.34, 0.2, 2], [0.18, 0.42, 0.34, 0.2, 2], [-0.19, 0.42, 0.34, 0.2, 2], [-0.56, 0.42, 0.34, 0.2, 2]],
+               ring: [-0.15, 0.78, 0.08, 12], hangars: [[0.2, 0.2, 0.4, 0.05]], turrets: [[0.85, 0, 0.06], [-0.4, 0, 0.06]],
+               engines: [[-1.12, 0.08, 0.07], [-1.12, 0.22, 0.07]], guns: [[1.15, 0.12, 0.12]], bridge: [0.95, 0, 0.18, 0.2],
+               masts: [[-1.12, 0, 0.5, 3.14], [0.6, 0.3, 0.25, 1.6]], radiators: [[-0.85, 0.5, 0.2, 0.14]], stripe: -0.82 } }
   ];
   const SH = Object.fromEntries(SHIPS.map(s => [s.id, s]));
   const PERK_TEXT = { mining: 'Mining hull: rocks break twice as fast and drop more ore', stealth: 'Stealth hull: pirates find you less often', swift: 'Clipper drive: cruise reaches ×5' };
@@ -1608,6 +1667,7 @@ h1 {
     if (d.tur) out.push(`${d.tur} turret${d.tur > 1 ? 's' : ''} that track and fire at pirates on ${d.tur > 1 ? 'their' : 'its'} own, in any direction`);
     if (d.mounts) out.push(`Takes up to ${d.mounts} turret mounts as a refit`);
     if (d.bays) out.push(`Hangar of ${d.bays} fighters that launch when pirates come near and return when it is clear`);
+    if (d.aid) out.push(`Support ship: carries ${fmt(d.aid.fuel)} units of fuel for other ships${d.aid.charge ? ' and recharges their batteries' : ''}. Stop beside a ship to help it`);
     return out;
   }
   // Guilds: four ranks, 0 to 10, earned by doing each kind of work. Bigger ships need ranks to buy.
@@ -1705,7 +1765,9 @@ h1 {
     { id: 'engines', name: 'Engine tuning', max: 6, base: 1800, grow: 1.95, mat: 'fuel', fx: l => `+${7 * l}% speed and thrust` },
     { id: 'racks', name: 'Cargo racks', max: 6, base: 1500, grow: 1.95, mat: 'alloys', fx: l => `+${12 * l}% hold space` },
     { id: 'plating', name: 'Hull plating', max: 6, base: 1700, grow: 1.9, mat: 'alloys', fx: l => `+${15 * l}% hull` },
-    { id: 'turrets', name: 'Turret mounts', max: 6, base: 12000, grow: 1.55, mat: 'tech', fx: l => l ? `${l} turret${l > 1 ? 's' : ''} that fire on their own` : 'No turrets' }
+    { id: 'turrets', name: 'Turret mounts', max: 6, base: 12000, grow: 1.55, mat: 'tech', fx: l => l ? `${l} turret${l > 1 ? 's' : ''} that fire on their own` : 'No turrets' },
+    { id: 'tanks', name: 'Fuel tanks', max: 4, base: 1400, grow: 1.9, mat: 'alloys', fx: l => `+${20 * l}% fuel${l ? ' and reserve' : ''}` },
+    { id: 'cells', name: 'Battery banks', max: 4, base: 1600, grow: 1.9, mat: 'tech', fx: l => `+${25 * l}% battery` }
   ];
   const upgCost = (u, l) => Math.round(u.base * Math.pow(u.grow, l) / 10) * 10;
   // turret mounts fit only hulls built for them (mounts), up to that many
@@ -1855,7 +1917,12 @@ h1 {
     dunerest: [2, 3], scourclaims: [2, 3], gallows: [3, 4] };
   for (const s of ALL_STATIONS) if (s.tiers) TIER_RANGE[s.id] = s.tiers;
   const BOARD_MS = 15 * 60000, MAX_ACTIVE = 5, BOARD_N = 4;
-  const MISSION_GUILD = { bounty: 'combat', patrol: 'combat', hunt: 'combat', deliver: 'trade', escort: 'trade', mine: 'mining', survey: 'survey', rescue: 'survey' };
+  const MISSION_GUILD = { bounty: 'combat', patrol: 'combat', hunt: 'combat', deliver: 'trade', escort: 'trade', mine: 'mining', survey: 'survey', rescue: 'survey', fuelrun: 'trade', charge: 'trade' };
+  // support contracts: a ship stranded out of fuel (fuel cells or a support ship's reserve), or one with dead batteries
+  // (only a power tender can charge them)
+  const isAid = m => m.kind === 'fuelrun' || m.kind === 'charge';
+  const aidCells = m => Math.ceil(m.need / FUEL_PER_CELL);
+  const aidCost = m => Math.ceil(m.need * CHARGE_AID);
   const num0 = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d);
   function cleanMission(m) {
     if (!m || typeof m !== 'object' || typeof m.id !== 'string' || !TIERS[m.tier] || !ST[m.giver] || typeof m.reward !== 'number' || !isFinite(m.reward)) return null;
@@ -1870,6 +1937,8 @@ h1 {
     if (m.kind === 'escort' && pos && ST[m.to] && ST[m.to].sys === m.sys && typeof m.ship === 'string' && isFinite(m.hp))
       return { ...base, kind: 'escort', to: m.to, ship: m.ship.slice(0, 30), x: +m.x, y: +m.y, sys: m.sys, hp: clamp(+m.hp, 1, 999), waves: clamp(Math.floor(m.waves) || 0, 0, 2) };
     if (m.kind === 'rescue' && pos) return { ...base, kind: 'rescue', x: +m.x, y: +m.y, sys: m.sys, aboard: !!m.aboard, sprung: !!m.sprung };
+    if ((m.kind === 'fuelrun' || m.kind === 'charge') && pos && typeof m.ship === 'string' && isFinite(m.need))
+      return { ...base, kind: m.kind, x: +m.x, y: +m.y, sys: m.sys, ship: m.ship.slice(0, 30), need: clamp(Math.floor(m.need), 1, 999), sprung: !!m.sprung };
     if (m.kind === 'story' && STORIES[m.story] && Number.isInteger(m.step) && m.step >= 0 && m.step < STORIES[m.story].steps.length) {
       const e = { ...base, kind: 'story', story: m.story, step: m.step, sys: SY[m.sys] ? m.sys : ST[m.giver].sys, x: isFinite(m.x) ? +m.x : 0, y: isFinite(m.y) ? +m.y : 0, cleared: !!m.cleared };
       if (stepGoal(stepOf(e)) === 'escort') { e.to = stepOf(e).escort; e.ship = typeof m.ship === 'string' ? m.ship.slice(0, 30) : stepOf(e).ship || FREIGHTERS[0]; e.hp = clamp(num0(m.hp, 60), 1, 999); e.waves = clamp(Math.floor(m.waves) || 0, 0, 2); }
@@ -1887,13 +1956,13 @@ h1 {
   // first-voyage guide: steps 0..TUT_LAST, then -1 once finished or skipped
   const TUT_LAST = 7, TUT_GRANT = 750;
   function freshSave() {
-    return { v: 2, credits: 1000, ship: 'wren', hull: 6, upg: { weapons: 0, engines: 0, racks: 0, plating: 0, turrets: 0 },
+    return fillTanks({ v: 2, credits: 1000, ship: 'wren', hull: 6, upg: { weapons: 0, engines: 0, racks: 0, plating: 0, turrets: 0, tanks: 0, cells: 0 },
       look: { paint: 'stock', trim: 'brass', pattern: 'band', flame: 'brass', canopy: 'blue', name: '' }, gear: { gun: 'pulse', mod: 'none', head: 'stock' }, owned: ['pulse', 'none', 'stock'],
       cargo: {}, cost: {}, stash: {}, at: 'meridian', known: {}, market: {}, events: [], nextEventAt: 0, board: {}, missions: [],
       stats: { trades: 0, profit: 0, bounties: 0, kills: 0, mined: 0, dist: 0, ships: 1, tows: 0, missions: 0, visited: ['meridian'] },
       guild: { trade: 0, combat: 0, mining: 0, survey: 0 }, found: [], charted: [], scanned: [], data: 0, seen: 3, fleet: [], stories: [],
       tut: { s: 0, from: '', dest: '', hold: 0, paid: false }, mats: [], outposts: [],
-      migrated: false, ws: 2, updatedAt: 0 };
+      migrated: false, ws: 2, updatedAt: 0 });
   }
   function normalize(s) {
     const f = freshSave();
@@ -1910,6 +1979,8 @@ h1 {
     if (s.gear && GUNS[s.gear.gun] && f.owned.includes(s.gear.gun)) f.gear.gun = s.gear.gun;
     if (s.gear && MODS[s.gear.mod] && f.owned.includes(s.gear.mod)) f.gear.mod = s.gear.mod;
     if (s.gear && HEADS[s.gear.head] && f.owned.includes(s.gear.head)) f.gear.head = s.gear.head;
+    // fuel, battery and (on support ships) the reserve for others; saves from before them start full
+    { const k = statsFor(f); f.fuel = clamp(num(s.fuel, k.fuelMax), 0, k.fuelMax); f.bat = clamp(num(s.bat, k.batMax), 0, k.batMax); f.aid = clamp(num(s.aid, k.aidMax), 0, k.aidMax); }
     // exploration: deep systems found and charted, signals scanned, survey data not yet sold
     if (Array.isArray(s.found)) f.found = [...new Set(s.found.filter(id => SY[id] && SY[id].deep))];
     if (Array.isArray(s.charted)) f.charted = [...new Set(s.charted.filter(id => f.found.includes(id)))];
@@ -1926,7 +1997,7 @@ h1 {
     f.at = portOk(s.at) ? s.at : 'meridian';
     // stored ships: each keeps its own hull, refits, paint and fittings, and waits at a station
     if (Array.isArray(s.fleet)) for (const r of s.fleet) {
-      if (!r || typeof r !== 'object' || !SH[r.ship] || f.fleet.length >= MAX_FLEET) continue;
+      if (!r || typeof r !== 'object' || !SH[r.ship] || f.fleet.length >= FLEET_HARD) continue;
       const e = { uid: typeof r.uid === 'string' && r.uid ? r.uid.replace(/[^a-z0-9]/gi, '').slice(0, 16) : newUid(), ship: r.ship, upg: {}, look: { ...f.look, name: '' }, gear: { gun: 'pulse', mod: 'none', head: 'stock' }, at: portOk(r.at) ? r.at : 'meridian', hull: 0 };
       for (const u of UPG) e.upg[u.id] = clamp(Math.floor(num(r.upg && r.upg[u.id], 0)), 0, upgMax(u, SH[r.ship]));
       if (r.look && typeof r.look === 'object') {
@@ -1937,6 +2008,13 @@ h1 {
       if (r.gear && MODS[r.gear.mod] && f.owned.includes(r.gear.mod)) e.gear.mod = r.gear.mod;
       if (r.gear && HEADS[r.gear.head] && f.owned.includes(r.gear.head)) e.gear.head = r.gear.head;
       e.hull = clamp(num(r.hull, 999), 0, statsFor(e).hull);
+      const k = statsFor(e);
+      e.fuel = clamp(num(r.fuel, k.fuelMax), 0, k.fuelMax); e.bat = clamp(num(r.bat, k.batMax), 0, k.batMax); e.aid = clamp(num(r.aid, k.aidMax), 0, k.aidMax);
+      // left in space: where it drifts, with whatever it had in its hold; or on its way home to a station
+      if (r.sp && typeof r.sp === 'object' && SY[r.sp.sys] && isFinite(r.sp.x) && isFinite(r.sp.y) && (!SY[r.sp.sys].deep || f.found.includes(r.sp.sys))) {
+        e.at = null; e.sp = { sys: r.sp.sys, x: Math.round(r.sp.x), y: Math.round(r.sp.y) }; e.cargo = {}; e.cost = {};
+        for (const g of GOODS) { const q = Math.floor(num(r.cargo && r.cargo[g.id], 0)); if (q > 0) { e.cargo[g.id] = q; e.cost[g.id] = num(r.cost && r.cost[g.id], 0); } }
+      } else if (isFinite(r.eta) && r.eta > 0 && r.eta < Date.now() + 36e5) e.eta = Math.round(r.eta);
       if (!f.fleet.some(x => x.uid === e.uid)) f.fleet.push(e);
     }
     for (const g of GOODS) {
@@ -2007,7 +2085,8 @@ h1 {
     return f;
   }
   // the fleet: ships kept in storage besides the one you fly, each with its own uid
-  const MAX_FLEET = 6;
+  // ships you can buy and keep; a ship left stranded in space can take you past it, up to FLEET_HARD
+  const MAX_FLEET = 6, FLEET_HARD = 10;
   const newUid = () => Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 7);
   function statsFor(sv) {
     const s = SH[sv.ship], u = sv.upg, mod = sv.gear ? sv.gear.mod : 'none', hd = s.rig ? HEADS[sv.gear && sv.gear.head] || HEADS.stock : null;
@@ -2015,20 +2094,43 @@ h1 {
              speed: s.speed * (1 + 0.07 * u.engines), thrust: s.thrust * (1 + 0.07 * u.engines), dmg: (1 + 0.3 * u.weapons) * (mod === 'reactor' ? 1.15 : 1),
              shield: s.shield + (mod === 'capacitor' ? 2 : mod === 'reactor' ? 3 : 0), mod, tur: (s.tur || 0) + (u.turrets || 0), gun: GUNS[sv.gear ? sv.gear.gun : 'pulse'] || GUNS.pulse,
              rig: hd ? Math.min(3, s.rig + hd.rig) : 0, head: hd, cut: hd ? hd.cut : 1, yld: hd ? hd.yield : 0, scan: s.scan || 0,
-             cruiseMax: 4 + (s.perk === 'swift' ? 1 : 0) + (mod === 'afterburner' ? 1.5 : 0) };
+             cruiseMax: 4 + (s.perk === 'swift' ? 1 : 0) + (mod === 'afterburner' ? 1.5 : 0), ...tanksOf(s, u) };
   }
+  // Fuel drives the engines; the battery powers guns, turrets, the shield, the scanner and fighter launches, and the
+  // reactor tops it up from the fuel. Both are sized from the hull. Support ships also carry a reserve (aid) for others.
+  const FUEL_PER_CELL = 8, ENDURANCE = 600, CRUISE_BURN = 0.35, JUMP_FUEL = 0.06, BAT_REGEN_S = 25, CHARGE_FUEL = 0.02, CHARGE_AID = 0.25, BAT_PRICE = 0.3;
+  function tanksOf(s, u) {
+    const fuelMax = Math.round((40 + s.size * 1.6 + s.cargo * 0.5) * (1 + 0.2 * (u.tanks || 0)));
+    const batMax = Math.round((24 + s.guns * 6 + s.shield * 5 + (s.tur || 0) * 6 + (s.bays || 0) * 4 + (s.rig ? 8 : 0) + (s.scan ? 8 : 0)) * (1 + 0.25 * (u.cells || 0)));
+    return { fuelMax, batMax, aidMax: s.aid ? Math.round(s.aid.fuel * (1 + 0.2 * (u.tanks || 0))) : 0, charger: !!(s.aid && s.aid.charge) };
+  }
+  const fillTanks = sv => { const k = statsFor(sv); sv.fuel = k.fuelMax; sv.bat = k.batMax; sv.aid = k.aidMax; return sv; };
   let save = (() => { try { return normalize(JSON.parse(local.get(SAVE_KEY))); } catch { return freshSave(); } })();
   const ship = () => statsFor(save);
   const holdUsed = () => Object.values(save.cargo).reduce((a, b) => a + b, 0);
   const slotsUsed = () => UPG.reduce((a, u) => a + save.upg[u.id], 0);
   const shipName = () => save.look.name || 'your ' + SH[save.ship].name;
   // park the ship you fly at a station, or take the helm of a stored one (its record leaves the fleet)
-  function storeActive(at) { save.fleet.push({ uid: newUid(), ship: save.ship, hull: save.hull, upg: { ...save.upg }, look: { ...save.look }, gear: { ...save.gear }, at }); }
+  // a ship left in space keeps its cargo aboard and its place (sp); one docked at a station has `at`
+  function storeActive(at, sp) {
+    const r = { uid: newUid(), ship: save.ship, hull: save.hull, upg: { ...save.upg }, look: { ...save.look }, gear: { ...save.gear }, at: sp ? null : at,
+                fuel: save.fuel, bat: save.bat, aid: save.aid };
+    if (sp) { r.sp = sp; r.cargo = { ...save.cargo }; r.cost = { ...save.cost }; save.cargo = {}; save.cost = {}; }
+    save.fleet.push(r);
+    return r;
+  }
   function boardStored(rec) {
     save.ship = rec.ship; save.hull = rec.hull; save.upg = { ...rec.upg }; save.look = { ...rec.look }; save.gear = { ...rec.gear };
+    const k = statsFor(save);
+    save.fuel = clamp(fin(rec.fuel, k.fuelMax), 0, k.fuelMax); save.bat = clamp(fin(rec.bat, k.batMax), 0, k.batMax); save.aid = clamp(fin(rec.aid, k.aidMax), 0, k.aidMax);
+    if (rec.cargo) for (const [g, q] of Object.entries(rec.cargo)) { const have = save.cargo[g] || 0, c = (rec.cost && rec.cost[g]) || 0; save.cost[g] = ((save.cost[g] || 0) * have + c * q) / (have + q); save.cargo[g] = have + q; }
     save.fleet = save.fleet.filter(r => r !== rec);
   }
-  const ferryFee = (r, st) => r.at === st.id ? 0 : Math.round((400 + SH[r.ship].price * 0.01) * (1 + Math.min(4, hops(ST[r.at].sys, st.sys))));
+  const inSpace = r => !!r.sp;
+  const recHome = r => !!r.at && !(r.eta > Date.now());
+  const ferryFee = (r, st) => r.at === st.id ? 0 : Math.round((400 + SH[r.ship].price * 0.01) * (1 + Math.min(4, hops(r.sp ? r.sp.sys : ST[r.at].sys, st.sys))));
+  // a recovery tug fetches a ship left in space, tops its tank up to a quarter and brings it here
+  const recoverFee = (r, st) => Math.round((1500 + SH[r.ship].price * 0.025) * (1 + Math.min(4, hops(r.sp.sys, st.sys))));
   const fleetName = r => r.look.name || SH[r.ship].name;
   const guildLvl = (id, sv = save) => { const x = sv.guild[id]; let l = 0; while (l < 10 && x >= GUILD_XP[l + 1]) l++; return l; };
   const reqMet = d => Object.entries(d.req || {}).every(([g, l]) => guildLvl(g) >= l);
@@ -2300,6 +2402,7 @@ h1 {
   function marked(m) {
     if (m.kind === 'bounty' || m.kind === 'survey' || m.kind === 'hunt' || m.kind === 'escort') return true;
     if (m.kind === 'rescue') return !m.aboard;
+    if (isAid(m)) return true;
     const d = stepOf(m);
     return !!d && ['go', 'scan', 'boss', 'escort'].includes(stepGoal(d));
   }
@@ -2308,6 +2411,8 @@ h1 {
     if (m.kind === 'survey') return `Survey point ${m.code}`;
     if (m.kind === 'hunt') return `${m.name} · ${PIRATE_KIND[m.boss].name}`;
     if (m.kind === 'rescue') return 'Wreck with survivors';
+    if (m.kind === 'fuelrun') return `${m.ship} · out of fuel`;
+    if (m.kind === 'charge') return `${m.ship} · dead batteries`;
     if (isEscort(m)) return `Freighter ${m.ship}`;
     const d = stepOf(m);
     return d && d.boss ? `${d.name} · ${PIRATE_KIND[d.boss].name}` : STORIES[m.story].name;
@@ -2330,6 +2435,7 @@ h1 {
     else if (GT[navTarget]) { const g = GT[navTarget]; if (g.sys === SYS.id) return { kind: 'gate', gate: g, pos: g.pos, name: g.name }; sys = g.sys; name = g.name; }
     else if (navTarget.startsWith('s:')) { const sg = SIG[navTarget.slice(2)]; if (!sg) return null; if (sg.sys === SYS.id) return { kind: 'signal', sig: sg, pos: sg.pos, name: sigName(sg) }; sys = sg.sys; name = sigName(sg); }
     else if (navTarget.startsWith('o:')) { const sd = SITE[navTarget.slice(2)]; if (!sd) return null; if (sd.sys === SYS.id) return { kind: 'site', pos: sitePos(sd, t), name: siteNavName(sd) }; sys = sd.sys; name = siteNavName(sd); }
+    else if (navTarget.startsWith('f:')) { const r = parkedShip(navTarget.slice(2)); if (!r) return null; name = fleetName(r); if (r.sp.sys === SYS.id) return { kind: 'ship', pos: [r.sp.x, r.sp.y], name }; sys = r.sp.sys; }
     else { const m = navMission(); if (!m || !marked(m)) return null; if (m.sys === SYS.id) return { kind: 'mission', pos: [m.x, m.y], name: markName(m) }; sys = m.sys; name = markName(m); }
     const g = routeGate(SYS.id, sys);
     return g ? { kind: 'gate', gate: g, pos: g.pos, name: g.name, via: name } : null;
@@ -2346,6 +2452,8 @@ h1 {
     if (m.kind === 'hunt') return `Warlord hunt · ${m.name}`;
     if (m.kind === 'escort') return `Escort the ${m.ship}`;
     if (m.kind === 'rescue') return m.aboard ? 'Rescue · survivors aboard' : 'Rescue at a wreck';
+    if (m.kind === 'fuelrun') return `Fuel run · the ${m.ship}`;
+    if (m.kind === 'charge') return `Jump-start · the ${m.ship}`;
     if (m.kind === 'story') { const S = STORIES[m.story]; return m.step < S.steps.length ? `${S.name} · ${m.step + 1} of ${S.steps.length}` : S.name; }
     return `Survey scan · ${m.code}`;
   }
@@ -2376,6 +2484,8 @@ h1 {
     if (m.kind === 'escort') return `The freighter ${m.ship} waits by ${ST[m.giver].name}. Fly to it and it sets off for ${ST[m.to].name}. Pirates will try to take it on the way; if it is destroyed, the contract fails.`;
     if (m.kind === 'rescue') return m.aboard ? `The survivors are aboard. Dock at ${ST[m.giver].name} to bring them home.`
       : `A ship broke up at the marked point${inSys(m.sys)}. Slow down beside the wreck and hold still while the survivors cross over, then bring them to ${ST[m.giver].name}. Whoever wrecked it may still be close.`;
+    if (m.kind === 'fuelrun') return `The ${m.ship} ran dry at the marked point${inSys(m.sys)} and needs ${m.need} units of fuel. Carry ${aidCells(m)} Fuel cells in your hold, or fly a support ship with that much in its reserve, then slow down beside it and hold still while the fuel line crosses.` + (m.tier ? ' Pirates may be using it as bait.' : '');
+    if (m.kind === 'charge') return `The ${m.ship} sits dead at the marked point${inSys(m.sys)} with flat batteries. Only a power tender such as the Dynamo or the Lifeline can charge them, using ${aidCost(m)} units of its reserve. Slow down beside it and hold still while the cables connect.` + (m.tier ? ' Pirates may be using it as bait.' : '');
     if (m.kind === 'story') {
       const d = stepOf(m);
       if (!d) return '';
@@ -2438,6 +2548,16 @@ h1 {
     if (good === 'trace') good = SY[st.sys].trace;   // the trace mineral of the giver's own belt
     list.push({ id: missionId(2), kind: 'mine', tier, giver: st.id, good, qty, reward: round10((qty * G[good].base * 1.7 + T.bonus) * S.pay * rand(0.95, 1.15)) });
     tier = tierOf(); T = TIERS[tier];
+    // support work: posted more often while you fly a support ship
+    {
+      const tr = tierOf(), T2 = TIERS[tr], s0 = ship();
+      if (Math.random() < (s0.aid ? 0.85 : 0.4)) {
+        const [ax, ay] = markSpot(T2, S, t), charge = Math.random() < (s0.charger ? 0.55 : 0.2);
+        const need = charge ? 60 + 40 * tr : 24 + 16 * tr;
+        list.push({ id: missionId(4), kind: charge ? 'charge' : 'fuelrun', tier: tr, giver: st.id, sys: st.sys, x: ax, y: ay, ship: pick(FREIGHTERS), need, sprung: false,
+                    reward: round10((charge ? T2.survey * 1.9 : T2.survey * 1.1 + need * G.fuel.base / FUEL_PER_CELL) * S.pay * rand(0.95, 1.2)) });
+      }
+    }
     const [sx, sy] = markSpot(T, S, t);
     if (Math.random() < 0.35) list.push({ id: missionId(3), kind: 'rescue', tier, giver: st.id, sys: st.sys, x: sx, y: sy, aboard: false, sprung: false, reward: round10(T.survey * 1.3 * S.pay * rand(0.9, 1.2)) });
     else {
@@ -2458,6 +2578,8 @@ h1 {
       : m.kind === 'hunt' ? `Contract accepted. Course set for ${m.name}'s ${PIRATE_KIND[m.boss].name}. Bring your heaviest guns.`
       : m.kind === 'escort' ? `Contract accepted. The ${m.ship} waits for you just outside ${st.name}.`
       : m.kind === 'rescue' ? 'Contract accepted. Course set for the wreck.'
+      : m.kind === 'fuelrun' ? `Contract accepted. Course set for the ${m.ship}. Load ${aidCells(m)} Fuel cells before you go, unless your support ship's reserve holds ${m.need}.`
+      : m.kind === 'charge' ? `Contract accepted. Course set for the ${m.ship}. You need a power tender with ${aidCost(m)} units in its reserve.`
       : m.kind === 'survey' ? `Contract accepted. Course set for survey point ${m.code}.`
       : m.kind === 'deliver' ? `Contract accepted. Course set for ${ST[m.to].name}. Load ${m.qty} ${G[m.good].name} before you go.`
       : m.kind === 'mine' ? `Contract accepted. Bring ${m.qty} ${G[m.good].name} back here.` : 'Contract accepted. Every pirate you destroy now counts.' };
@@ -2639,6 +2761,8 @@ h1 {
         if (!m.spawned && d < 1700) { m.spawned = true; spawnBoss(m, m.boss, m.name, bossHp(m.boss, m.tier)); }
       } else if (m.kind === 'rescue') {
         if (!m.sprung && d < 1000) { m.sprung = true; spawnWave(m, WAVES[m.tier], m.x, m.y); toast('Pirates were lying in wait by the wreck!', 'bad', 3200); persist(); }
+      } else if (isAid(m)) {
+        if (m.tier && !m.sprung && d < 1000) { m.sprung = true; spawnWave(m, WAVES[m.tier - 1], m.x, m.y); toast(`Pirates were using the ${m.ship} as bait!`, 'bad', 3200); persist(); }
       } else if (m.kind === 'story') {
         const s = stepOf(m), goal = stepGoal(s);
         if (goal === 'go') {
@@ -2710,6 +2834,8 @@ h1 {
   // Scanning: slow down near a survey point or (in a survey hull) an unscanned signal, and the scanner sweeps it.
   // Adventure scans and taking survivors off a wreck need no scanner, just holding still.
   const SCAN_R = 480, SCAN_TIME = 4;
+  // holding still beside a ship needs no scanner: taking survivors off, pumping fuel, charging batteries
+  const HOLD_SAY = { rescue: 'Slow down so the survivors can cross over.', fuelrun: 'Slow down and hold still to pass the fuel line across.', charge: 'Slow down and hold still to connect the charging cables.' };
   let scanT = 0, scanOn = null;
   function updateScans(dt) {
     const s = ship();
@@ -2719,6 +2845,11 @@ h1 {
         if (m.sys !== SYS.id || Math.hypot(m.x - F.x, m.y - F.y) > SCAN_R) continue;
         if (m.kind === 'story' && stepGoal(stepOf(m)) === 'scan') { tgt = { id: 'm:' + m.id, x: m.x, y: m.y, m, say: 'Sensors sweeping…' }; break; }
         if (m.kind === 'rescue' && !m.aboard) { tgt = { id: 'm:' + m.id, x: m.x, y: m.y, m, say: 'Taking the survivors aboard…' }; break; }
+        if (isAid(m)) {
+          const why = aidBlocked(m);
+          if (why) { if (throttle('aidneed', 6000)) toast(why, 'bad', 3400); continue; }
+          tgt = { id: 'm:' + m.id, x: m.x, y: m.y, m, say: m.kind === 'fuelrun' ? `Passing the fuel line to the ${m.ship}…` : `Charging the ${m.ship}’s batteries…` }; break;
+        }
         if (m.kind !== 'survey') continue;
         if (s.scan || s.mod === 'scanner') tgt = { id: 'm:' + m.id, x: m.x, y: m.y, m, say: `Scanning survey point ${m.code}…` };
         else if (throttle('noscan', 6000)) toast('Your ship has no scanner. Fit a long-range scanner module or fly a survey hull.', 'bad', 3200);
@@ -2730,7 +2861,11 @@ h1 {
     if (tgt && (!scanOn || scanOn.id !== tgt.id)) toast(tgt.m ? tgt.say : `Scanning: ${sigName(tgt.sg)}…`, '', 1800);
     scanOn = tgt;
     if (!tgt) return;
-    if (Math.hypot(F.vx, F.vy) > 160) { if (throttle('scanslow', 5000)) toast(tgt.m && tgt.m.kind === 'rescue' ? 'Slow down so the survivors can cross over.' : 'Slow down to let the scanner lock on.', '', 1800); return; }
+    if (Math.hypot(F.vx, F.vy) > 160) { if (throttle('scanslow', 5000)) toast(tgt.m && HOLD_SAY[tgt.m.kind] ? HOLD_SAY[tgt.m.kind] : 'Slow down to let the scanner lock on.', '', 1800); return; }
+    if (!(tgt.m && HOLD_SAY[tgt.m.kind])) {
+      if (save.bat < 0.5) { if (throttle('scanbat', 5000)) toast('Battery flat: the scanner waits for power.', 'bad', 1800); return; }
+      save.bat -= 0.5 * dt;
+    }
     scanT += dt * (1 + 0.3 * Math.max(0, s.scan - 1));
     if (scanT < SCAN_TIME) return;
     scanT = 0; scanOn = null;
@@ -2739,8 +2874,21 @@ h1 {
     if (!m) finishSignal(tgt.sg);
     else if (m.kind === 'survey') completeMission(m);
     else if (m.kind === 'rescue') { m.aboard = true; if (navTarget === 'm:' + m.id) navTarget = m.giver; toast(`Survivors aboard! Bring them to ${ST[m.giver].name}.`, 'good', 3600); }
+    else if (isAid(m)) { if (!aidBlocked(m)) giveAid(m); }
     else { const d = stepOf(m); if (d.arrive) toast(d.arrive, 'good', 4600); advanceStory(m); }
     persist();
+  }
+  // what stops you helping a stranded ship right now, or null
+  function aidBlocked(m) {
+    if (m.kind === 'charge') return !ship().charger ? `Only a power tender such as the Dynamo or the Lifeline can charge the ${m.ship}.` : save.aid < aidCost(m) ? `Your reserve is too low: charging the ${m.ship} takes ${aidCost(m)}.` : null;
+    return save.aid >= m.need || (save.cargo.fuel || 0) >= aidCells(m) ? null : `The ${m.ship} needs ${m.need} fuel: bring ${aidCells(m)} Fuel cells in your hold, or a support ship with that much in reserve.`;
+  }
+  function giveAid(m) {
+    if (m.kind === 'charge') save.aid -= aidCost(m);
+    else if (save.aid >= m.need) save.aid -= m.need;
+    else { save.cargo.fuel -= aidCells(m); if (save.cargo.fuel <= 0) { delete save.cargo.fuel; delete save.cost.fuel; } }
+    floatText(m.x, m.y - 40, m.kind === 'charge' ? 'CHARGED' : '+' + m.need + ' FUEL', C.mend);
+    completeMission(m);
   }
   function finishSignal(sg) {
     save.scanned.push(sg.id);
@@ -2809,7 +2957,7 @@ h1 {
     acts.appendChild(b); foot.appendChild(acts); c.appendChild(foot);
     return c;
   }
-  const M_ICON = { bounty: 'i-target', patrol: 'i-shield', deliver: 'i-crate', mine: 'g-ore', survey: 'i-news', hunt: 'i-target', escort: 'i-ship', rescue: 'i-hull', story: 'i-log' };
+  const M_ICON = { bounty: 'i-target', patrol: 'i-shield', deliver: 'i-crate', mine: 'g-ore', survey: 'i-news', hunt: 'i-target', escort: 'i-ship', rescue: 'i-hull', story: 'i-log', fuelrun: 'i-fuel', charge: 'i-bolt' };
   function missionSub(st, m, active, hx, hy) {
     const far = () => m.sys === st.sys ? gm(Math.hypot(m.x - hx, m.y - hy)) + ' from here' : 'In ' + SY[m.sys].name;
     if (m.kind === 'bounty') return `${far()} · ${m.tier + 1} ${m.tier ? 'escorts' : 'escort'}`;
@@ -2819,6 +2967,8 @@ h1 {
     if (m.kind === 'hunt') return `${far()} · ${PIRATE_KIND[m.boss].name}, ${PIRATE_KIND[m.boss].cls}`;
     if (m.kind === 'escort') return `${ST[m.giver].name} to ${ST[m.to].name} · freighter hull ${Math.max(0, Math.round(m.hp))} of ${escortHp(m)}`;
     if (m.kind === 'rescue') return m.aboard ? `Survivors aboard · for ${ST[m.giver].name}` : `${far()} · ${GUILDS.survey.name}`;
+    if (m.kind === 'fuelrun') return `${far()} · ${m.need} fuel · ${save.cargo.fuel || 0} of ${aidCells(m)} cells in hold${save.aid ? ` · reserve ${Math.floor(save.aid)}` : ''}`;
+    if (m.kind === 'charge') return `${far()} · ${ship().charger ? `power tender · reserve ${Math.floor(save.aid)} of ${aidCost(m)} needed` : 'needs a power tender'}`;
     if (m.kind === 'story') {
       const d = stepOf(m), goal = stepGoal(d);
       if (goal === 'bring') return `Hand over at ${ST[d.bring].name} · ${save.cargo[d.good] || 0} of ${d.qty} ${G[d.good].name} in hold`;
@@ -3098,6 +3248,7 @@ h1 {
     let ang = Math.atan2(sy - b[1], sx - b[0]);
     if (!st.body) ang = Math.atan2(sy, sx) + Math.PI / 2;
     const s = ship();
+    if (save.fuel < s.fuelMax * 0.15) toast(save.fuel < 1 ? 'Your tank is empty. Refuel on the Services tab before you launch.' : 'Fuel is low. Refuel on the Services tab.', 'bad', 3000);
     F = { x: sx + Math.cos(ang) * 170, y: sy + Math.sin(ang) * 170, vx: Math.cos(ang) * 90, vy: Math.sin(ang) * 90, a: ang,
           barrier: 0, shieldCd: 0, auto: false, fireT: 0, cruise: 1, inv: 1.5, thrusting: 0, dead: false, hitAgo: 99, mending: 0 };
     cam.x = F.x; cam.y = F.y;
@@ -3153,9 +3304,10 @@ h1 {
     const lost = holdUsed();
     const lostData = Math.round(save.data);
     save.credits -= fee; save.cargo = {}; save.cost = {}; save.hull = ship().hull; save.stats.tows++; save.data = 0;
+    save.fuel = Math.max(save.fuel, ship().fuelMax * 0.25); save.bat = ship().batMax;
     // survivors you carried go back to their pods at the wreck, and its ambush waits again
     const pods = save.missions.filter(m => m.kind === 'rescue' && m.aboard).length;
-    for (const m of save.missions) if (m.kind === 'rescue') { m.aboard = false; m.sprung = false; }
+    for (const m of save.missions) if (m.kind === 'rescue') { m.aboard = false; m.sprung = false; } else if (isAid(m)) m.sprung = false;
     persist();
     $('hud').hidden = true; $('flightCtrls').hidden = true; $('dockBtn').hidden = true; $('coach').hidden = true;
     $('towText').textContent = `A salvage tug hauled ${save.look.name || 'your ' + SH[save.ship].name} back to ${ST[save.at].name} and patched the hull. ` +
@@ -3254,6 +3406,7 @@ h1 {
     F.aim += clamp(angDiff(want, F.aim), -6 * dt, 6 * dt);
     F.turT -= dt;
     if (!best || F.dead || F.jump || F.turT > 0) return;
+    if (!useBat(TUR_BAT, true)) { F.turT = 0.5; return; }
     const tp = mirrored(s.parts && s.parts.turrets), L = s.size * 1.2, ca = Math.cos(F.a), sa = Math.sin(F.a);
     F.turI = (F.turI + 1) % Math.max(1, Math.min(n, tp.length));
     const [tx, ty] = tp[F.turI] || [0, 0], x = F.x + tx * L * ca - ty * L * sa, y = F.y + tx * L * sa + ty * L * ca;
@@ -3268,7 +3421,7 @@ h1 {
     F.bayT -= dt;
     if (near.length && !F.dead && !F.jump && F.bayT <= 0) {
       const w = wing.find(w => !w.out && !w.lost);
-      if (w) {
+      if (w && useBat(BAY_BAT, true)) {
         // carriers with a flight deck launch off its bow end; on twin decks, each side in turn
         const dk = s.parts && s.parts.decks && s.parts.decks[0], L = s.size * 1.2, ca = Math.cos(F.a), sa = Math.sin(F.a);
         const lx = dk ? dk[1] : -0.35, ly = dk ? (Math.abs(dk[3]) > dk[2] ? dk[3] * w.side : dk[3]) : 0;
@@ -3392,20 +3545,192 @@ h1 {
   function raiseShield() {
     if (!F || F.dead || paused || mode !== 'flying') return;
     if (F.shieldCd > 0) { if (throttle('shieldwait', 1500)) toast(`Shield recharging: ${Math.ceil(F.shieldCd)} s`, '', 1400); return; }
-    const s = ship();
+    const s = ship(), cost = shieldBat(s);
+    if (save.bat < cost) { if (throttle('shieldbat', 1500)) toast(`Not enough battery for the shield: it needs ${cost}.`, 'bad', 1800); return; }
+    save.bat -= cost;
     F.barrier = shieldTime(s); F.shieldCd = shieldRecharge(s);
     unlockAudio(); tone(420, 0.35, 'sine', 0.08, 880); buzz(10);
   }
   function startJump() {
     if (!F || F.dead || mode !== 'flying' || paused) return;
-    if (F.jump) { if (F.jump.phase === 'charge') { F.jump = null; toast('Jump cancelled.', '', 1600); } return; }
+    if (F.jump) { if (F.jump.phase === 'charge') { save.fuel = Math.min(ship().fuelMax, save.fuel + (F.jump.fuel || 0)); F.jump = null; toast('Jump cancelled.', '', 1600); } return; }
     if (!navGoal(nowS())) { toast(navTarget ? 'No gate route to that course.' : 'Set a course on the map first, then jump.', '', 2400); return; }
     if (!navTarget) { toast('Set a course on the map first, then jump.', '', 2400); return; }
     const [tx, ty] = navPos(nowS());
     if (Math.hypot(tx - F.x, ty - F.y) < JUMP_MIN) { toast('Too close to jump. Fly or cruise the rest of the way.', '', 2400); return; }
     if (pirates.some(p => Math.hypot(p.x - F.x, p.y - F.y) < 2500)) { toast('Hyperdrive blocked: pirates nearby.', 'bad', 2400); return; }
-    F.jump = { phase: 'charge', t: 0, v: 0 }; F.auto = false;
+    const jf = Math.ceil(ship().fuelMax * JUMP_FUEL);
+    if (save.fuel < jf + 1) { toast(`Not enough fuel to jump: the hyperdrive needs ${jf}.`, 'bad', 2400); return; }
+    save.fuel -= jf;
+    F.jump = { phase: 'charge', t: 0, v: 0, fuel: jf }; F.auto = false;
     unlockAudio(); tone(110, JUMP_CHARGE, 'sawtooth', 0.035, 440); buzz(15);
+  }
+  // Power: guns, turrets, the shield, fighter launches and the scanner draw on the battery
+  const TUR_BAT = 0.25, BAY_BAT = 3;
+  const volleyBat = s => 0.35 + 0.1 * s.guns;
+  const shieldBat = s => Math.max(4, Math.round(s.batMax * 0.2));
+  function useBat(n, quiet) {
+    if (save.bat >= n) { save.bat -= n; return true; }
+    if (!quiet && throttle('batflat', 5000)) toast(save.fuel > 0 ? 'Battery flat: the guns wait while the reactor recharges it.' : 'Battery flat, and with no fuel the reactor cannot recharge it.', 'bad', 2400);
+    return false;
+  }
+  function fuelWarnings(s) {
+    const f = save.fuel / s.fuelMax;
+    if (f > 0.3) F.fuelWarn = 0;
+    else if (f <= 0.1 && f > 0 && (F.fuelWarn || 0) < 2) { F.fuelWarn = 2; toast('Fuel critical: 10% left. Dock and refuel, or burn Fuel cells from the hold.', 'bad', 3600); buzz([40, 40, 40]); }
+    else if (f <= 0.25 && f > 0.1 && !F.fuelWarn) { F.fuelWarn = 1; toast('Fuel low: a quarter of the tank left.', 'bad', 2800); }
+  }
+  function outOfFuel() {
+    save.fuel = 0; F.auto = false; F.dryT = 1.6;
+    toast('Out of fuel! The engines are dead and you are drifting.', 'bad', 3200);
+    sfx.hurt(); buzz([60, 40, 60]);
+  }
+  // the fuel and power panel: shown when the tank runs dry, or from the pause menu and the HUD's fuel gauge
+  function openPower() {
+    if (mode !== 'flying' || !F || F.dead) return;
+    paused = true; stick.id = null; stick.x = stick.y = 0; fireUp();
+    renderPower(); $('power').hidden = false;
+    const b = $('powerActs').querySelector('button'); if (b) b.focus({ preventScroll: true });
+  }
+  function closePower() { $('power').hidden = true; resume(); }
+  // a station pumps fuel for well under what the same fuel costs in cells
+  const fuelUnit = st => Math.max(1, Math.round(buyPrice(st, 'fuel') / FUEL_PER_CELL * 0.4 * 10) / 10);
+  function tankerFee() {
+    const s = ship(), need = Math.max(0, s.fuelMax * 0.5 - save.fuel);
+    return Math.round((150 + need * (G.fuel.base / FUEL_PER_CELL) * 2) * (SYS.sec === 'high' ? 1 : SYS.sec === 'none' ? 2 : 1.4));
+  }
+  function ejectTo() { const n = nearestStation(nowS(), F.x, F.y); return n.st || ST[save.at]; }
+  function powerBtn(box, label, cls, fn, dis) { const b = el('button', cls, label); b.type = 'button'; b.disabled = !!dis; b.addEventListener('click', fn); box.appendChild(b); return b; }
+  function renderPower() {
+    const s = ship(), dry = save.fuel <= 0, box = $('powerActs'), room = s.fuelMax - save.fuel, cells = save.cargo.fuel || 0;
+    box.textContent = '';
+    $('powerTitle').textContent = dry ? 'Out of fuel' : 'Fuel and power';
+    $('powerTitle').classList.toggle('bad', dry);
+    $('powerText').textContent = `Fuel ${Math.floor(save.fuel)} of ${s.fuelMax} · battery ${Math.floor(save.bat)} of ${s.batMax}` +
+      (s.aidMax ? ` · reserve for other ships ${Math.floor(save.aid)} of ${s.aidMax}` : '') + '. ' +
+      (dry ? 'The engines are dead and the ship only drifts. Burn Fuel cells from the hold, pay a tanker to come out to you, or take the escape pod to the nearest station and leave the ship here to fetch later.'
+        : 'The engines burn fuel, more in cruise; a hyperdrive jump takes a share of the tank. The reactor turns a little fuel into battery power for the guns, turrets, shield and scanner. One Fuel cell fills ' + FUEL_PER_CELL + ' units.');
+    if (cells && room >= 1) { const n = Math.min(cells, Math.ceil(room / FUEL_PER_CELL)); powerBtn(box, `Burn ${n} Fuel cell${n > 1 ? 's' : ''} from the hold · +${Math.floor(Math.min(room, n * FUEL_PER_CELL))} fuel`, 'primary', () => burnCells(n)); }
+    if (save.aid >= 1 && room >= 1) powerBtn(box, `Draw on your reserve · +${Math.floor(Math.min(room, save.aid))} fuel`, cells ? 'ghost' : 'primary', drawReserve);
+    if (save.fuel < s.fuelMax * 0.25) {
+      const fee = tankerFee(), hot = pirates.some(p => p.hp > 0 && Math.hypot(p.x - F.x, p.y - F.y) < 2500);
+      powerBtn(box, hot ? 'Tanker · pirates are too close' : save.credits >= fee ? `Call a tanker · half a tank for ${fmt(fee)} cr` : `Call a tanker · need ${fmt(fee - save.credits)} more cr`,
+        cells || save.aid >= 1 ? 'ghost' : 'primary', callTanker, hot || save.credits < fee);
+    }
+    if (dry) { const st = ejectTo(); if (st) powerBtn(box, save.fleet.length < FLEET_HARD ? `Eject to ${st.name}` : 'Eject · too many ships left in space', 'ghost', eject, save.fleet.length >= FLEET_HARD); }
+    powerBtn(box, dry ? 'Keep drifting' : 'Back', 'ghost', closePower);
+  }
+  function burnCells(n) {
+    const s = ship();
+    n = Math.min(n, save.cargo.fuel || 0);
+    if (!n) return;
+    save.cargo.fuel -= n;
+    if (!save.cargo.fuel) { delete save.cargo.fuel; delete save.cost.fuel; }
+    save.fuel = Math.min(s.fuelMax, save.fuel + n * FUEL_PER_CELL); F.dryT = 0;
+    toast(`Burned ${n} Fuel cell${n > 1 ? 's' : ''}. Fuel ${Math.floor(save.fuel)} of ${s.fuelMax}.`, 'good', 2400);
+    unlockAudio(); tone(300, 0.25, 'sine', 0.06, 520); persist(); closePower();
+  }
+  function drawReserve() {
+    const s = ship(), n = Math.min(save.aid, s.fuelMax - save.fuel);
+    if (n <= 0) return;
+    save.aid -= n; save.fuel += n; F.dryT = 0;
+    toast(`Pumped ${Math.floor(n)} fuel from the reserve into your own tank.`, 'good', 2400);
+    persist(); closePower();
+  }
+  function callTanker() {
+    const s = ship(), fee = tankerFee();
+    if (save.credits < fee || pirates.some(p => p.hp > 0 && Math.hypot(p.x - F.x, p.y - F.y) < 2500)) return;
+    save.credits -= fee; save.fuel = Math.max(save.fuel, s.fuelMax * 0.5); F.dryT = 0;
+    toast(`A tanker comes alongside and fills you to half a tank. −${fmt(fee)} credits.`, 'good', 3200);
+    sfx.buy(); persist(); closePower();
+  }
+  // the escape pod: the pilot reaches the nearest station; the ship stays where it ran dry, with its hold
+  function eject() {
+    const st = ejectTo();
+    if (!st || !F || save.fleet.length >= FLEET_HARD) return;
+    const name = save.look.name || 'your ' + SH[save.ship].name, had = holdUsed();
+    const rec = storeActive(null, { sys: SYS.id, x: Math.round(F.x), y: Math.round(F.y) });
+    const spare = save.fleet.find(r => r.at === st.id && recHome(r) && !cargoOf(r));
+    let how;
+    if (spare) { how = `You take the helm of ${fleetName(spare)}, which was docked here.`; boardStored(spare); }
+    else {
+      const f0 = freshSave();
+      save.ship = 'wren'; save.upg = { ...f0.upg }; save.look = { ...f0.look }; save.gear = { ...f0.gear };
+      save.hull = statsFor(save).hull; fillTanks(save);
+      how = 'The station hands you a basic Wren to fly in the meantime.';
+    }
+    $('power').hidden = true;
+    unlockAudio(); tone(660, 0.4, 'triangle', 0.06, 330);
+    dock(st);
+    navTarget = 'f:' + rec.uid;
+    flash = { text: `Your escape pod carried you to ${st.name}. ${name.charAt(0).toUpperCase() + name.slice(1)} drifts where it ran dry in ${SY[rec.sp.sys].name}${had ? ', with its cargo still aboard' : ''}. ${how} ` +
+      'Fetch it by flying out with Fuel cells or a support ship, or pay a recovery tug under Your fleet on the Yard tab. A course is set for it.' };
+    persist(); renderStation();
+  }
+  // your ships parked or stranded in space
+  const cargoOf = r => Object.values(r.cargo || {}).reduce((a, q) => a + q, 0);
+  const parkedShip = uid => save.fleet.find(r => r.uid === uid && r.sp);
+  const parkedNear = (x, y) => save.fleet.find(r => r.sp && r.sp.sys === SYS.id && Math.hypot(r.sp.x - x, r.sp.y - y) < Math.max(280, SH[r.ship].size * 1.5));
+  const parkAngle = r => (r.uid.charCodeAt(0) * 0.37 + r.uid.length) % TAU;
+  let nearRec = null;
+  function openNearShip(rec) {
+    nearRec = rec; paused = true; stick.id = null; stick.x = stick.y = 0; fireUp();
+    renderNearShip(); $('nearShip').hidden = false;
+    const b = $('nsActs').querySelector('button'); if (b) b.focus({ preventScroll: true });
+  }
+  function closeNearShip() { nearRec = null; $('nearShip').hidden = true; resume(); }
+  function homeFor(r) {
+    const list = r.sp.sys === SYS.id ? STATIONS : ALL_STATIONS.filter(x => x.sys === r.sp.sys && stationOpen(x));
+    return nearestStation(nowS(), r.sp.x, r.sp.y, list).st;
+  }
+  function renderNearShip() {
+    const r = nearRec, box = $('nsActs');
+    box.textContent = '';
+    if (!r || !save.fleet.includes(r)) { closeNearShip(); return; }
+    const k = statsFor(r), s = ship(), cg = cargoOf(r), home = homeFor(r);
+    $('nsTitle').textContent = fleetName(r);
+    $('nsText').textContent = `${SH[r.ship].role} · hull ${Math.round(r.hull)} of ${k.hull} · fuel ${Math.floor(r.fuel)} of ${k.fuelMax} · battery ${Math.floor(r.bat)} of ${k.batMax}` +
+      (cg ? ` · ${fmt(cg)} units of cargo aboard` : '') + '. ' +
+      (holdUsed() + cg <= k.cargo ? 'Board it and your cargo comes across.' : 'Board it and your cargo stays aboard the ship you leave, since it will not all fit.') + ' The ship you leave stays parked here.';
+    powerBtn(box, 'Board this ship', 'primary', boardInSpace);
+    if (save.aid >= 1 && r.fuel < k.fuelMax - 0.5) powerBtn(box, `Refuel it from your reserve · +${Math.floor(Math.min(save.aid, k.fuelMax - r.fuel))} fuel`, 'ghost', () => aidShip('fuel'));
+    if (s.charger && save.aid >= 1 && r.bat < k.batMax - 0.5) powerBtn(box, 'Recharge its battery from your reserve', 'ghost', () => aidShip('bat'));
+    if (home) powerBtn(box, r.fuel >= k.fuelMax * 0.15 ? `Send it home to ${home.name}` : 'Send it home · needs 15% fuel', 'ghost', sendHome, r.fuel < k.fuelMax * 0.15);
+    powerBtn(box, 'Back', 'ghost', closeNearShip);
+  }
+  function mergeCargo(dst, dstCost, src, srcCost) {
+    for (const [g, q] of Object.entries(src || {})) {
+      const have = dst[g] || 0, c = (srcCost && srcCost[g]) || 0;
+      dstCost[g] = ((dstCost[g] || 0) * have + c * q) / (have + q); dst[g] = have + q;
+    }
+  }
+  function boardInSpace() {
+    const r = nearRec;
+    if (!r || !F || F.dead || !r.sp) return;
+    const k = statsFor(r), carry = holdUsed() + cargoOf(r) <= k.cargo, oldName = save.look.name || 'your ' + SH[save.ship].name;
+    const old = storeActive(null, { sys: SYS.id, x: Math.round(F.x), y: Math.round(F.y) });
+    if (carry) { r.cargo = r.cargo || {}; r.cost = r.cost || {}; mergeCargo(r.cargo, r.cost, old.cargo, old.cost); old.cargo = {}; old.cost = {}; }
+    const nx = r.sp.x, ny = r.sp.y, na = parkAngle(r);
+    boardStored(r);
+    F.x = nx; F.y = ny; F.vx = 0; F.vy = 0; F.a = na; F.cruise = 1; F.barrier = 0; F.shieldCd = 0; F.inv = 1; F.auto = false; F.dryT = save.fuel <= 0 ? 1.2 : 0; F.fuelWarn = 0;
+    resetWing(); hudCache = {}; lookDraft = null; nearRec = null; setThrottle(0, true);
+    $('nearShip').hidden = true; resume();
+    toast(`You cross over and take the helm. ${oldName.charAt(0).toUpperCase() + oldName.slice(1)} stays parked here${!carry && cargoOf(old) ? ' with its cargo' : ''}.`, 'good', 3600);
+    unlockAudio(); sfx.dock(); persist();
+  }
+  function aidShip(kind) {
+    const r = nearRec, k = statsFor(r);
+    if (kind === 'fuel') { const n = Math.min(save.aid, k.fuelMax - r.fuel); r.fuel += n; save.aid -= n; toast(`Pumped ${Math.floor(n)} fuel across.`, 'good', 2000); }
+    else { const n = Math.min(k.batMax - r.bat, save.aid / CHARGE_AID); r.bat += n; save.aid -= n * CHARGE_AID; toast('Its battery hums back to life.', 'good', 2000); }
+    unlockAudio(); tone(300, 0.25, 'sine', 0.06, 520); persist(); renderNearShip();
+  }
+  function sendHome() {
+    const r = nearRec, k = statsFor(r), st = homeFor(r);
+    if (!r || !st || r.fuel < k.fuelMax * 0.15) return;
+    const d = Math.hypot(...stationPos(st, nowS()).map((v, i) => v - [r.sp.x, r.sp.y][i])), mins = clamp(Math.round(d / 9000), 1, 4);
+    r.fuel -= k.fuelMax * 0.1; r.at = st.id; r.eta = Date.now() + mins * 60000; delete r.sp;
+    toast(`${fleetName(r)} sets off for ${st.name} on autopilot. It docks there in about ${mins} minute${mins > 1 ? 's' : ''}.`, 'good', 3600);
+    persist(); closeNearShip();
   }
   // hyperdrive: charge while turning onto the course, then streak along it (around the star) and drop out short of it
   // jump gates: pay the toll, fly into the ring, come out of the paired gate in the next system
@@ -3531,9 +3856,14 @@ h1 {
       const target = Math.min(cap, THROTTLE[throttleStep] * s.speed * F.cruise);
       const dvx = Math.cos(F.a) * target - F.vx, dvy = Math.sin(F.a) * target - F.vy, dv = Math.hypot(dvx, dvy);
       const acc = s.thrust * (F.cruise > 1 ? 2.6 : 1) * dt, k = dv > acc ? acc / dv : 1;
-      F.vx += dvx * k; F.vy += dvy * k;
-      F.thrusting = target > 5 ? clamp(0.25 + 0.75 * target / (s.speed * 1.2), 0, 1) : (dv > 5 ? 0.15 : 0);
+      // an empty tank kills the engines: the ship can still turn on its gyros, but it only drifts
+      if (save.fuel > 0) {
+        F.vx += dvx * k; F.vy += dvy * k;
+        F.thrusting = target > 5 ? clamp(0.25 + 0.75 * target / (s.speed * 1.2), 0, 1) : (dv > 5 ? 0.15 : 0);
+        if (F.thrusting) { save.fuel = Math.max(0, save.fuel - s.fuelMax / ENDURANCE * F.thrusting * (1 + (F.cruise - 1) * CRUISE_BURN) * dt); if (save.fuel <= 0) outOfFuel(); }
+      } else { F.cruise = 1; const sp = Math.hypot(F.vx, F.vy); if (sp > 1) { const kk = Math.max(0, 1 - 0.04 * dt); F.vx *= kk; F.vy *= kk; } }
       dockable = near.d < DOCK_R ? near.st : nearGate(F.x, F.y, DOCK_R) || nearSite(F.x, F.y, t);
+      if (!dockable && Math.hypot(F.vx, F.vy) < 110) { const r = parkedNear(F.x, F.y); if (r) dockable = { ship: r, id: 'f:' + r.uid, name: fleetName(r) }; }
     } else dockable = null;
     // repair drones: after DRONE_WAIT seconds without a hit, weld 5% of the hull (at least 1) every DRONE_STEP seconds
     F.hitAgo += dt;
@@ -3543,6 +3873,10 @@ h1 {
       nanoT += dt;
       if (nanoT >= DRONE_STEP) { nanoT = 0; const add = Math.min(s.hull - save.hull, Math.max(1, Math.round(s.hull * 0.05))); save.hull += add; floatText(F.x, F.y - s.size * 1.6, '+' + add, C.mend); }
     } else nanoT = 0;
+    // the reactor turns a little fuel into battery charge
+    if (!F.dead && save.bat < s.batMax && save.fuel > 0) { const add = Math.min(s.batMax - save.bat, s.batMax / BAT_REGEN_S * dt); save.bat += add; save.fuel = Math.max(0, save.fuel - add * CHARGE_FUEL); }
+    if (F.dryT > 0 && (F.dryT -= dt) <= 0 && !F.dead) openPower();
+    if (!F.dead) fuelWarnings(s);
     F.x += F.vx * dt; F.y += F.vy * dt;
     save.stats.dist += Math.hypot(F.vx, F.vy) * dt;
 
@@ -3584,7 +3918,7 @@ h1 {
     F.fireT -= dt;
     if (!F.dead && !F.jump && F.fireT <= 0) {
       const reach = s.gun.speed * s.gun.life, auto = findTarget(Math.min(700, reach * 1.05), 0.45, false);
-      if (fireHeld || auto) { fire(auto || findTarget(Math.min(800, reach * 1.2), 0.5, true)); F.fireT = s.gun.rate; }
+      if (fireHeld || auto) { if (useBat(volleyBat(s), !fireHeld)) fire(auto || findTarget(Math.min(800, reach * 1.2), 0.5, true)); F.fireT = s.gun.rate; }
     }
 
     updateTurrets(dt, s); updateWing(dt, s);
@@ -6218,6 +6552,8 @@ h1 {
       if (isEscort(m) && convoys.some(c => c.m === m)) continue;
       if (m.kind === 'rescue') drawShip(ctx, m.x, m.y, 0.7, SH.courier.shape, 30, '#4a4a58', { model: SH.courier, accent: '#7a5a3a', canopy: '#141826', pt, lights: !reduceMotion && (pt * 1.2) % 1 < 0.5 });
       if (isEscort(m)) drawShip(ctx, m.x, m.y, 0, SH.mule.shape, 30, '#8a8678', { model: SH.mule, accent: C.mend, canopy: '#1a2a40', pt, lights: true });
+      if (m.kind === 'fuelrun') drawShip(ctx, m.x, m.y, 2.2, SH.mule.shape, 30, '#7a7466', { model: SH.mule, accent: C.coral, canopy: '#141826', pt, lights: !reduceMotion && (pt * 0.9) % 1 < 0.3 });
+      if (m.kind === 'charge') drawShip(ctx, m.x, m.y, 4.0, SH.sentry.shape, 28, '#4e5662', { model: SH.sentry, accent: '#3a4250', canopy: '#0c0f18', pt, lights: false });
       const pulse = reduceMotion ? 0.5 : (pt * 0.6) % 1, mc = markColor(m);
       ctx.strokeStyle = rgba(mc, 0.45 * (1 - pulse)); ctx.lineWidth = 1.5 / Z; ctx.beginPath(); ctx.arc(m.x, m.y, 120 + pulse * 140, 0, TAU); ctx.stroke();
       ctx.strokeStyle = rgba(mc, 0.8); ctx.lineWidth = 2 / Z;
@@ -6327,6 +6663,14 @@ h1 {
         ctx.font = `700 ${11 / Z}px Oxanium, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
         ctx.fillStyle = C.text; ctx.fillText(p.ace.toUpperCase(), p.x, p.y - 46);
       }
+    }
+    // your own ships parked or stranded in space: dim, with a slow beacon
+    for (const r of save.fleet) {
+      if (!r.sp || r.sp.sys !== SYS.id || !inView(r.sp.x, r.sp.y, 300)) continue;
+      const d = SH[r.ship], lk = lookOpts(d, r.look);
+      drawShip(ctx, r.sp.x, r.sp.y, parkAngle(r), d.shape, d.size * 1.2, lk.base, { ...lk, pt, lights: r.fuel > 0 && !reduceMotion && (pt * 0.7) % 1 < 0.5, model: d, tur: d.tur, head: d.head });
+      ctx.font = `700 ${11 / Z}px Oxanium, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.fillStyle = r.fuel > 0 ? C.ice : C.coral; ctx.fillText(`${fleetName(r).toUpperCase()}${r.fuel > 0 ? '' : ' · NO FUEL'}`, r.sp.x, r.sp.y + d.size * 1.5 + 8 / Z);
     }
     if (F && !F.dead) {
       const sd = ship(), blink = F.inv > 0 && F.inv < 0.3 && Math.floor(pt * 30) % 2;
@@ -6639,6 +6983,7 @@ h1 {
     for (const g of SYS_GATES) { const on = !!goal && goal.gate === g; dot(g.pos[0], g.pos[1], on ? 3.5 : 2.8, on ? C.brass : g.rift ? C.violet : SY[g.to].glow[1], on); }
     if (sd.scan) for (const sg of SYS_SIGNALS) if (!save.scanned.includes(sg.id)) dot(sg.pos[0], sg.pos[1], 3, C.ice, true);
     for (const m of save.missions) if (marked(m) && m.sys === SYS.id) dot(m.x, m.y, 3.4, markColor(m), true);
+    for (const r of save.fleet) if (r.sp && r.sp.sys === SYS.id) dot(r.sp.x, r.sp.y, 3, C.ice, navTarget === 'f:' + r.uid);
     for (const pk of packs) { dot(pk.x, pk.y, 4.2, rgba(C.coral, 0.45), true); dot(pk.x, pk.y, 2, C.coral, true); }
     for (const c of law) dot(c.x, c.y, 2.2, '#8ab4ff', false);
     for (const p of pirates) if (!(p.vis < 0.5)) dot(p.x, p.y, p.boss ? 5 : p.ace ? 3.4 : p.kind === 'fighter' ? 1.6 : PIRATE_KIND[p.kind || 'raider'].size > 30 ? 3.6 : 2.6, p.ace ? C.violet : C.coral, true);
@@ -6678,6 +7023,14 @@ h1 {
       $('hHull').style.width = Math.max(0, save.hull / s.hull * 100) + '%';
       $('hHullBar').classList.toggle('low', save.hull / s.hull <= 0.34);
       $('hHullBar').parentElement.title = `Hull ${save.hull} of ${s.hull}`;
+    }
+    const fu = Math.round(save.fuel / s.fuelMax * 40), ba = Math.round(save.bat / s.batMax * 40);
+    if (hudCache.fu !== fu || hudCache.ba !== ba) {
+      hudCache.fu = fu; hudCache.ba = ba;
+      $('hFuel').style.width = fu * 2.5 + '%'; $('hBat').style.width = ba * 2.5 + '%';
+      $('hFuelBar').classList.toggle('low', fu <= 4); $('hBatBar').classList.toggle('low', ba <= 4);
+      $('hPower').classList.toggle('dry', save.fuel <= 0);
+      $('hPower').title = `Fuel ${Math.floor(save.fuel)} of ${s.fuelMax} · battery ${Math.floor(save.bat)} of ${s.batMax}`;
     }
     if (F) {
       const cr = throttleStep === 5 && F.cruise > 1.05;
@@ -6735,7 +7088,7 @@ h1 {
     if (hudCache.dock !== dockKey) {
       hudCache.dock = dockKey;
       $('dockBtn').hidden = !dockKey;
-      if (dockKey) $('dockBtn').textContent = dockable.op ? (outpostAt(dockable.id) ? 'Outpost · ' + opName(outpostAt(dockable.id)) : 'Claim site · ' + dockable.name) : dockable.rift ? `Cross the rift to ${SY[dockable.to].name}` : dockable.to ? `Jump to ${SY[dockable.to].name} · ${fmt(SY[dockable.to].toll)} cr` : (dockable.site ? 'Land at ' : 'Dock at ') + dockable.name;
+      if (dockKey) $('dockBtn').textContent = dockable.ship ? `Your ship · ${dockable.name}` : dockable.op ? (outpostAt(dockable.id) ? 'Outpost · ' + opName(outpostAt(dockable.id)) : 'Claim site · ' + dockable.name) : dockable.rift ? `Cross the rift to ${SY[dockable.to].name}` : dockable.to ? `Jump to ${SY[dockable.to].name} · ${fmt(SY[dockable.to].toll)} cr` : (dockable.site ? 'Land at ' : 'Dock at ') + dockable.name;
     }
   }
 
@@ -6847,11 +7200,11 @@ h1 {
       fly: () => !navTarget ? `Set a course for ${tutDest()} on the map.`
         : `Tap Autopilot to fly to ${navName()}, or drag anywhere to steer and push the speed bar up.` + ($('jumpBtn').hidden ? '' : ' Tap Jump to cross the system in seconds.'),
       glow: () => mode !== 'flying' ? '#launchBtn' : !navTarget ? '#mapBtn' : F && !F.auto && !$('autoBtn').hidden ? '#autoBtn' : !$('jumpBtn').hidden ? '#jumpBtn' : null,
-      done: () => mode === 'flying' ? !!(dockable && !dockable.to && !dockable.op && dockable.id !== save.tut.from) : mode === 'docked' && save.at !== save.tut.from },
+      done: () => mode === 'flying' ? !!(dockable && !dockable.to && !dockable.op && !dockable.ship && dockable.id !== save.tut.from) : mode === 'docked' && save.at !== save.tut.from },
     { title: 'Dock',
       dock: () => `Launch and fly to ${tutDest()}.`,
       act: tutCourse,
-      fly: () => dockable && !dockable.to && !dockable.op ? `You are in reach of ${dockable.name}. Tap ${$('dockBtn').textContent.trim() || 'Dock'} to go aboard.` : `Fly back within reach of ${tutDest()} and tap Dock.`,
+      fly: () => dockable && !dockable.to && !dockable.op && !dockable.ship ? `You are in reach of ${dockable.name}. Tap ${$('dockBtn').textContent.trim() || 'Dock'} to go aboard.` : `Fly back within reach of ${tutDest()} and tap Dock.`,
       glow: () => mode === 'flying' ? '#dockBtn' : '#launchBtn',
       done: () => mode === 'docked' && save.at !== save.tut.from },
     { title: 'Sell your cargo',
@@ -7212,6 +7565,7 @@ h1 {
         const i2 = el('div'); i2.append(el('div', 'ship-name', def.name), el('div', 'ship-role', `${def.role} · ${def.slots} refit slots`));
         t2.append(i2, el('span', 'badge', def.price ? fmt(def.price) + ' cr' : 'Free'));
         card.append(t2, statBars(def, cur));
+        { const tk = tanksOf(def, {}); card.appendChild(el('p', 'muted', `Fuel tank ${tk.fuelMax} · battery ${tk.batMax}${tk.aidMax ? ` · reserve for other ships ${fmt(tk.aidMax)}` : ''}`)); }
         if (shipTraits(def).length) card.appendChild(traitList(def));
         if (def.req) card.appendChild(el('p', 'upg-req' + (reqMet(def) ? '' : ' bad'), `Needs ${reqText(def)}${reqMet(def) ? ' ✓' : '. Ranks come from work for each guild; see Services.'}`));
         if (used > def.slots) card.appendChild(el('p', 'warn', `Only ${def.slots} of your ${used} refit levels fit this hull. The rest are stripped.`));
@@ -7291,7 +7645,7 @@ h1 {
       // the old ship stays docked here with its refits; the new one comes bare, in the same paint and fittings
       save.credits -= net0; save.stats.ships++;
       storeActive(save.at);
-      save.ship = id; for (const u of UPG) save.upg[u.id] = 0; save.look = { ...save.look, name: '' }; save.hull = ship().hull;
+      save.ship = id; for (const u of UPG) save.upg[u.id] = 0; save.look = { ...save.look, name: '' }; save.hull = ship().hull; fillTanks(save);
       hudCache = {}; lookDraft = null;
       flash = { text: `The ${def.name} is yours. Your ${cur.name} stays docked at ${ST[save.at].name}; switch between them under Your fleet.` };
       sfx.buy(); persist(); renderStation();
@@ -7301,7 +7655,7 @@ h1 {
     let stripped = 0;
     if (save.upg.turrets > (def.mounts || 0)) { stripped += save.upg.turrets - (def.mounts || 0); save.upg.turrets = def.mounts || 0; }
     while (slotsUsed() > def.slots) { const u = UPG.reduce((a, b) => save.upg[b.id] > save.upg[a.id] ? b : a); save.upg[u.id]--; stripped++; }
-    save.hull = ship().hull;
+    save.hull = ship().hull; fillTanks(save);
     flash = { text: `The ${def.name} is yours. Your ${cur.name} went in as trade.` + (stripped ? ` ${stripped} refit level${stripped > 1 ? 's' : ''} didn’t fit the new hull.` : '') };
     sfx.buy(); persist(); renderStation();
   }
@@ -7313,24 +7667,34 @@ h1 {
       panel.appendChild(el('p', 'muted', 'You own one ship. At a shipyard, buy another and keep this one to start a fleet. Ships wait where you leave them; switch at any station where one is docked, or pay to have one ferried to you.'));
       return;
     }
-    const list = [...save.fleet].sort((a, b) => (b.at === st.id) - (a.at === st.id) || (ST[a.at].sys === st.sys ? 0 : 1) - (ST[b.at].sys === st.sys ? 0 : 1));
+    const sysOf = r => r.sp ? r.sp.sys : ST[r.at].sys, isHere = r => recHome(r) && r.at === st.id;
+    const list = [...save.fleet].sort((a, b) => isHere(b) - isHere(a) || (sysOf(a) === st.sys ? 0 : 1) - (sysOf(b) === st.sys ? 0 : 1));
     for (const r of list) {
-      const d = SH[r.ship], s = statsFor(r), here = r.at === st.id, where = ST[r.at];
+      const d = SH[r.ship], s = statsFor(r), here = isHere(r), where = r.at ? ST[r.at] : null, cg = cargoOf(r);
       const card = el('div', 'ship-card fleet'), top = el('div', 'ship-top'), info = el('div');
       top.appendChild(shipPortrait(d, r.look));
+      const place = r.sp ? `Adrift in ${SY[r.sp.sys].name}` : here ? 'Docked here' : r.eta > Date.now() ? `On its way to ${where.name} · ${Math.max(1, Math.ceil((r.eta - Date.now()) / 60000))} min`
+        : `At ${where.name}${where.sys !== st.sys ? ' (' + SY[where.sys].name + ')' : ''}`;
       info.append(el('div', 'ship-name', fleetName(r)),
-        el('div', 'ship-role', `${r.look.name ? d.name + ' · ' : ''}${here ? 'Docked here' : `At ${where.name}${where.sys !== st.sys ? ' (' + SY[where.sys].name + ')' : ''}`} · hull ${Math.round(r.hull / s.hull * 100)}%`));
-      top.append(info, el('span', 'badge', here ? 'Here' : 'Stored'));
-      card.append(top, el('p', 'muted', `Hold ${fmt(s.cargo)} · hull ${fmt(s.hull)} · speed ${fmt(s.speed)} · ${d.guns} gun${d.guns > 1 ? 's' : ''} · ${UPG.reduce((a, u) => a + r.upg[u.id], 0)} refit levels`));
+        el('div', 'ship-role', `${r.look.name ? d.name + ' · ' : ''}${place} · hull ${Math.round(r.hull / s.hull * 100)}% · fuel ${Math.round(r.fuel / s.fuelMax * 100)}%`));
+      top.append(info, el('span', 'badge', here ? 'Here' : r.sp ? 'Adrift' : 'Stored'));
+      card.append(top, el('p', 'muted', `Hold ${fmt(s.cargo)}${cg ? ` (${fmt(cg)} aboard)` : ''} · hull ${fmt(s.hull)} · speed ${fmt(s.speed)} · ${d.guns} gun${d.guns > 1 ? 's' : ''} · ${UPG.reduce((a, u) => a + r.upg[u.id], 0)} refit levels`));
       const row = el('div', 'price-row');
-      if (here) {
+      if (r.sp) {
+        const fee = recoverFee(r, st), rb = el('button', 'pbtn'); rb.type = 'button'; rb.id = 'recover-' + r.uid;
+        row.appendChild(el('span', '', 'A recovery tug can tow it here with a little fuel in its tank.'));
+        if (save.credits < fee) { rb.textContent = `Recover · need ${fmt(fee - save.credits)} more`; rb.disabled = true; }
+        else { rb.textContent = `Recover here · ${fmt(fee)} cr`; rb.disabled = !ready; rb.addEventListener('click', () => recoverShip(r.uid)); }
+        row.appendChild(rb);
+      } else if (here) {
         const fly = el('button', 'pbtn'); fly.type = 'button'; fly.id = 'fly-' + r.uid;
-        if (holdUsed() > s.cargo) { fly.textContent = `Hold too small (${s.cargo})`; fly.disabled = true; }
+        if (holdUsed() + cg > s.cargo) { fly.textContent = `Hold too small (${s.cargo})`; fly.disabled = true; }
         else { fly.textContent = 'Fly this ship'; fly.disabled = !ready; fly.addEventListener('click', () => swapShip(r.uid)); }
         const sell = el('button', 'tbtn'); sell.type = 'button'; sell.id = 'sellship-' + r.uid;
-        sell.textContent = `Sell · ${fmt(Math.round(d.price * 0.6))} cr`; sell.disabled = !ready; sell.addEventListener('click', () => sellStored(r.uid));
+        sell.textContent = cg ? 'Unload it to sell' : `Sell · ${fmt(Math.round(d.price * 0.6))} cr`; sell.disabled = !ready || !!cg; sell.addEventListener('click', () => sellStored(r.uid));
         row.append(sell, fly);
-      } else {
+      } else if (r.at === st.id) row.appendChild(el('span', '', 'On its way here on autopilot.'));
+      else {
         const fee = ferryFee(r, st), fb = el('button', 'pbtn'); fb.type = 'button'; fb.id = 'ferry-' + r.uid;
         row.appendChild(el('span', '', 'A pilot can bring it here.'));
         if (save.credits < fee) { fb.textContent = `Ferry · need ${fmt(fee - save.credits)} more`; fb.disabled = true; }
@@ -7342,7 +7706,7 @@ h1 {
   }
   function swapShip(uid) {
     const st = ST[save.at], rec = save.fleet.find(r => r.uid === uid);
-    if (!ready || !rec || rec.at !== st.id || holdUsed() > statsFor(rec).cargo) return;
+    if (!ready || !rec || rec.at !== st.id || !recHome(rec) || holdUsed() + cargoOf(rec) > statsFor(rec).cargo) return;
     unlockAudio();
     const old = SH[save.ship].name;
     storeActive(st.id); boardStored(rec);
@@ -7352,16 +7716,26 @@ h1 {
   }
   function ferryShip(uid) {
     const st = ST[save.at], rec = save.fleet.find(r => r.uid === uid), fee = rec ? ferryFee(rec, st) : 0;
-    if (!ready || !rec || rec.at === st.id || save.credits < fee) return;
+    if (!ready || !rec || rec.sp || (rec.at === st.id && recHome(rec)) || save.credits < fee) return;
     unlockAudio();
     const from = ST[rec.at].name;
-    save.credits -= fee; rec.at = st.id;
+    save.credits -= fee; rec.at = st.id; delete rec.eta;
     flash = { text: `A contract pilot brought ${fleetName(rec)} over from ${from} for ${fmt(fee)} credits. It is docked here now.` };
+    sfx.buy(); persist(); renderStation();
+  }
+  function recoverShip(uid) {
+    const st = ST[save.at], rec = save.fleet.find(r => r.uid === uid && r.sp), fee = rec ? recoverFee(rec, st) : 0;
+    if (!ready || !rec || save.credits < fee) return;
+    unlockAudio();
+    const from = SY[rec.sp.sys].name, k = statsFor(rec);
+    save.credits -= fee; rec.at = st.id; delete rec.sp; delete rec.eta; rec.fuel = Math.max(rec.fuel, k.fuelMax * 0.25);
+    if (navTarget === 'f:' + rec.uid) navTarget = null;
+    flash = { text: `A recovery tug towed ${fleetName(rec)} in from ${from} for ${fmt(fee)} credits. It is docked here now${cargoOf(rec) ? ', its cargo still aboard' : ''}.` };
     sfx.buy(); persist(); renderStation();
   }
   function sellStored(uid) {
     const st = ST[save.at], rec = save.fleet.find(r => r.uid === uid);
-    if (!ready || !rec || rec.at !== st.id) return;
+    if (!ready || !rec || rec.at !== st.id || !recHome(rec) || cargoOf(rec)) return;
     unlockAudio();
     const value = Math.round(SH[rec.ship].price * 0.6);
     save.credits += value; save.fleet = save.fleet.filter(r => r !== rec);
@@ -7508,9 +7882,41 @@ h1 {
       b.addEventListener('click', () => { save.credits -= can * per; save.hull += can; flash = { text: `Repaired ${can} hull.` }; sfx.coin(); persist(); renderStation(); });
     }
     row.appendChild(b); panel.appendChild(row);
+    renderFuelCard(panel, st);
 
     renderRanks(panel);
     renderServicesFoot(panel);
+  }
+  function renderFuelCard(panel, st) {
+    const s = ship(), u = fuelUnit(st), needF = Math.max(0, s.fuelMax - save.fuel), needA = Math.max(0, s.aidMax - save.aid), needB = Math.max(0, s.batMax - save.bat);
+    const total = Math.ceil((needF + needA) * u + needB * BAT_PRICE);
+    panel.appendChild(el('h3', 'subhead', 'Fuel and power'));
+    const row = el('div', 'upg card-s'), left = el('div');
+    left.appendChild(el('div', 'upg-name', `Fuel ${Math.floor(save.fuel)} of ${s.fuelMax} · battery ${Math.floor(save.bat)} of ${s.batMax}`));
+    const bar = (v, max, c) => { const b = el('div', 'progress'), f = el('i'); f.style.width = (max ? v / max * 100 : 0) + '%'; f.style.background = c; b.appendChild(f); return b; };
+    left.append(bar(save.fuel, s.fuelMax, C.brass), bar(save.bat, s.batMax, C.ice));
+    if (s.aidMax) left.append(el('div', 'upg-fx', `Reserve for other ships: ${Math.floor(save.aid)} of ${s.aidMax}`), bar(save.aid, s.aidMax, C.mend));
+    left.appendChild(el('div', 'upg-fx', `${fmt(u)} cr a unit of fuel here · charge ${BAT_PRICE} cr a unit`));
+    row.appendChild(left);
+    const b = el('button', 'pbtn'); b.type = 'button'; b.id = 'refuel';
+    if (!total) { b.textContent = 'Tanks full'; b.disabled = true; }
+    else if (save.credits < 1) { b.textContent = 'No credits'; b.disabled = true; }
+    else { b.textContent = save.credits >= total ? `Fill up · ${fmt(total)} cr` : `Fill what you can · ${fmt(Math.floor(save.credits))} cr`; b.disabled = !ready; b.addEventListener('click', () => refuel(st)); }
+    row.appendChild(b); panel.appendChild(row);
+  }
+  function refuel(st) {
+    const s = ship(), u = fuelUnit(st);
+    if (!ready || mode !== 'docked') return;
+    unlockAudio();
+    let cr = save.credits, spent = 0;
+    const buy = (need, price) => { const n = Math.min(need, cr / price); cr -= n * price; spent += n * price; return n; };
+    save.fuel += buy(s.fuelMax - save.fuel, u);
+    save.bat += buy(s.batMax - save.bat, BAT_PRICE);
+    save.aid += buy(s.aidMax - save.aid, u);
+    spent = Math.min(save.credits, Math.ceil(spent - 1e-6));
+    save.credits -= spent;
+    flash = { text: save.fuel >= s.fuelMax - 0.01 ? `Tanks full and battery charged for ${fmt(spent)} credits.` : `Refuelled what ${fmt(spent)} credits would buy: fuel ${Math.floor(save.fuel)} of ${s.fuelMax}.` };
+    sfx.coin(); persist(); renderStation();
   }
   function renderRanks(panel) {
     const worth = netWorth(), rk = rankFor(worth), ss = save.stats;
@@ -8040,9 +8446,11 @@ h1 {
       body.appendChild(el('h3', 'subhead', `Stored ships · ${save.fleet.length}`));
       for (const r of save.fleet) {
         const c = el('div', 'asset card-s'), t = el('div'), def = SH[r.ship];
-        t.append(el('div', 'a-name', fleetName(r)), el('div', 'a-sub', `${def.role} · at ${where(r.at)} · hull ${Math.round(r.hull)}/${statsFor(r).hull}`));
+        const dest = r.sp ? 'f:' + r.uid : r.at;
+        t.append(el('div', 'a-name', fleetName(r)), el('div', 'a-sub', `${def.role} · ${r.sp ? 'adrift in ' + SY[r.sp.sys].name : (r.eta > Date.now() ? 'on its way to ' : 'at ') + where(r.at)} · hull ${Math.round(r.hull)}/${statsFor(r).hull} · fuel ${Math.round(r.fuel / statsFor(r).fuelMax * 100)}%`));
         c.appendChild(t);
-        if (!(mode === 'docked' && r.at === save.at)) { const b = el('button', 'ghost sm', navTarget === r.at ? 'Course set' : 'Set course'); b.type = 'button'; b.disabled = navTarget === r.at; b.addEventListener('click', () => logCourse(r.at, ST[r.at].name)); c.appendChild(b); }
+        if (r.sp) { const b = el('button', 'ghost sm', navTarget === dest ? 'Course set' : 'Set course'); b.type = 'button'; b.disabled = navTarget === dest; b.addEventListener('click', () => logCourse(dest, fleetName(r))); c.appendChild(b); }
+        else if (!(mode === 'docked' && r.at === save.at)) { const b = el('button', 'ghost sm', navTarget === r.at ? 'Course set' : 'Set course'); b.type = 'button'; b.disabled = navTarget === r.at; b.addEventListener('click', () => logCourse(r.at, ST[r.at].name)); c.appendChild(b); }
         body.appendChild(c);
       }
     }
@@ -8264,6 +8672,14 @@ h1 {
       g.fillStyle = 'rgba(5,7,12,0.7)'; g.fillRect(lx - w / 2, ly - 2, w, 16);
       g.fillStyle = sel ? C.brass : mc; g.fillText(label, lx, ly);
     }
+    for (const r of save.fleet) {
+      if (!r.sp || r.sp.sys !== mapSys) continue;
+      const [x, y] = P(r.sp.x, r.sp.y), sel = mapSel === 'f:' + r.uid, col = r.fuel > 0 ? C.ice : C.coral;
+      g.save(); g.translate(x, y); g.rotate(-Math.PI / 2);
+      g.fillStyle = sel ? C.brass : col; g.beginPath(); g.moveTo(8, 0); g.lineTo(-6, 5); g.lineTo(-3, 0); g.lineTo(-6, -5); g.closePath(); g.fill(); g.restore();
+      if (x < -40 || x > mapW + 40 || y < -40 || y > mapH + 40) continue;
+      mapLabel(g, placed, fleetName(r).toUpperCase(), x, y, sel ? C.brass : col);
+    }
     if (youAt) {
       const [ux, uy] = youAt;
       g.globalCompositeOperation = 'lighter'; glow(g, ux, uy, 18, C.ice, 0.7 + (reduceMotion ? 0 : 0.3 * Math.sin(pt * 4))); g.globalCompositeOperation = 'source-over';
@@ -8307,6 +8723,14 @@ h1 {
         return;
       }
       mapSel = null;
+    }
+    if (mapSel && mapSel.startsWith('f:') && parkedShip(mapSel.slice(2))) {
+      const r = parkedShip(mapSel.slice(2)), [yx, yy] = you(), k = statsFor(r);
+      $('miName').textContent = fleetName(r);
+      $('miLine1').textContent = `Your ${SH[r.ship].name} · adrift · ${r.sp.sys === SYS.id ? gm(Math.hypot(r.sp.x - yx, r.sp.y - yy)) + ' away' : away(r.sp.sys)} · fuel ${Math.floor(r.fuel)} of ${k.fuelMax}.`;
+      $('miLine2').textContent = 'Stop beside it to board it, refuel it from a support ship, or send it home. A recovery tug at any shipyard can also fetch it.';
+      courseBtn(mapSel);
+      return;
     }
     if (mapSel && mapSel.startsWith('s:') && SIG[mapSel.slice(2)]) {
       const sg = SIG[mapSel.slice(2)], [yx, yy] = you(), done = save.scanned.includes(sg.id);
@@ -8367,6 +8791,7 @@ h1 {
       for (const gt of GATES) if (gt.sys === mapSys && gateKnown(gt)) consider(gt.id, ox + gt.pos[0] * k, oy + gt.pos[1] * k);
       if (ship().scan) for (const sg of SIGNALS) if (sg.sys === mapSys) consider('s:' + sg.id, ox + sg.pos[0] * k, oy + sg.pos[1] * k);
       for (const m of save.missions) if (marked(m) && m.sys === mapSys) consider('m:' + m.id, ox + m.x * k, oy + m.y * k);
+      for (const r of save.fleet) if (r.sp && r.sp.sys === mapSys) consider('f:' + r.uid, ox + r.sp.x * k, oy + r.sp.y * k);
     }
     if (chosen) { mapSel = chosen; renderMapInfo(); mapDirty = true; }
   }
@@ -8529,6 +8954,8 @@ h1 {
   window.addEventListener('keydown', e => {
     if (e.target instanceof HTMLButtonElement && (e.key === ' ' || e.key === 'Enter')) return;
     if (!$('opScreen').hidden) { if (e.key === 'Escape') closeOutpost(); return; }
+    if (!$('power').hidden) { if (e.key === 'Escape') closePower(); return; }
+    if (!$('nearShip').hidden) { if (e.key === 'Escape') closeNearShip(); return; }
     if (mode === 'flying' && (e.key.startsWith('Arrow') || e.key === ' ')) e.preventDefault();
     keys[e.key] = true;
     if (mode !== 'flying') return;
@@ -8606,7 +9033,7 @@ h1 {
   }
   function resume() {
     $('menu').hidden = true;
-    if (mode === 'flying' && $('mapScreen').hidden && $('logScreen').hidden && $('opScreen').hidden && $('coach').hidden && $('settings').hidden) paused = false;
+    if (mode === 'flying' && $('mapScreen').hidden && $('logScreen').hidden && $('opScreen').hidden && $('coach').hidden && $('settings').hidden && $('power').hidden && $('nearShip').hidden) paused = false;
     unlockAudio();
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   }
@@ -8653,7 +9080,9 @@ h1 {
   window.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('settings').hidden) { e.stopImmediatePropagation(); closeSettings(); } }, true);
   // browsers only let sound start from a tap or key, so the music starts on the first one
   for (const ev of ['pointerdown', 'keydown']) document.addEventListener(ev, () => { unlockAudio(); startMusic(); }, true);
-  function useDockable() { if (!dockable || mode !== 'flying' || !F || F.dead || F.jump) return; if (dockable.op) openOutpost(dockable.id); else if (dockable.to) useGate(dockable); else dock(dockable); }
+  function useDockable() { if (!dockable || mode !== 'flying' || !F || F.dead || F.jump) return; if (dockable.ship) openNearShip(dockable.ship); else if (dockable.op) openOutpost(dockable.id); else if (dockable.to) useGate(dockable); else dock(dockable); }
+  $('hPower').addEventListener('click', openPower);
+  $('menuPower').addEventListener('click', () => { $('menu').hidden = true; openPower(); });
   $('dockBtn').addEventListener('click', useDockable);
   $('towOk').addEventListener('click', () => dock(ST[save.at]));
   $('noticeOk').addEventListener('click', () => { $('notice').hidden = true; });
