@@ -3931,6 +3931,10 @@ h1 {
   const lerpC = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   const scaleC = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
   const mkCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h || w; return c; };
+  // iPhone Safari caps the memory all canvases on a page may use, and a canvas only gives its memory back when it is
+  // garbage-collected, which can be much later; past the cap new canvases come out blank. Shrinking a canvas we are
+  // done with to nothing gives its memory back at once.
+  const freeCanvas = c => { if (c && c.width) { c.width = 0; c.height = 0; } };
 
   // craters: random spots on the unit sphere, each a bowl with a raised rim
   function craterField(seed, n, rMin, rMax) {
@@ -4370,7 +4374,7 @@ h1 {
     return B.cv;
   }
   function freeIdleBodies(pt) {
-    for (const id in B3) { const B = B3[id]; if ((B.lut || B.lutJob) && pt - B.used > 8) { B.lut = B.cv = B.g = B.img = B.lutJob = B.paint = null; B.size = 0; B.key = ''; } }
+    for (const id in B3) { const B = B3[id]; if ((B.lut || B.lutJob) && pt - B.used > 8) { freeCanvas(B.cv); B.lut = B.cv = B.g = B.img = B.lutJob = B.paint = null; B.size = 0; B.key = ''; } }
   }
   // a small evenly lit copy for the system map
   function snapshotBody(id) {
@@ -4501,7 +4505,7 @@ h1 {
   function enterSystem(id) {
     if (curSys === id) return;
     curSys = id; setSystem(id); rocks = makeRocks(); nearRocks = [];
-    for (const k in B3) { const B = B3[k]; if (B.sys !== id && B.map) { B.map = null; B.lut = B.cv = B.g = B.img = B.lutJob = B.paint = null; B.size = 0; B.key = ''; } }
+    for (const k in B3) { const B = B3[k]; if (B.sys !== id && B.map) { freeCanvas(B.cv); B.map = null; B.lut = B.cv = B.g = B.img = B.lutJob = B.paint = null; B.size = 0; B.key = ''; } }
     tiles.clear(); tileWant.length = 0;
     for (let i = jobs.length - 1; i >= 0; i--) if (jobs[i].sys && jobs[i].sys !== id) jobs.splice(i, 1);
     for (const bid of [SYS.star, ...BODIES.map(b => b.id)]) {
@@ -4639,12 +4643,35 @@ h1 {
     ctx.globalAlpha = 1;
     floats = floats.filter(f => f.life < 1.6);
   }
+  // Every ship goes through this guard. A bad number (a heading or roll that is not a number, a paint that is not a colour)
+  // used to leave the hull unpainted or the whole ship missing, and an error half-way through left the canvas clipped to
+  // a hull or shifted, so ships drawn after it vanished too. Inputs are cleaned first, and whatever happens, every save()
+  // the ship opened is closed again.
+  let shipSaves = 0, shipErrs = 0;
+  const HEX6 = /^#[0-9a-f]{6}$/i, fin = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d);
   function drawShip(g, x, y, a, shape, size, base, opts) {
+    if (!isFinite(x) || !isFinite(y) || !(size > 0) || !isFinite(size)) return;
+    const o = { ...(opts || {}) };
+    o.bank = clamp(fin(o.bank, 0), -1, 1); o.thrust = clamp(fin(o.thrust, 0), 0, 1.5); o.pt = fin(o.pt, 0);
+    if (o.light !== undefined && !isFinite(o.light)) o.light = undefined;
+    if (o.aim !== undefined && o.aim !== null && !isFinite(o.aim)) o.aim = null;
+    for (const k of ['accent', 'flame', 'canopy']) if (o[k] !== undefined && !(typeof o[k] === 'string' && HEX6.test(o[k]))) delete o[k];
+    if (!(typeof base === 'string' && HEX6.test(base))) base = (o.model && o.model.color && shipColor(o.model)) || '#8a8d93';
+    if (!HEX6.test(base)) base = '#8a8d93';
+    const depth = shipSaves, alpha = g.globalAlpha, comp = g.globalCompositeOperation;
+    try { drawShipParts(g, x, y, fin(a, 0), shape, size, base, o); }
+    catch (e) { if (shipErrs++ < 3) console.warn('Driftward: a ship failed to draw', e); }
+    finally {
+      while (shipSaves > depth) { g.restore(); shipSaves--; }
+      g.globalAlpha = alpha; g.globalCompositeOperation = comp;
+    }
+  }
+  function drawShipParts(g, x, y, a, shape, size, base, opts) {
     const o = opts || {}, s = size, thrust = o.thrust || 0, pt = o.pt || 0, bank = o.bank || 0, LT = starLight();
     const M = o.model || {}, P = M.parts || {}, hull = M.shape || shape;
     const rel = (o.light !== undefined ? o.light : Math.atan2(-y, -x)) - a, lxs = Math.cos(rel), lys = Math.sin(rel);
     const roll = 1 - 0.3 * Math.abs(bank), dark = mix(base, '#030406', 0.65);
-    g.save(); g.translate(x, y); g.rotate(a);
+    (g.save(), shipSaves++); g.translate(x, y); g.rotate(a);
     let rear = 0; for (const [px] of hull) rear = Math.min(rear, px);
     const engines = P.engines ? mirrored(P.engines) : (s >= 14 ? [[rear * 0.92, -0.28, 0.15], [rear * 0.92, 0.28, 0.15]] : [[rear * 0.92, 0, 0.2]]);
     const fc = o.flame || C.brass, hot = mixHex(fc, '#ffffff', 0.6);
@@ -4685,9 +4712,9 @@ h1 {
     // the hull's side, showing on the side that rolls up
     const side = -bank * s * 0.26;
     if (Math.abs(side) > 0.25) {
-      g.save(); g.translate(0, side); g.fillStyle = mix(base, '#030406', 0.74);
+      (g.save(), shipSaves++); g.translate(0, side); g.fillStyle = mix(base, '#030406', 0.74);
       for (const f of flats) { poly(f); g.fill(); }
-      g.restore();
+      (g.restore(), shipSaves--);
     }
     // solar sails: thin film on a boom, catching the light
     for (const [sx, sy, sl, sw] of mirrored(P.sails)) {
@@ -4751,12 +4778,12 @@ h1 {
     // extra hull pieces, plated and lit like the hull
     for (const pc of pieces) {
       g.lineWidth = s * 0.03; g.strokeStyle = 'rgba(0,0,0,0.6)'; poly(pc); g.stroke();
-      g.save(); poly(pc); g.fillStyle = mix(base, '#000000', 0.06); g.fill(); g.clip();
+      (g.save(), shipSaves++); poly(pc); g.fillStyle = mix(base, '#000000', 0.06); g.fill(); g.clip();
       const pp = plating(g, s); if (pp) { g.fillStyle = pp; g.fillRect(-s * 3, -s * 2, s * 6, s * 4); }
       const sh2 = g.createLinearGradient(lxs * s * 1.3, lys * s * 1.3, -lxs * s * 1.3, -lys * s * 1.3);
       sh2.addColorStop(0, 'rgba(255,246,230,0.2)'); sh2.addColorStop(0.4, 'rgba(0,0,0,0)'); sh2.addColorStop(1, 'rgba(0,0,0,0.75)');
       g.fillStyle = sh2; g.fillRect(-s * 3, -s * 2, s * 6, s * 4);
-      g.restore();
+      (g.restore(), shipSaves--);
       const rg = g.createLinearGradient(lxs * s * 1.2, lys * s * 1.2, 0, 0);
       rg.addColorStop(0, rgba(LT, 0.6)); rg.addColorStop(1, rgba(LT, 0));
       g.strokeStyle = rg; g.lineWidth = s * 0.05; poly(pc); g.stroke();
@@ -4797,7 +4824,7 @@ h1 {
     g.lineWidth = s * 0.16; g.strokeStyle = 'rgba(0,0,0,0.26)'; poly(hull); g.stroke();
     g.lineWidth = s * 0.03; g.strokeStyle = 'rgba(0,0,0,0.6)'; poly(hull); g.stroke();
     g.fillStyle = base; poly(hull); g.fill();
-    g.save(); poly(hull); g.clip();
+    (g.save(), shipSaves++); poly(hull); g.clip();
     const pp = plating(g, s);
     if (pp) { g.fillStyle = pp; g.fillRect(-s * 3, -s * 2, s * 6, s * 4); }
     g.strokeStyle = 'rgba(0,0,0,0.3)'; g.lineWidth = s * 0.02;
@@ -4849,7 +4876,7 @@ h1 {
     const hs = g.createRadialGradient(sx * 1.1, sy * 1.1, 0, sx * 1.1, sy * 1.1, s * 0.12);
     hs.addColorStop(0, `rgba(255,255,255,${shine * 1.6})`); hs.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = hs; g.fillRect(sx * 1.1 - s * 0.12, sy * 1.1 - s * 0.12, s * 0.24, s * 0.24);
-    g.restore();
+    (g.restore(), shipSaves--);
     // armour plates
     for (const [ax, ay, al, aw] of mirrored(P.armor)) {
       rrect(g, (ax - al / 2) * s, (ay - aw / 2) * s, al * s, aw * s, aw * 0.25 * s);
@@ -4860,7 +4887,7 @@ h1 {
     // flight decks: dark runways with a centre line, launch chevrons and running lights toward the bow
     for (const [d0, d1, dw, dy, da] of P.decks ? P.decks.flatMap(d => Math.abs(d[3]) > d[2] ? twin([d], [3, 4]) : [d]) : []) {
       const L = (d1 - d0) * s, Wd = dw * s;
-      g.save(); g.translate((d0 + d1) / 2 * s, dy * s); g.rotate(da);
+      (g.save(), shipSaves++); g.translate((d0 + d1) / 2 * s, dy * s); g.rotate(da);
       rrect(g, -L / 2, -Wd, L, Wd * 2, Wd * 0.35); g.fillStyle = '#16191f'; g.fill(); g.strokeStyle = 'rgba(0,0,0,0.75)'; g.lineWidth = s * 0.015; g.stroke();
       g.strokeStyle = 'rgba(232,224,200,0.22)'; g.lineWidth = s * 0.006;
       g.beginPath(); for (const yy of [-0.8, 0.8]) { g.moveTo(-L / 2 + Wd * 0.4, yy * Wd); g.lineTo(L / 2 - Wd * 0.4, yy * Wd); } g.stroke();
@@ -4879,7 +4906,7 @@ h1 {
         for (const yy of [-0.92, 0.92]) glow(g, x, yy * Wd, lr * (on ? 2.2 : 1.2), on ? '#fff2c8' : '#ffc860', on ? 0.9 : 0.35);
       }
       g.globalCompositeOperation = 'source-over';
-      g.restore();
+      (g.restore(), shipSaves--);
     }
     // hangar bays: lit openings in the hull side
     for (const [hx, hy, hl, hw] of mirrored(P.hangars)) {
@@ -4899,8 +4926,8 @@ h1 {
     const turs = mirrored(P.turrets);
     for (const [tx, ty, tr] of M.mounts ? turs.slice(0, o.tur || 0) : turs) {
       if (opts.aim != null) {
-        g.save(); g.translate(tx * s, ty * s); g.rotate(opts.aim); g.fillStyle = '#23252a';
-        g.fillRect(0, -tr * 0.42 * s, tr * 2.1 * s, tr * 0.22 * s); g.fillRect(0, tr * 0.2 * s, tr * 2.1 * s, tr * 0.22 * s); g.restore();
+        (g.save(), shipSaves++); g.translate(tx * s, ty * s); g.rotate(opts.aim); g.fillStyle = '#23252a';
+        g.fillRect(0, -tr * 0.42 * s, tr * 2.1 * s, tr * 0.22 * s); g.fillRect(0, tr * 0.2 * s, tr * 2.1 * s, tr * 0.22 * s); (g.restore(), shipSaves--);
       } else { g.fillStyle = '#23252a'; g.fillRect(tx * s, (ty - tr * 0.42) * s, tr * 2.1 * s, tr * 0.22 * s); g.fillRect(tx * s, (ty + tr * 0.2) * s, tr * 2.1 * s, tr * 0.22 * s); }
       const tg = g.createRadialGradient((tx + lxs * tr * 0.5) * s, (ty + lys * tr * 0.5) * s, 0, tx * s, ty * s, tr * s);
       tg.addColorStop(0, '#d8dade'); tg.addColorStop(0.5, '#6c7078'); tg.addColorStop(1, '#141619');
@@ -4910,7 +4937,7 @@ h1 {
     // a spinning grinder at the bow, in the colour of the mining head
     if (P.cutter) {
       const [kx, ky, kr] = P.cutter, rot = reduceMotion ? 0 : pt * 3.2, col = hd ? hd.color : '#a89c86';
-      g.save(); g.translate(kx * s, ky * s); g.rotate(rot);
+      (g.save(), shipSaves++); g.translate(kx * s, ky * s); g.rotate(rot);
       g.beginPath();
       for (let k = 0; k < 28; k++) { const a = k / 28 * TAU, rr = (k % 2 ? 1.0 : 1.2) * kr * s; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
       g.closePath(); g.fillStyle = mix('#7a7466', col, 0.4); g.fill(); g.strokeStyle = 'rgba(0,0,0,0.6)'; g.lineWidth = s * 0.015; g.stroke();
@@ -4921,7 +4948,7 @@ h1 {
       for (let k = 0; k < 3; k++) { const a = k / 3 * TAU; g.moveTo(Math.cos(a) * kr * 0.2 * s, Math.sin(a) * kr * 0.2 * s); g.lineTo(Math.cos(a) * kr * 0.9 * s, Math.sin(a) * kr * 0.9 * s); }
       g.stroke();
       g.fillStyle = col; g.beginPath(); g.arc(0, 0, kr * 0.2 * s, 0, TAU); g.fill();
-      g.restore();
+      (g.restore(), shipSaves--);
       if (hd && hd.glow) { g.globalCompositeOperation = 'lighter'; glow(g, kx * s, ky * s, kr * 1.6 * s, hd.color, 0.3); g.globalCompositeOperation = 'source-over'; }
     }
     // the mining head on a rig hull without drills or a grinder: a lens on the nose in the head's colour
@@ -4974,7 +5001,16 @@ h1 {
       glow(g, bot[0] * s, bot[1] * s, s * lr * (on ? 0.6 : 0.2), '#4aff8a', on ? 0.9 : 0.35);
       g.globalCompositeOperation = 'source-over';
     }
-    g.restore();
+    (g.restore(), shipSaves--);
+  }
+  // a ship whose heading, speed or roll stopped being a number would stay invisible for good: put it back where it last was fine
+  function keepFinite(o) {
+    if (!o) return;
+    if (!isFinite(o.a)) o.a = isFinite(o._okA) ? o._okA : 0; else o._okA = o.a;
+    if (!isFinite(o.vx) || !isFinite(o.vy)) { o.vx = 0; o.vy = 0; }
+    if (!isFinite(o.x) || !isFinite(o.y)) { o.x = isFinite(o._okX) ? o._okX : 0; o.y = isFinite(o._okY) ? o._okY : 0; } else { o._okX = o.x; o._okY = o.y; }
+    if (o._bank !== undefined && !isFinite(o._bank)) o._bank = 0;
+    if (o._pa !== undefined && !isFinite(o._pa)) o._pa = o.a;
   }
   // smoothed roll for a ship, from how fast its heading changes; kept on the ship object for the renderer only
   const angWrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -5242,7 +5278,7 @@ h1 {
     }
     if (tiles.size > 260) {
       const old = [...tiles.entries()].sort((a, b) => a[1].used - b[1].used);
-      for (let n = 0; n < old.length - 200; n++) tiles.delete(old[n][0]);
+      for (let n = 0; n < old.length - 200; n++) { freeCanvas(old[n][1].cv); tiles.delete(old[n][0]); }
     }
   }
 
@@ -5824,13 +5860,14 @@ h1 {
     const m = portMood(st), key = [st.id, Math.round(W), Math.round(vh), m.key, st.site ? !!(SURF[st.body].giant && tex[SURF[st.body].giant]) : !!(st.body && tex[st.body]), !!tex.nebula, !!tex.rocks].join('|');
     if (!portPic || portPic.key !== key) {
       const k = Math.min(DPR, 2);
+      if (portPic && portPic.pic && portPic.st !== st) freeCanvas(portPic.pic.cv);
       portPic = { key, st, m, it: st.site ? buildCity(st, W, vh, m, k) : buildOrbital(st, W, vh, m, k), pic: portPic && portPic.st === st ? portPic.pic : null };
       $('stMood').textContent = moodText(st, m);
     }
     if (portPic.it) {
       const t0 = performance.now(); let r;
       while (!(r = portPic.it.next()).done) if (performance.now() - t0 > 8) break;
-      if (r.done) { portPic.pic = r.value; portPic.it = null; }
+      if (r.done) { if (portPic.pic && portPic.pic !== r.value) freeCanvas(portPic.pic.cv); portPic.pic = r.value; portPic.it = null; }
     }
     g.fillStyle = '#020306'; g.fillRect(0, 0, W, H);
     const P = portPic.pic;
@@ -6046,6 +6083,7 @@ h1 {
     }
     if (pt % 4 < 0.05) freeIdleBodies(pt);
     if (!F && ST[save.at].sys !== curSys) enterSystem(ST[save.at].sys);
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     if (!F) { ctx.setTransform(DPR, 0, 0, DPR, 0, 0); drawPortView(ST[save.at], t, pt); return; }
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 
@@ -7056,8 +7094,9 @@ h1 {
     persist(); renderStation();
   }
 
-  // ship portraits are rendered once per ship and paint job with the flight renderer
-  const portraitCache = {};
+  // ship portraits are rendered once per ship and paint job with the flight renderer, then kept as an image:
+  // the yard and hangar rebuild their cards on every tap, and a new canvas per card used up iPhone canvas memory
+  const portraitCache = {}, portraitOrder = [];
   const STOCK_LOOK = { paint: 'stock', trim: 'brass', pattern: 'band', flame: 'brass', canopy: 'blue' };
   function shipPortrait(def, look) {
     const r = Math.min(window.devicePixelRatio || 1, 2), w = 320, h = 120, lk = lookOpts(def, look || STOCK_LOOK);
@@ -7070,10 +7109,21 @@ h1 {
       g.beginPath(); g.ellipse(w / 2, h / 2 + 26, 110, 16, 0, 0, TAU); g.stroke();
       const size = Math.min(def.size > 120 ? 52 : 42, 15 + def.size * 0.55);   // bigger ships look bigger in the yard
       drawShip(g, w / 2 + 6, h / 2, -0.32, def.shape, size, lk.base, { ...lk, thrust: 0.55, pt: 0.3, lights: true, light: -2.4, model: def });
-      portraitCache[key] = c;
+      let url = '';
+      try { url = c.toDataURL('image/png'); } catch (e) { url = ''; }
+      portraitCache[key] = url || c;
+      if (url) freeCanvas(c);
+      portraitOrder.push(key);
+      while (portraitOrder.length > 60) { const k = portraitOrder.shift(); if (k !== key) { freeCanvas(portraitCache[k]); delete portraitCache[k]; } }
+    }
+    const pic = portraitCache[key];
+    if (typeof pic === 'string') {
+      const img = new Image(); img.className = 'ship-art'; img.alt = ''; img.decoding = 'async'; img.src = pic;
+      img.setAttribute('aria-hidden', 'true');
+      return img;
     }
     const out = document.createElement('canvas'); out.className = 'ship-art'; out.width = w * r; out.height = h * r;
-    out.getContext('2d').drawImage(portraitCache[key], 0, 0);
+    out.getContext('2d').drawImage(pic, 0, 0);
     out.setAttribute('aria-hidden', 'true');
     return out;
   }
@@ -8631,7 +8681,7 @@ h1 {
   function frame(now) {
     const dt = Math.min(0.033, Math.max(0, (now - last) / 1000));
     last = now;
-    if (mode === 'flying' && !paused && F) { updateFlight(dt); }
+    if (mode === 'flying' && !paused && F) { updateFlight(dt); keepFinite(F); for (const p of pirates) keepFinite(p); for (const w of wing) keepFinite(w); }
     if (!paused) stepFx(dt);
     if (mode === 'flying' && F) syncHud();
     if (ready && save.tut.s >= 0) tutCheck();
@@ -8639,10 +8689,15 @@ h1 {
       dockedTick += dt;
       if (dockedTick > 5) { dockedTick = 0; if (ready) tickEvents(false); }
     }
-    render(paused ? 0 : dt);
-    drawMap();
+    // a drawing error must never stop the game loop: log it, put the canvas back to a clean state and carry on
+    try { render(paused ? 0 : dt); drawMap(); }
+    catch (e) {
+      if (frameErrs++ < 3) console.error('Driftward: frame failed', e);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    }
     requestAnimationFrame(frame);
   }
+  let frameErrs = 0;
 
   enterSystem(ST[save.at].sys);
   resize();
