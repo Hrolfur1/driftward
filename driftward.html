@@ -1013,7 +1013,9 @@ h1 {
     { id: 'rot', sys: 'carrion', name: 'Rot', orbit: 30000, r: 2200, color: '#8aa050', speed: 0.00035, phase: 4.6, rings: ['#f0ffd8', '#a8b878', '#3a4a22'] }
   ];
   const BODY = Object.fromEntries(ALL_BODIES.map(b => [b.id, b]));
-  const DOCK_R = 240, JUMP_MIN = 6000, JUMP_CHARGE = 2.2;
+  // STATION_SCALE: stations are drawn this many times their sketch size (a 90-unit wheel), so the wheel is about as
+  // long as the biggest carrier and the whole station, arrays and all, dwarfs every ship that docks there
+  const DOCK_R = 240, JUMP_MIN = 6000, JUMP_CHARGE = 2.2, STATION_SCALE = 8;
   const beltSpot = (sid, d) => { const a = SY[sid].beltA; return [Math.cos(a) * d, Math.sin(a) * d]; };
   // grade: the highest refit level a shipyard can fit
   const ALL_STATIONS = [
@@ -3245,7 +3247,7 @@ h1 {
     if (s.fixed) return s.fixed;
     const b = BODY[s.body], [bx, by] = bodyPos(b, t), w = b.r / DEPTH;
     if (s.site) return [bx + s.site[0] * w, by + s.site[1] * w];
-    const d = w + 220, a = s.phase + 16 / d * t;   // orbital stations skim the cloud tops, drifting at a dockable 16 units a second
+    const d = w + 220 + 60 * STATION_SCALE, a = s.phase + 16 / d * t;   // orbital stations ride just above the cloud tops, drifting at a dockable 16 units a second
     return [bx + Math.cos(a) * d, by + Math.sin(a) * d];
   }
   // outpost sites: on a world's face like a landing port, or fixed in the belt and near the star
@@ -5708,7 +5710,7 @@ h1 {
     const acc = STATION_ACCENT[st.id] || C.ice, TILT = 0.5, ROT = -0.12, RR = 45;
     const la = Math.atan2(-y, -x) - ROT, lx = Math.cos(la), ly = Math.sin(la);
     const spin = reduceMotion ? 0 : pt * 0.3, wallDy = 12 * 0.866 / TILT;
-    g.save(); g.translate(x, y);
+    g.save(); g.translate(x, y); g.scale(STATION_SCALE, STATION_SCALE);
     g.rotate(ROT);
     // solar arrays on a truss in the wheel's plane, catching the light on the star side
     g.save(); g.scale(1, TILT); g.rotate(st.phase || 0.4);
@@ -6817,7 +6819,7 @@ h1 {
 
     for (const s of STATIONS) {
       const [x, y] = stationPos(s, t);
-      if (!inView(x, y, 320)) continue;
+      if (!inView(x, y, 160 * STATION_SCALE)) continue;
       if (F && dockable === s) {
         const pulse = reduceMotion ? 0 : (pt * 0.8) % 1;
         ctx.strokeStyle = rgba(C.brass, 0.7 * (1 - pulse)); ctx.lineWidth = 3 / Z;
@@ -6827,7 +6829,7 @@ h1 {
       if (!s.site) drawStation(ctx, s, x, y, pt);
       if (!F && s.id === save.at && !s.site) {
         const sd = ship(), lk = lookOpts(sd, save.look);
-        drawShip(ctx, x + 80 + sd.size * 1.4, y + 60 + sd.size * 0.8, -0.55, sd.shape, sd.size, lk.base, { ...lk, pt, lights: true, model: sd });
+        drawShip(ctx, x + 60 * STATION_SCALE + sd.size * 1.4, y + 45 * STATION_SCALE + sd.size * 0.8, -0.55, sd.shape, sd.size, lk.base, { ...lk, pt, lights: true, model: sd });
       }
     }
     for (const gt of SYS_GATES) {
@@ -7090,12 +7092,12 @@ h1 {
     if (F) {
       ctx.textAlign = 'center'; ctx.textBaseline = 'top';
       for (const s of STATIONS) {
-        const [x, y] = stationPos(s, t);
-        if (!inView(x, y, 300)) continue;
+        const [x, y] = stationPos(s, t), below = s.site ? 72 : 36 * STATION_SCALE;
+        if (!inView(x, y, 300 + below)) continue;
         ctx.font = `700 ${13 / Z}px Oxanium, system-ui, sans-serif`; ctx.fillStyle = C.text;
-        ctx.fillText(s.name.toUpperCase(), x, y + 72);
+        ctx.fillText(s.name.toUpperCase(), x, y + below);
         ctx.font = `500 ${11 / Z}px Barlow, system-ui, sans-serif`; ctx.fillStyle = rgba(C.dim, 1);
-        ctx.fillText(gm(Math.hypot(x - F.x, y - F.y)) + (s.yard ? ' · shipyard' : ''), x, y + 72 + 16 / Z);
+        ctx.fillText(gm(Math.hypot(x - F.x, y - F.y)) + (s.yard ? ' · shipyard' : ''), x, y + below + 16 / Z);
       }
       for (const gt of SYS_GATES) {
         const [x, y] = gt.pos;
