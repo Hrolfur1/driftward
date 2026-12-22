@@ -1025,7 +1025,10 @@ h1 {
   const BODY = Object.fromEntries(ALL_BODIES.map(b => [b.id, b]));
   // STATION_SCALE: stations are drawn this many times their sketch size (a 90-unit wheel), so the wheel is about as
   // long as the biggest carrier and the whole station, arrays and all, dwarfs every ship that docks there
-  const DOCK_R = 240, JUMP_MIN = 6000, JUMP_CHARGE = 2.2, STATION_SCALE = 8;
+  // GATE_SCALE does the same for jump gates and rifts (a 150-unit ring), so even the biggest carrier fits through;
+  // GATE_R is how near the centre you must be to use one, and ships come out GATE_OUT from the far gate's centre
+  const DOCK_R = 240, JUMP_MIN = 6000, JUMP_CHARGE = 2.2, STATION_SCALE = 8, GATE_SCALE = 4;
+  const GATE_R = 120 * GATE_SCALE, GATE_OUT = 150 * GATE_SCALE + 300;
   const beltSpot = (sid, d) => { const a = SY[sid].beltA; return [Math.cos(a) * d, Math.sin(a) * d]; };
   // grade: the highest refit level a shipyard can fit
   const ALL_STATIONS = [
@@ -4029,7 +4032,7 @@ h1 {
     const back = GATES.find(x => x.sys === g.to && x.to === g.sys);
     enterSystem(g.to);
     const [gx, gy] = back.pos, d = Math.hypot(gx, gy) || 1, ux = -gx / d, uy = -gy / d;
-    F.x = gx + ux * 420; F.y = gy + uy * 420; F.a = Math.atan2(uy, ux); F.vx = ux * 220; F.vy = uy * 220; F.cruise = 1;
+    F.x = gx + ux * GATE_OUT; F.y = gy + uy * GATE_OUT; F.a = Math.atan2(uy, ux); F.vx = ux * 220; F.vy = uy * 220; F.cruise = 1;
     cam.x = F.x; cam.y = F.y; F.inv = 2;
     pirates = []; shots = []; bolts = []; cans = []; missiles = []; trail.length = 0; spawnT = 6; resetTraffic();
     F.jump = { phase: 'out', t: 0, v: 0 };
@@ -4138,7 +4141,7 @@ h1 {
         F.thrusting = target > 5 ? clamp(0.25 + 0.75 * target / (s.speed * 1.2), 0, 1) : (dv > 5 ? 0.15 : 0);
         if (F.thrusting) { save.fuel = Math.max(0, save.fuel - s.fuelMax / ENDURANCE * F.thrusting * (1 + (F.cruise - 1) * CRUISE_BURN) * dt); if (save.fuel <= 0) outOfFuel(); }
       } else { F.cruise = 1; const sp = Math.hypot(F.vx, F.vy); if (sp > 1) { const kk = Math.max(0, 1 - 0.04 * dt); F.vx *= kk; F.vy *= kk; } }
-      dockable = near.d < DOCK_R ? near.st : nearGate(F.x, F.y, DOCK_R) || nearSite(F.x, F.y, t);
+      dockable = near.d < DOCK_R ? near.st : nearGate(F.x, F.y, GATE_R) || nearSite(F.x, F.y, t);
       if (!dockable && Math.hypot(F.vx, F.vy) < 110) { const r = parkedNear(F.x, F.y); if (r) dockable = { ship: r, id: 'f:' + r.uid, name: fleetName(r) }; }
     } else dockable = null;
     // repair drones: after DRONE_WAIT seconds without a hit, weld 5% of the hull (at least 1) every DRONE_STEP seconds
@@ -5666,7 +5669,7 @@ h1 {
   // ---- jump gates: a ring of lit plates around a swirling surface in the colour of the star beyond
   function drawRift(g, gate, pt) {
     const [x, y] = gate.pos, R = 170, col = SY[gate.to].glow[1], spin = reduceMotion ? 0 : pt;
-    g.save(); g.translate(x, y); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+    g.save(); g.translate(x, y); g.scale(GATE_SCALE, GATE_SCALE); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
     glow(g, 0, 0, R * 2.8, C.violet, 0.1); glow(g, 0, 0, R * 1.4, col, 0.16);
     for (let i = 0; i < 7; i++) {
       const a = spin * (0.7 + i * 0.13) * (i % 2 ? -1 : 1) + i * 0.9, r = R * (0.18 + i * 0.12);
@@ -5683,7 +5686,7 @@ h1 {
   function drawGate(g, gate, pt) {
     if (gate.rift) return drawRift(g, gate, pt);
     const [x, y] = gate.pos, R = 150, col = SY[gate.to].glow[1], spin = reduceMotion ? 0 : pt;
-    g.save(); g.translate(x, y);
+    g.save(); g.translate(x, y); g.scale(GATE_SCALE, GATE_SCALE);
     g.globalCompositeOperation = 'lighter';
     glow(g, 0, 0, R * 2.2, col, 0.07);
     g.lineCap = 'round';
@@ -6843,11 +6846,11 @@ h1 {
       }
     }
     for (const gt of SYS_GATES) {
-      if (!inView(gt.pos[0], gt.pos[1], 420)) continue;
+      if (!inView(gt.pos[0], gt.pos[1], 480 * GATE_SCALE)) continue;
       if (F && dockable === gt) {
         const pulse = reduceMotion ? 0 : (pt * 0.8) % 1;
         ctx.strokeStyle = rgba(C.brass, 0.7 * (1 - pulse)); ctx.lineWidth = 3 / Z;
-        ctx.beginPath(); ctx.arc(gt.pos[0], gt.pos[1], DOCK_R * (0.75 + 0.25 * pulse), 0, TAU); ctx.stroke();
+        ctx.beginPath(); ctx.arc(gt.pos[0], gt.pos[1], GATE_R * (0.75 + 0.25 * pulse), 0, TAU); ctx.stroke();
       }
       drawGate(ctx, gt, pt);
     }
@@ -7111,11 +7114,11 @@ h1 {
       }
       for (const gt of SYS_GATES) {
         const [x, y] = gt.pos;
-        if (!inView(x, y, 400)) continue;
+        if (!inView(x, y, 400 + 190 * GATE_SCALE)) continue;
         ctx.font = `700 ${13 / Z}px Oxanium, system-ui, sans-serif`; ctx.fillStyle = C.text;
-        ctx.fillText(gt.name.toUpperCase(), x, y + 190);
+        ctx.fillText(gt.name.toUpperCase(), x, y + 190 * GATE_SCALE);
         ctx.font = `500 ${11 / Z}px Barlow, system-ui, sans-serif`; ctx.fillStyle = rgba(C.dim, 1);
-        ctx.fillText(gt.rift ? (SY[gt.to].deep && !save.charted.includes(gt.to) ? `Uncharted rift · survey drive grade ${SY[gt.to].deep}` : 'Rift · open to any ship') : `Jump gate · toll ${fmt(SY[gt.to].toll)} cr`, x, y + 190 + 16 / Z);
+        ctx.fillText(gt.rift ? (SY[gt.to].deep && !save.charted.includes(gt.to) ? `Uncharted rift · survey drive grade ${SY[gt.to].deep}` : 'Rift · open to any ship') : `Jump gate · toll ${fmt(SY[gt.to].toll)} cr`, x, y + 190 * GATE_SCALE + 16 / Z);
       }
     }
 
