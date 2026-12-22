@@ -817,8 +817,9 @@ h1 {
       <ul class="coach-list">
         <li><span class="ci"><svg class="i"><use href="#i-steer"/></svg></span><div><b>Steer with your left thumb</b><p>Drag anywhere on the screen to point the ship. Let go and it holds its heading.</p></div></li>
         <li><span class="ci"><svg class="i"><use href="#i-speed"/></svg></span><div><b>Set your speed</b><p>Slide the speed bar up to go faster, or down to slow down and stop. The top notch is Cruise for long trips when no pirates are close.</p></div></li>
-        <li><span class="ci"><svg class="i"><use href="#i-shield"/></svg></span><div><b>Raise your shield</b><p>Tap Shield to block every hit for a few seconds. It then needs time to recharge.</p></div></li>
-        <li><span class="ci"><svg class="i"><use href="#i-target"/></svg></span><div><b>Guns aim for you</b><p>Your guns fire at pirates in front of you on their own. Hold Fire to shoot asteroids for ore.</p></div></li>
+        <li><span class="ci"><svg class="i"><use href="#i-shield"/></svg></span><div><b>Raise your shield</b><p>Tap Shield to soak up hits for a few seconds. It holds a set amount (the number on the button); hit harder than that and it breaks and takes longer to recharge. Save it for torpedoes and heavy shots.</p></div></li>
+        <li><span class="ci"><svg class="i"><use href="#i-target"/></svg></span><div><b>Guns aim for you</b><p>Your guns fire at pirates in front of you on their own, and hit a quarter harder with your nose right on them. Hold Fire to shoot asteroids for ore.</p></div></li>
+        <li><span class="ci"><svg class="i"><use href="#i-target"/></svg></span><div><b>Read the pirate</b><p>A red sight line means a heavy shot is coming: shield up, slip aside, or break it with a missile. Brass hull bars mean armour (use armour-piercing rounds or missiles); a blue bar is an energy screen (energy guns strip it, and it comes back if you let up).</p></div></li>
         <li><span class="ci"><svg class="i"><use href="#i-missile"/></svg></span><div><b>Missiles and rounds</b><p>Tap the missile button to launch one at the pirate nearest your nose; hold it to switch missile type. Energy guns run on the battery. Kinetic guns fire rounds, and the Fire button counts what is left. Buy both in the Armory on the Services tab.</p></div></li>
         <li><span class="ci"><svg class="i"><use href="#i-jump"/></svg></span><div><b>Jump across the system</b><p>Set a course on the map, then tap Jump. The hyperdrive charges for two seconds and drops you out near your destination. Pirates close by block it.</p></div></li>
         <li><span class="ci"><svg class="i"><use href="#i-map"/></svg></span><div><b>Pinch to zoom out to the map</b><p>Pinch two fingers together to pull back into the system map, centred on you. Drag it to look around, pinch to zoom, and pinch out past the whole system for the star chart.</p></div></li>
@@ -973,14 +974,15 @@ h1 {
   // rate: how often random pirates turn up · group: [fewest, most] in a group · heavy: the share of gunships, frigates, carriers
   // mix: the chance that a wingman is an interceptor, bomber or stalker, and that a lone raider lead is a marauder (or stalker)
   const SEC = {
-    high: { name: 'High security', short: 'High sec', color: '#7fc8a0', spawn: false, packs: 0, floor: 0, rate: 0, group: [1, 1], heavy: [0, 0, 0], mix: {},
+    // sizes: the odds of meeting 1, 2, 3, 4 or 5 pirates at once (groupSize())
+    high: { name: 'High security', short: 'High sec', color: '#7fc8a0', spawn: false, packs: 0, floor: 0, rate: 0, sizes: [1], heavy: [0, 0, 0], mix: {},
             about: 'Militia patrols keep the lanes clear. The only pirates here are contract targets.' },
-    med: { name: 'Medium security', short: 'Medium sec', color: '#e3c067', spawn: false, packs: 3, floor: 0.3, rate: 0, group: [2, 3], heavy: [0.15, 0, 0], mix: { interceptor: 0.2, marauder: 0.1 },
+    med: { name: 'Medium security', short: 'Medium sec', color: '#e3c067', spawn: false, packs: 3, floor: 0.3, rate: 0, sizes: [0.6, 0.3, 0.1], heavy: [0.15, 0, 0], mix: { interceptor: 0.2, marauder: 0.1 },
            about: 'Pirate packs roam the system and show on your radar. Keep clear of them, or go hunting.' },
-    low: { name: 'Low security', short: 'Low sec', color: '#f0a060', spawn: true, packs: 0, floor: 0.35, rate: 1, group: [1, 2], heavy: [0.18, 0, 0],
+    low: { name: 'Low security', short: 'Low sec', color: '#f0a060', spawn: true, packs: 0, floor: 0.35, rate: 1, sizes: [0.64, 0.25, 0.08, 0.03], heavy: [0.18, 0, 0],
           mix: { interceptor: 0.2, bomber: 0.1, stalker: 0.1, marauder: 0.15 },
            about: 'Pirates turn up anywhere away from stations and gates.' },
-    none: { name: 'Unsafe', short: 'Unsafe', color: '#ff6a5e', spawn: true, packs: 2, floor: 0.65, rate: 1.7, group: [2, 3], heavy: [0.35, 0.15, 0.05],
+    none: { name: 'Unsafe', short: 'Unsafe', color: '#ff6a5e', spawn: true, packs: 2, floor: 0.65, rate: 1.7, sizes: [0.42, 0.3, 0.16, 0.08, 0.04], heavy: [0.35, 0.15, 0.05],
            mix: { interceptor: 0.25, bomber: 0.15, stalker: 0.12, marauder: 0.3 },
             about: 'Lawless space. Pirates hunt in groups and fly gunships, frigates and carriers.' }
   };
@@ -1722,15 +1724,19 @@ h1 {
   // charged lance every that many seconds, and at two thirds and one third of their hull they raise a shield for a few
   // seconds and call in the escorts listed for that phase.
   const PIRATE_KIND = {
-    raider: { name: 'Pirate', size: 15, r: 13, hp: 1, spd: 1, turn: 3, bounty: 1, xp: 3, guns: 1, tur: 0, loot: [0, 1], col: '#6a2a32', flame: '#ffb08a' },
-    gunship: { name: 'Pirate gunship', size: 26, r: 21, hp: 3.2, spd: 0.85, turn: 2.2, bounty: 3, xp: 6, guns: 2, tur: 0, loot: [1, 2], col: '#5e2a2a', flame: '#ffb08a' },
-    frigate: { name: 'Pirate frigate', size: 46, r: 34, hp: 9, spd: 0.62, turn: 1.2, bounty: 8, xp: 12, guns: 2, tur: 2, loot: [2, 3], col: '#4e3030', flame: '#ff9a6a' },
-    carrier: { name: 'Pirate carrier', size: 92, r: 66, hp: 16, spd: 0.48, turn: 0.8, bounty: 15, xp: 25, guns: 0, tur: 3, bays: 4, loot: [3, 5], col: '#3e2c32', flame: '#ff9a6a' },
-    fighter: { name: 'Pirate fighter', size: 9, r: 8, hp: 0.3, spd: 1.45, turn: 4.5, bounty: 0.2, xp: 1, guns: 1, tur: 0, loot: [0, 0], col: '#6a2a32', flame: '#ffb08a' },
-    interceptor: { name: 'Pirate interceptor', size: 12, r: 10, hp: 0.6, spd: 1.4, turn: 4.2, bounty: 0.8, xp: 3, guns: 2, tur: 0, dart: true, loot: [0, 1], col: '#74283c', flame: '#ffc07a' },
-    bomber: { name: 'Pirate bomber', size: 24, r: 18, hp: 2.4, spd: 0.75, turn: 1.8, bounty: 3, xp: 6, guns: 0, tur: 0, torp: 1, torpInt: 4.5, loot: [1, 2], col: '#5a3424', flame: '#ff9a5a' },
-    marauder: { name: 'Pirate marauder', size: 34, r: 26, hp: 5.5, spd: 0.8, turn: 1.9, bounty: 5, xp: 9, guns: 3, spread: 0.16, tur: 0, loot: [2, 3], col: '#5a2630', flame: '#ffa070' },
-    stalker: { name: 'Pirate stalker', size: 20, r: 15, hp: 1.6, spd: 1.15, turn: 3.2, bounty: 3.5, xp: 7, guns: 2, tur: 0, cloak: true, loot: [1, 2], col: '#2c2c3e', flame: '#9a8aff' },
+    // dmg: each bolt, times the danger where it was met (pirateDmg()) · armor: the share of an energy bolt its plating
+    // turns aside (kinetic rounds lose half that, armour-piercing rounds and missiles none) · shield: an energy screen
+    // worth that share of its hull, which energy bolts strip fast and rounds slowly, and which comes back if you let up ·
+    // heavy: it stops to charge a heavy shot you can see coming (HEAVY_*)
+    raider: { name: 'Pirate', size: 15, r: 13, hp: 1, dmg: 1, spd: 1, turn: 3, bounty: 1, xp: 3, guns: 1, tur: 0, loot: [0, 1], col: '#6a2a32', flame: '#ffb08a' },
+    gunship: { name: 'Pirate gunship', size: 26, r: 21, hp: 3.2, dmg: 1.2, armor: 0.35, heavy: true, spd: 0.85, turn: 2.2, bounty: 3, xp: 6, guns: 2, tur: 0, loot: [1, 2], col: '#5e2a2a', flame: '#ffb08a' },
+    frigate: { name: 'Pirate frigate', size: 46, r: 34, hp: 9, dmg: 1.2, armor: 0.45, heavy: true, spd: 0.62, turn: 1.2, bounty: 8, xp: 12, guns: 2, tur: 2, loot: [2, 3], col: '#4e3030', flame: '#ff9a6a' },
+    carrier: { name: 'Pirate carrier', size: 92, r: 66, hp: 16, dmg: 1, armor: 0.5, spd: 0.48, turn: 0.8, bounty: 15, xp: 25, guns: 0, tur: 3, bays: 2, loot: [3, 5], col: '#3e2c32', flame: '#ff9a6a' },
+    fighter: { name: 'Pirate fighter', size: 9, r: 8, hp: 0.3, dmg: 0.6, spd: 1.45, turn: 4.5, bounty: 0.2, xp: 1, guns: 1, tur: 0, loot: [0, 0], col: '#6a2a32', flame: '#ffb08a' },
+    interceptor: { name: 'Pirate interceptor', size: 12, r: 10, hp: 0.6, dmg: 0.9, shield: 0.6, spd: 1.4, turn: 4.2, bounty: 0.8, xp: 3, guns: 2, tur: 0, dart: true, loot: [0, 1], col: '#74283c', flame: '#ffc07a' },
+    bomber: { name: 'Pirate bomber', size: 24, r: 18, hp: 2.4, dmg: 1, shield: 0.5, spd: 0.75, turn: 1.8, bounty: 3, xp: 6, guns: 0, tur: 0, torp: 1, torpInt: 4.5, loot: [1, 2], col: '#5a3424', flame: '#ff9a5a' },
+    marauder: { name: 'Pirate marauder', size: 34, r: 26, hp: 5.5, dmg: 1.3, armor: 0.4, heavy: true, spd: 0.8, turn: 1.9, bounty: 5, xp: 9, guns: 3, spread: 0.16, tur: 0, loot: [2, 3], col: '#5a2630', flame: '#ffa070' },
+    stalker: { name: 'Pirate stalker', size: 20, r: 15, hp: 1.6, dmg: 1.4, shield: 0.5, heavy: true, spd: 1.15, turn: 3.2, bounty: 3.5, xp: 7, guns: 2, tur: 0, cloak: true, loot: [1, 2], col: '#2c2c3e', flame: '#9a8aff' },
     dreadmaw: { name: 'Dreadmaw', cls: 'pirate dreadnought', boss: true, size: 140, r: 92, hp: 70, spd: 0.4, turn: 0.55, bounty: 40, xp: 120, guns: 4, spread: 0.1, tur: 6, torp: 2, torpInt: 5,
                 loot: [6, 9], col: '#4a2a2e', flame: '#ff8a5a', escorts: [['gunship', 'gunship', 'raider'], ['marauder', 'bomber', 'gunship']] },
     basilisk: { name: 'Basilisk', cls: 'lance cruiser', boss: true, size: 110, r: 70, hp: 50, spd: 0.62, turn: 0.9, bounty: 34, xp: 100, guns: 2, tur: 3, torp: 1, torpInt: 6, beam: 7,
@@ -1906,15 +1912,15 @@ h1 {
       intro: 'A grain convoy bound for Calyx went quiet past Tamsin’s belt three days ago. The harbourmaster wants to know why.',
       steps: [
         { scan: 'tamsin', ring: [0.55, 0.68], text: 'Find the convoy’s last beacon beyond the belt and hold still while your sensors read it.', arrive: 'The beacon is scorched. Its log shows the freighters being boarded and towed outward.' },
-        { go: 'tamsin', ring: [0.72, 0.86], wave: ['gunship', 'raider', 'raider'], text: 'Follow the tow trail to the edge of the system.', arrive: 'Stripped hulls drift here, and the raiders who did it are still picking them over!', pay: 1200 },
+        { go: 'tamsin', ring: [0.72, 0.86], wave: ['gunship', 'raider'], text: 'Follow the tow trail to the edge of the system.', arrive: 'Stripped hulls drift here, and the raiders who did it are still picking them over!', pay: 1200 },
         { dock: 'kiln', text: 'A raider’s nav core names a fence at Kiln Works in Calyx. Dock there and ask around.', say: 'The fence talks, for a price: the convoy’s grain is being loaded aboard pirate gunships in Calyx’s outer reaches.' },
-        { go: 'calyx', ring: [0.7, 0.88], wave: ['gunship', 'gunship', 'interceptor'], text: 'Catch the pirate gunships before they slip away with the stolen grain.', arrive: 'There they are, holds bulging. They turn to fight!' },
+        { go: 'calyx', ring: [0.7, 0.88], wave: ['gunship', 'interceptor'], text: 'Catch the pirate gunships before they slip away with the stolen grain.', arrive: 'There they are, holds bulging. They turn to fight!' },
         { dock: 'meridian', text: 'Report back to Port Meridian.', say: 'The harbourmaster reads your report twice, then pays in full. “The convoy crews will hear who found them.”' }
       ] },
     kiln: { name: 'Ashes of the Kiln', from: 'rubble', tier: 1, req: { mining: 2 }, pay: 12000, xp: { mining: 220 }, gift: 'deepcore',
       intro: 'Claim jumpers are hitting the Miners’ Union rigs in the Calyx belt, and the Union strongbox has been emptied.',
       steps: [
-        { go: 'calyx', ring: [0.44, 0.52], wave: ['raider', 'raider', 'interceptor'], text: 'Drive the claim jumpers off the Union rigs in the belt.', arrive: 'Jumpers, cutting into a Union rig. They break off to come for you!' },
+        { go: 'calyx', ring: [0.44, 0.52], wave: ['raider', 'interceptor'], text: 'Drive the claim jumpers off the Union rigs in the belt.', arrive: 'Jumpers, cutting into a Union rig. They break off to come for you!' },
         { scan: 'calyx', same: true, text: 'Scan the wrecked jumper for its ledger.', arrive: 'The ledger lists every rock they stole, and a buyer in Marrow.' },
         { bring: 'rubble', good: 'plat', qty: 6, text: 'The stolen platinum is gone for good. Mine 6 Platinum to refill the Union strongbox and hand it over at Rubble Yard.', say: 'The Union clerk weighs every unit and stamps your book.' },
         { escort: 'kiln', from: 'rubble', ship: 'Steady Bess', text: 'Escort the ore barge Steady Bess from Rubble Yard to Kiln Works. The jumpers will try for her.' },
@@ -1925,7 +1931,7 @@ h1 {
       steps: [
         { scan: 'vesper', ring: [0.5, 0.66], text: 'Fly to where the signal is strongest and let your sensors sweep it.', arrive: 'It is a relay buoy, and it is talking to something in Tarn.' },
         { scan: 'tarn', ring: [0.4, 0.55], text: 'Trace the relay to its twin in Tarn and read it.', arrive: 'The twin buoy is pirate work. It points to a hidden post further out.' },
-        { go: 'tarn', ring: [0.68, 0.82], wave: ['stalker', 'stalker', 'raider'], text: 'Find the hidden listening post.', arrive: 'Stalkers! They drop their cloaks as you close in.', pay: 3000 },
+        { go: 'tarn', ring: [0.68, 0.82], wave: ['stalker', 'stalker'], text: 'Find the hidden listening post.', arrive: 'Stalkers! They drop their cloaks as you close in.', pay: 3000 },
         { boss: 'basilisk', name: 'The Listener', hp: 0.7, sys: 'tarn', ring: [0.8, 0.94], text: 'The post was only a sentry. Something huge is broadcasting from the edge of Tarn.', arrive: 'The Listener, a lance cruiser, powers up its spine.' },
         { dock: 'vhigh', text: 'Bring what is left of the Listener’s spine to Vesper High.', say: 'The array engineers fit the Listener’s lance to a gun mount for you: the Basilisk fang.' }
       ] },
@@ -1934,13 +1940,13 @@ h1 {
       steps: [
         { bring: 'scrap', good: 'meds', qty: 15, text: 'Carry 15 Medical to Scrap Cove in Hollow and hand them over.', say: 'The Cove doctor almost weeps. “There is a tender full of children who need passage to Last Refuge.”' },
         { escort: 'refuge', from: 'scrap', ship: 'Lark', text: 'Escort the tender Lark from Scrap Cove to Last Refuge. Stalkers hunt these lanes.' },
-        { go: 'hollow', ring: [0.55, 0.75], wave: ['stalker', 'stalker', 'interceptor', 'interceptor'], text: 'The Refuge wants the stalkers that hunted the Lark gone for good. Their nest is marked.', arrive: 'Ghost lights flicker on and off around you.', pay: 4000 },
+        { go: 'hollow', ring: [0.55, 0.75], wave: ['stalker', 'interceptor', 'interceptor'], text: 'The Refuge wants the stalkers that hunted the Lark gone for good. Their nest is marked.', arrive: 'Ghost lights flicker on and off around you.', pay: 4000 },
         { dock: 'spire', text: 'Return to Spire in Vesper.', say: 'Spire’s brokers gift you a bolt of stalker cloth from the nest: a Ghost veil.' }
       ] },
     tithe: { name: 'Blood Tithe', from: 'crownport', tier: 3, req: { combat: 4 }, pay: 70000, xp: { combat: 600 }, gift: 'hellfire',
       intro: 'The warlords of Hollow have started taxing Aurum’s shipping, and the Crown wants it ended.',
       steps: [
-        { go: 'hollow', ring: [0.45, 0.65], wave: ['marauder', 'marauder', 'raider', 'raider'], text: 'Hit the tithe collectors waiting off Hollow’s gates.', arrive: 'Marauders, flying the Baron’s red tally marks!', pay: 6000 },
+        { go: 'hollow', ring: [0.45, 0.65], wave: ['marauder', 'raider'], text: 'Hit the tithe collectors waiting off Hollow’s gates.', arrive: 'Marauders, flying the Baron’s red tally marks!', pay: 6000 },
         { dock: 'refuge', text: 'The Militia’s informant waits at Last Refuge in Hollow.', say: 'The informant names the man behind the tithe: Baron Skarn, whose dreadnought Dreadmaw refits in Carrion.' },
         { bring: 'refuge', good: 'tech', qty: 12, text: 'The informant needs 12 Electronics to build a beacon that will draw the Dreadmaw out.', say: 'The beacon is ready. It will call the Dreadmaw to a quiet spot in Carrion.' },
         { boss: 'dreadmaw', name: 'Baron Skarn', hp: 1, sys: 'carrion', ring: [0.5, 0.7], text: 'Fly to the beacon in Carrion and finish the Baron.', arrive: 'Baron Skarn’s Dreadmaw opens its jaws.' },
@@ -2593,8 +2599,7 @@ h1 {
     return [x, y];
   }
   // the pirates that come for a rescue or an escort, by tier
-  const WAVES = [['raider', 'raider'], ['raider', 'raider', 'interceptor'], ['gunship', 'raider', 'interceptor', 'raider'],
-    ['marauder', 'bomber', 'interceptor', 'interceptor'], ['marauder', 'marauder', 'bomber', 'stalker', 'interceptor']];
+  const WAVES = [['raider'], ['gunship'], ['marauder', 'interceptor'], ['marauder', 'bomber'], ['marauder', 'stalker', 'bomber']];
   // each board posts one of every kind of work, but some kinds share a slot: patrols, bounties and warlord hunts;
   // deliveries and escorts; surveys and rescues
   function missionBoard(st) {
@@ -2810,11 +2815,13 @@ h1 {
       const hp = ace ? 16 + 12 * T : 3 + 7 * dz;
       pirates.push({ x, y, vx: 0, vy: 0, a: rand(0, TAU), hp, maxHp: hp, speed: 260 + 90 * dz + (ace ? 20 : 0), thrust: 440, side: Math.random() < 0.5 ? 1 : -1,
                      fireT: rand(0.6, 1.4), fireInt: ace ? Math.max(0.35, 0.75 - 0.08 * T) : 1.3 - 0.55 * dz, bounty: ace ? 150 : Math.round(80 + 320 * dz),
-                     flash: 0, r: ace ? 19 : 13, mission: m.id, ace: ace ? m.ace : null });
+                     flash: 0, r: ace ? 19 : 13, mission: m.id, ace: ace ? m.ace : null, dz, heavyT: rand(3, 5) });
     };
+    // the ace flies alone at the lower tiers, with one or two wingmen above
     mk(m.x, m.y, true);
-    for (let i = 0; i <= T; i++) { const a = i / (T + 1) * TAU; mk(m.x + Math.cos(a) * 170, m.y + Math.sin(a) * 170, false); }
-    toast(`${m.ace}'s wing is here. Raise your shield!`, 'bad', 3200); sfx.warn(); buzz(60);
+    const n = Math.floor(T / 2);
+    for (let i = 0; i < n; i++) { const a = i / Math.max(1, n) * TAU; mk(m.x + Math.cos(a) * 170, m.y + Math.sin(a) * 170, false); }
+    toast(n ? `${m.ace}'s wing is here. Raise your shield!` : `${m.ace} is here, alone. Watch for the heavy shot!`, 'bad', 3200); sfx.warn(); buzz(60);
   }
   // a mission's pirates, in a loose ring around a point, turned towards you
   function spawnWave(m, kinds, x, y) {
@@ -3330,7 +3337,8 @@ h1 {
   const CALM_S = 120;   // after a mission is done, pirates show up far less often for this long
   const THROTTLE = [0, 0.25, 0.5, 0.75, 1, 1], THROTTLE_NAME = ['Stop', '¼', '½', '¾', 'Full', 'Cruise'];
   let throttleStep = 0, cruiseBlocked = false;
-  const shieldTime = s => 1.6 + 0.5 * s.shield, shieldRecharge = s => Math.max(4, 13 - s.shield);
+  const shieldTime = s => 2.4 + 0.5 * s.shield, shieldRecharge = s => Math.max(4, 13 - s.shield);
+  const shieldCap = s => Math.round((2 + 1.6 * s.shield + s.hull * 0.12) * 10) / 10;
 
   function launch() {
     if (!ready || mode !== 'docked') return;
@@ -3342,7 +3350,7 @@ h1 {
     const s = ship();
     if (save.fuel < s.fuelMax * 0.15) toast(save.fuel < 1 ? 'Your tank is empty. Refuel on the Services tab before you launch.' : 'Fuel is low. Refuel on the Services tab.', 'bad', 3000);
     F = { x: sx + Math.cos(ang) * 170, y: sy + Math.sin(ang) * 170, vx: Math.cos(ang) * 90, vy: Math.sin(ang) * 90, a: ang,
-          barrier: 0, shieldCd: 0, auto: false, fireT: 0, msT: 0, msSide: 1, cruise: 1, inv: 1.5, thrusting: 0, dead: false, hitAgo: 99, mending: 0 };
+          barrier: 0, shieldCd: 0, shHp: 0, shMax: 1, shCdMax: 0, dmgAcc: 0, auto: false, fireT: 0, msT: 0, msSide: 1, cruise: 1, inv: 1.5, thrusting: 0, dead: false, hitAgo: 99, mending: 0 };
     cam.x = F.x; cam.y = F.y;
     pirates = []; shots = []; bolts = []; cans = []; sparks = []; rings = []; floats = []; missiles = []; resetWing(); resetTraffic();
     spawnT = 3; towT = -1; hudCache = {}; nanoT = 0; scanOn = null; scanT = 0;
@@ -3377,11 +3385,24 @@ h1 {
     sfx.dock();
   }
 
+  // the shield soaks up hits until its pool runs dry, then breaks and takes longer to come back;
+  // hull is whole points, so smaller hits add up in dmgAcc
+  const HIT_INV = 0.1, SHIELD_BREAK_CD = 3;
   function hit(n) {
     if (!F || F.dead || F.inv > 0) return;
-    if (F.barrier > 0) { F.inv = 0.15; ripples.push({ x: F.x, y: F.y, life: 0 }); sfx.shield(); buzz(12); return; }
-    F.inv = 0.3; F.hitAgo = 0;
-    save.hull = Math.max(0, save.hull - n);
+    if (F.barrier > 0) {
+      F.inv = 0.05; ripples.push({ x: F.x, y: F.y, life: 0 }); sfx.shield(); buzz(12);
+      F.shHp -= n;
+      if (F.shHp > 0) return;
+      n = -F.shHp; F.shHp = 0; F.barrier = 0; F.shieldCd += SHIELD_BREAK_CD; F.shCdMax = (F.shCdMax || F.shieldCd) + SHIELD_BREAK_CD;
+      for (let i = 0; i < 14; i++) sparks.push({ x: F.x, y: F.y, vx: rand(-220, 220), vy: rand(-220, 220), life: 0, max: 0.5, r: 2.6, color: C.ice });
+      noise(0.3, 0.1, 1400); toast('Shield broken!', 'bad', 1400); buzz([30, 30, 30]);
+      if (n < 0.05) return;
+    }
+    F.inv = HIT_INV; F.hitAgo = 0;
+    F.dmgAcc = (F.dmgAcc || 0) + n;
+    const whole = Math.floor(F.dmgAcc + 1e-6); F.dmgAcc -= whole;
+    if (whole) save.hull = Math.max(0, save.hull - whole);
     sfx.hurt(); buzz(40);
     if (save.hull <= 0) {
       F.dead = true; towT = 1.8;
@@ -3432,12 +3453,61 @@ h1 {
 
   // bigger ships see further, so pirates turn up and give up further out
   const viewK = () => Math.max(1, 0.85 / sizeZoom());
+  // Fights are mostly one on one, so each pirate counts. A pirate's bolts hit harder the more dangerous the space
+  // (pirateDmg()), heavy hulls stop to charge a heavy shot you can see coming (HEAVY_*), which a missile or a burst of
+  // fire breaks off, and armour or an energy screen decides which of your weapons works best (harmPirate()).
+  const BOUNTY_K = 1.35, HEAVY_EVERY = 7, HEAVY_CHARGE = 1.1, HEAVY_MULT = 2.5, HEAVY_SPEED = 560, HEAVY_BREAK = 0.22;
+  const PSH_DELAY = 2.5, PSH_REGEN = 0.3, CLEAN_AIM = 0.1, CLEAN_K = 1.25;
+  const pirateDmg = p => (PIRATE_KIND[p.kind || 'raider'].dmg || 1) * (1 + 1.5 * (p.dz || 0)) * (1 + 0.35 * (SYS.deep || 0)) * (p.ace ? 1.4 : 1);
+  const armPirate = (K, hp) => ({ ...(K.shield ? { sp: hp * K.shield, spMax: hp * K.shield, calmT: 99 } : {}), heavyT: K.heavy ? rand(3, 5) : 0 });
+  // damage to a pirate from your guns, turrets, fighters or missiles (src.kind: energy, kinetic or missile)
+  function harmPirate(p, dmg, src) {
+    const K = PIRATE_KIND[p.kind || 'raider'], kind = src.kind || 'energy';
+    p.flash = Math.max(p.flash, 0.06); p.calmT = 0;
+    if (p.sp > 0) {
+      const k = kind === 'energy' ? 1.5 : kind === 'kinetic' ? 0.55 : 1, take = dmg * k;
+      if (kind === 'kinetic' && throttle('hint-psh', 600000)) toast('Energy screen: rounds barely scratch it. Energy guns and missiles strip it, and it comes back if you let up.', '', 3600);
+      if (take < p.sp) { p.sp -= take; staggerCheck(p, dmg, kind); return; }
+      dmg -= p.sp / k; p.sp = 0;
+      for (let i = 0; i < 8; i++) sparks.push({ x: p.x, y: p.y, vx: rand(-160, 160), vy: rand(-160, 160), life: 0, max: 0.45, r: 2.5, color: C.ice });
+      floatText(p.x, p.y - K.size * 1.4, 'Screen down', C.ice);
+    }
+    if (K.armor && !src.ap && kind !== 'missile') {
+      dmg *= 1 - K.armor * (kind === 'kinetic' ? 0.5 : 1);
+      if (throttle('hint-armor', 600000)) toast(`Armoured hull: ${kind === 'energy' ? 'energy bolts glance off' : 'plain rounds lose some bite'}. Armour-piercing rounds and missiles cut straight through.`, '', 3600);
+    }
+    p.hp -= dmg;
+    staggerCheck(p, dmg, kind);
+    if (p.boss) bossPhase(p);
+    if (p.hp <= 0) killPirate(p);
+  }
+  // a heavy shot being charged breaks off if a missile hits, or enough fire lands in time
+  function staggerCheck(p, dmg, kind) {
+    if (!(p.charge > 0)) return;
+    p.chargeHit = (p.chargeHit || 0) + dmg;
+    if (kind !== 'missile' && p.chargeHit < p.maxHp * HEAVY_BREAK) return;
+    p.charge = 0; p.heavyT = HEAVY_EVERY * 0.6;
+    floatText(p.x, p.y - PIRATE_KIND[p.kind || 'raider'].size * 1.4, 'Staggered', C.mend); tone(520, 0.12, 'triangle', 0.05, 260);
+  }
+  // how a fight is likely to go: their hull against your guns, your hull and shield against theirs
+  function threatLabel(list) {
+    const s = ship(), barrels = (GUN_OFFS[s.guns] || GUN_OFFS[1]).length;
+    const mine = s.dmg * s.gun.dmg * barrels * s.gun.pellets / s.gun.rate * 0.45 + (s.tur || 0) * TUR_RATE * s.dmg * 0.6 * 0.4 + (s.bays || 0) * 0.5 * s.dmg;
+    let hp = 0, dps = 0;
+    for (const p of list) {
+      const K = PIRATE_KIND[p.kind || 'raider'];
+      hp += p.maxHp * (1 + (K.armor || 0) * 0.5) + (p.spMax || 0);
+      dps += pirateDmg(p) * ((K.guns || 0) / p.fireInt + (K.tur || 0) / 1.1 * 0.8 + (K.torp ? 3 * K.torp / K.torpInt : 0) + (K.heavy ? HEAVY_MULT / HEAVY_EVERY : 0) + (K.bays || 0) * 0.6) * 0.35;
+    }
+    const r = (hp / Math.max(0.1, mine)) / ((save.hull + shieldCap(s) * 0.7) / Math.max(0.05, dps));
+    return r < 0.3 ? 'Easy' : r < 0.75 ? 'Even' : r < 1.5 ? 'Hard' : 'Deadly';
+  }
   function makePirate(kind, x, y, dz, extra) {
     const K = PIRATE_KIND[kind], deep = SYS.deep || 0, hp = (3 + 7 * dz) * (1 + 0.3 * deep) * K.hp;
     const p = { kind, x, y, vx: 0, vy: 0, a: rand(0, TAU), hp, maxHp: hp, speed: (250 + 110 * dz + 15 * deep) * K.spd, thrust: 420 * Math.sqrt(K.spd),
                 side: Math.random() < 0.5 ? 1 : -1, fireT: rand(0.8, 1.6), fireInt: (1.3 - 0.55 * dz) / (1 + 0.15 * deep) * (kind === 'fighter' ? 1.4 : 1),
-                turT: rand(0.6, 1.4), bayT: 2.5, aim: 0, bounty: Math.max(10, Math.round((80 + 320 * dz) * SYS.pay * K.bounty)), flash: 0, r: K.r, dz,
-                torpT: K.torp ? rand(1.5, 3) : 0, ...(K.cloak ? { vis: 0.1, unveil: 0 } : {}), ...extra };
+                turT: rand(0.6, 1.4), bayT: 2.5, aim: 0, bounty: Math.max(10, Math.round((80 + 320 * dz) * SYS.pay * K.bounty * BOUNTY_K)), flash: 0, r: K.r, dz,
+                torpT: K.torp ? rand(1.5, 3) : 0, ...(K.cloak ? { vis: 0.1, unveil: 0 } : {}), ...armPirate(K, hp), ...extra };
     pirates.push(p);
     return p;
   }
@@ -3454,14 +3524,22 @@ h1 {
     };
     return [lead, ...Array.from({ length: n - 1 }, wingman)];
   }
+  // how many pirates come at once: mostly one, now and then a few, rarely five (each security level's sizes)
+  function groupSize(sec) {
+    const w = sec.sizes || [1];
+    let u = Math.random() * w.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < w.length; i++) { u -= w[i]; if (u <= 0) return i + 1; }
+    return 1;
+  }
   function spawnPirate(dz, calm) {
-    const sec = SEC[SYS.sec], [lo, hi] = sec.group, n = calm ? 1 : lo + Math.floor(Math.random() * (hi - lo + 1));
+    const sec = SEC[SYS.sec], n = calm ? 1 : groupSize(sec);
     for (let tries = 0; tries < 6; tries++) {
       const a = rand(0, TAU), d = rand(950, 1200) * viewK(), x = F.x + Math.cos(a) * d, y = F.y + Math.sin(a) * d;
       if (dangerAt(x, y, nowS()) <= 0) continue;
       const kinds = groupKinds(n, sec);
       kinds.forEach((k, i) => { const p = makePirate(k, x + Math.cos(i * 2.1) * 110 * i, y + Math.sin(i * 2.1) * 110 * i, dz); p.a = a + Math.PI; });
-      toast(kinds[0] === 'stalker' ? 'Something is shadowing you…' : kinds[0] === 'raider' ? (n > 1 ? `Pirate contact: ${n} ships` : 'Pirate contact') : `${PIRATE_KIND[kinds[0]].name} on radar${n > 1 ? ` with ${n - 1} escort${n > 2 ? 's' : ''}` : ''}`, 'bad'); sfx.warn();
+      const th = threatLabel(pirates.slice(-n));
+      toast((kinds[0] === 'stalker' ? 'Something is shadowing you…' : kinds[0] === 'raider' ? (n > 1 ? `Pirate contact: ${n} ships` : 'Pirate contact') : `${PIRATE_KIND[kinds[0]].name} on radar${n > 1 ? ` with ${n - 1} escort${n > 2 ? 's' : ''}` : ''}`) + ` · ${th}`, 'bad'); sfx.warn();
       return;
     }
   }
@@ -3478,7 +3556,7 @@ h1 {
     return [x, y];
   }
   function newPack(t, away) {
-    const sec = SEC[SYS.sec], [x, y] = packSpot(t, away), [tx, ty] = packSpot(t, false), n = Math.max(2, sec.group[0]) + Math.floor(Math.random() * 2);
+    const sec = SEC[SYS.sec], [x, y] = packSpot(t, away), [tx, ty] = packSpot(t, false), n = groupSize(sec);
     return { x, y, tx, ty, kinds: groupKinds(n, sec) };
   }
   // Your carrier's fighters (wing): launched one at a time when pirates are near, rebuilt in flight every
@@ -3563,7 +3641,8 @@ h1 {
         pk.gone = true;
         const dz = zoneDz(pk.x, pk.y, t), a = Math.atan2(F.y - pk.y, F.x - pk.x);
         pk.kinds.forEach((k, i) => { const p = makePirate(k, pk.x + Math.cos(i * 2.1) * 120 * i, pk.y + Math.sin(i * 2.1) * 120 * i, Math.max(0.3, dz), { pack: true }); p.a = a; });
-        toast(`A pirate pack of ${pk.kinds.length} has spotted you`, 'bad', 2400); sfx.warn();
+        const th = threatLabel(pirates.slice(-pk.kinds.length));
+        toast(pk.kinds.length > 1 ? `A pirate pack of ${pk.kinds.length} has spotted you · ${th}` : `A ${PIRATE_KIND[pk.kinds[0]].name.toLowerCase()} has spotted you · ${th}`, 'bad', 2400); sfx.warn();
       }
     }
     if (packs.some(p => p.gone)) packs = packs.filter(p => !p.gone);
@@ -3599,19 +3678,20 @@ h1 {
     const offs = GUN_OFFS[s.guns] || GUN_OFFS[1], rid = gun.kind === 'kinetic' ? save.load.round : null, R = rid ? AMMO[rid] : null;
     let barrels = offs.length;
     if (R) { barrels = Math.min(barrels, save.ammo[rid] || 0); if (!barrels) return; save.ammo[rid] -= barrels; if (!save.ammo[rid]) delete save.ammo[rid]; roundWarnings(s); }
-    let aim = F.a;
+    // a pirate dead ahead takes clean hits (CLEAN_K); one off to the side is still hit, just not as hard
+    let aim = F.a, clean = false;
     if (target) {
       const d = Math.hypot(target.x - F.x, target.y - F.y), lead = d / gun.speed;
       const ta = Math.atan2(target.y + (target.vy || 0) * lead - F.y, target.x + (target.vx || 0) * lead - F.x);
-      if (Math.abs(angDiff(ta, F.a)) < 0.6) aim = ta;
+      if (Math.abs(angDiff(ta, F.a)) < 0.6) { aim = ta; clean = pirates.includes(target) && Math.abs(angDiff(ta, F.a)) < CLEAN_AIM; }
     }
     const nx = -Math.sin(F.a), ny = Math.cos(F.a), nose = s.size * 1.2;
     for (const [o, da] of offs.slice(0, barrels)) {
       for (let k = 0; k < gun.pellets; k++) {
         const a = aim + da + (k - (gun.pellets - 1) / 2) * gun.spread + (gun.jitter ? rand(-gun.jitter, gun.jitter) : 0);
         shots.push({ x: F.x + Math.cos(F.a) * nose + nx * o, y: F.y + Math.sin(F.a) * nose + ny * o, c: R && rid !== 'slug' ? R.color : C[gun.color], heavy: gun.dmg > 2 || rid === 'ap',
-                     vx: Math.cos(a) * gun.speed + F.vx * 0.5, vy: Math.sin(a) * gun.speed + F.vy * 0.5, life: gun.life, dmg: s.dmg * gun.dmg * (R ? R.dmg : 1),
-                     ap: !!(R && R.ap), burst: R && R.burst || 0 });
+                     vx: Math.cos(a) * gun.speed + F.vx * 0.5, vy: Math.sin(a) * gun.speed + F.vy * 0.5, life: gun.life, dmg: s.dmg * gun.dmg * (R ? R.dmg : 1) * (clean ? CLEAN_K : 1),
+                     ap: !!(R && R.ap), burst: R && R.burst || 0, kind: gun.kind, clean });
       }
     }
     sfx.shot();
@@ -3645,7 +3725,7 @@ h1 {
     const s = ship(), cost = shieldBat(s);
     if (save.bat < cost) { if (throttle('shieldbat', 1500)) toast(`Not enough battery for the shield: it needs ${cost}.`, 'bad', 1800); return; }
     save.bat -= cost;
-    F.barrier = shieldTime(s); F.shieldCd = shieldRecharge(s);
+    F.barrier = shieldTime(s); F.shieldCd = F.shCdMax = shieldRecharge(s); F.shHp = F.shMax = shieldCap(s);
     unlockAudio(); tone(420, 0.35, 'sine', 0.08, 880); buzz(10);
   }
   function startJump() {
@@ -3762,9 +3842,7 @@ h1 {
       if (q.hp <= 0) return;
       // a warlord's shield stops a missile, all but half of a heavy torpedo's blast
       if (q.shieldT > 0) { if (!A.ap) { sparks.push({ x: m.x, y: m.y, vx: rand(-80, 80), vy: rand(-80, 80), life: 0, max: 0.4, r: 3, color: C.ice }); return; } dmg *= 0.5; }
-      q.hp -= dmg; q.flash = 0.1;
-      if (q.boss) bossPhase(q);
-      if (q.hp <= 0) killPirate(q);
+      harmPirate(q, dmg, { kind: 'missile', ap: !!A.ap }); q.flash = 0.1;
     };
     if (A.blast) {
       boom(m.x, m.y, A.blast * 0.45, C.coral); boom(m.x, m.y, A.blast * 0.3, C.brass); sfx.boom(40); buzz(30);
@@ -4143,9 +4221,9 @@ h1 {
     if (spawnT <= 0 && !F.dead && !F.jump) {
       spawnT = 1;
       const sec = SEC[SYS.sec], dz = dangerAt(F.x, F.y, t), calm = t < calmUntil;
-      const maxP = dz > 0 ? (calm ? 1 : 1 + Math.floor(dz * 3.5) + (SYS.sec === 'none' ? 2 : 0)) : 0;
+      // one fight at a time: nothing new turns up while pirates are still on you
       const chance = (0.05 + 0.2 * dz) * sec.rate * (calm ? 0.15 : 1) * (s.perk === 'stealth' ? 0.6 : 1) * (s.mod === 'veil' ? 0.5 : 1);
-      if (pirates.filter(p => !p.flee && !p.pack && !p.mission && p.kind !== 'fighter').length < maxP && Math.random() < chance) spawnPirate(dz, calm);
+      if (dz > 0 && !pirates.some(p => !p.flee && p.kind !== 'fighter') && Math.random() < chance) spawnPirate(dz, calm);
     }
     updateTraffic(t, dt);
     for (const p of pirates) {
@@ -4175,21 +4253,39 @@ h1 {
       // stalkers stay cloaked until you are close, or while they fire or are hit
       if (K.cloak) { if (dYou < 480 || p.flash > 0) p.unveil = 1.6; p.unveil = Math.max(0, p.unveil - dt); p.vis += ((p.unveil > 0 ? 1 : 0.1) - p.vis) * Math.min(1, dt * 4); }
       if (p.shieldT > 0) p.shieldT -= dt;
+      if (p.spMax) { p.calmT += dt; if (p.calmT > PSH_DELAY && p.sp < p.spMax) p.sp = Math.min(p.spMax, p.sp + p.spMax * PSH_REGEN * dt); }
       p.fireT -= dt; p.turT -= dt;
       const armed = !F.dead && !p.flee && ns.d > 750 && (!K.cloak || p.unveil > 0);
       if (armed && K.guns && d < 580 + K.r && Math.abs(angDiff(Math.atan2(dy, dx), p.a)) < 0.35 && p.fireT <= 0) {
         for (let gi = 0; gi < K.guns; gi++) {
           const k = gi - (K.guns - 1) / 2, a = Math.atan2(dy, dx) + k * (K.spread || 0) + rand(-0.06, 0.06), o = K.guns > 1 ? k * K.r * 0.8 / (K.guns - 1) : 0;
-          bolts.push({ x: p.x + Math.cos(p.a) * K.r - Math.sin(p.a) * o, y: p.y + Math.sin(p.a) * K.r + Math.cos(p.a) * o, vx: Math.cos(a) * 430 + p.vx * 0.4, vy: Math.sin(a) * 430 + p.vy * 0.4, life: 1.4 + K.r / 430 });
+          bolts.push({ x: p.x + Math.cos(p.a) * K.r - Math.sin(p.a) * o, y: p.y + Math.sin(p.a) * K.r + Math.cos(p.a) * o, vx: Math.cos(a) * 430 + p.vx * 0.4, vy: Math.sin(a) * 430 + p.vy * 0.4, life: 1.4 + K.r / 430, dmg: pirateDmg(p) });
         }
         p.fireT = p.fireInt * rand(0.8, 1.25);
+      }
+      // the heavy shot: the pirate holds its aim for HEAVY_CHARGE seconds (a glow and a red sight line), then fires
+      // one slow, heavy slug where you are. Shield it, slip aside, or break the charge with a missile or a burst of fire.
+      if ((K.heavy || p.ace) && !K.boss && armed) {
+        if (p.charge > 0) {
+          p.charge -= dt;
+          const k = Math.max(0, 1 - dt * 3); p.vx *= k; p.vy *= k;
+          p.a += clamp(angDiff(Math.atan2(dy, dx), p.a), -1.2 * dt, 1.2 * dt);
+          if (p.charge <= 0) {
+            const a = Math.atan2(dy, dx);
+            bolts.push({ heavy: true, x: p.x + Math.cos(a) * K.r, y: p.y + Math.sin(a) * K.r, vx: Math.cos(a) * HEAVY_SPEED, vy: Math.sin(a) * HEAVY_SPEED, life: 1.8, dmg: pirateDmg(p) * HEAVY_MULT });
+            p.heavyT = HEAVY_EVERY * rand(0.85, 1.2); noise(0.25, 0.12, 300); tone(140, 0.3, 'sawtooth', 0.05, 60);
+          }
+        } else if ((p.heavyT -= dt) <= 0 && d < 680 && Math.abs(angDiff(Math.atan2(dy, dx), p.a)) < 0.8) {
+          p.charge = HEAVY_CHARGE; p.chargeHit = 0; tone(200, HEAVY_CHARGE, 'sawtooth', 0.025, 700);
+          if (throttle('heavywarn', 9000)) toast('Heavy shot charging! Shield up, slip aside, or break it with a missile.', 'bad', 2000);
+        }
       }
       // torpedoes: slow, homing, and they can be shot down
       if (K.torp && armed && d < 1300 + K.r && (p.torpT -= dt) <= 0) {
         p.torpT = K.torpInt * rand(0.85, 1.2) * (p.phase ? 0.8 : 1);
         for (let i = 0; i < K.torp; i++) {
           const a = p.a + (i - (K.torp - 1) / 2) * 0.5 + rand(-0.1, 0.1);
-          bolts.push({ torp: true, x: p.x + Math.cos(a) * K.r * 0.6, y: p.y + Math.sin(a) * K.r * 0.6, vx: Math.cos(a) * 160 + p.vx * 0.5, vy: Math.sin(a) * 160 + p.vy * 0.5, life: 6.5, dmg: 3, tgt });
+          bolts.push({ torp: true, x: p.x + Math.cos(a) * K.r * 0.6, y: p.y + Math.sin(a) * K.r * 0.6, vx: Math.cos(a) * 160 + p.vx * 0.5, vy: Math.sin(a) * 160 + p.vy * 0.5, life: 6.5, dmg: 3 * pirateDmg(p) / (K.dmg || 1), tgt });
         }
         if (throttle('torpwarn', 5000)) toast('Torpedoes inbound! Shoot them down or raise your shield.', 'bad', 1800);
         tone(220, 0.25, 'square', 0.03, 140);
@@ -4203,7 +4299,7 @@ h1 {
           else if (B.t < BEAM_CHARGE + BEAM_FIRE) {
             if (!B.lit) { B.lit = true; noise(0.5, 0.08, 900); buzz(30); }
             const x0 = p.x + Math.cos(B.a) * K.r * 0.7, y0 = p.y + Math.sin(B.a) * K.r * 0.7;
-            if (!F.dead && segDist(F.x, F.y, x0, y0, B.a, BEAM_LEN) < BEAM_W + s.size * 0.6) hit(4);
+            if (!F.dead && segDist(F.x, F.y, x0, y0, B.a, BEAM_LEN) < BEAM_W + s.size * 0.6 && (B.hitT = (B.hitT || 0) - dt) <= 0) { B.hitT = 0.25; hit(1.3 * pirateDmg(p)); }
             for (const c of [...convoys]) if (segDist(c.x, c.y, x0, y0, B.a, BEAM_LEN) < BEAM_W + CONVOY_R) hitConvoy(c, 10 * dt);
           } else { p.beam = null; p.beamT = K.beam * rand(0.85, 1.15) * (p.phase ? 0.8 : 1); }
         } else if (armed && d < 1500 && (p.beamT -= dt) <= 0) {
@@ -4216,7 +4312,7 @@ h1 {
         p.aim += clamp(angDiff(Math.atan2(dy, dx) - p.a, p.aim), -4 * dt, 4 * dt);
         if (armed && d < 650 + K.r * 0.6 && p.turT <= 0) {
           const lead = d / 520, a = Math.atan2(ty + (tgt ? tgt.vy : F.vy) * lead - p.y, tx + (tgt ? tgt.vx : F.vx) * lead - p.x) + rand(-0.05, 0.05);
-          bolts.push({ x: p.x + Math.cos(a) * K.r * 0.5, y: p.y + Math.sin(a) * K.r * 0.5, vx: Math.cos(a) * 520, vy: Math.sin(a) * 520, life: 1.3 + K.r / 1000 });
+          bolts.push({ x: p.x + Math.cos(a) * K.r * 0.5, y: p.y + Math.sin(a) * K.r * 0.5, vx: Math.cos(a) * 520, vy: Math.sin(a) * 520, life: 1.3 + K.r / 1000, dmg: pirateDmg(p) * 0.8 });
           p.turT = 1.1 / K.tur * rand(0.8, 1.2) * (K.boss ? 1.4 : 1);
         }
       }
@@ -4245,12 +4341,11 @@ h1 {
         if (p.hp <= 0 || !hitsPirate(p, b.x, b.y, 3 + (b.burst || 0))) continue;
         b.life = 0; p.flash = 0.06;
         if (b.burst > 0) for (let i = 0; i < 4; i++) sparks.push({ x: b.x, y: b.y, vx: rand(-140, 140), vy: rand(-140, 140), life: 0, max: 0.3, r: 2.2, color: '#ffb070' });
+        if (b.clean) for (let i = 0; i < 3; i++) sparks.push({ x: b.x, y: b.y, vx: rand(-110, 110), vy: rand(-110, 110), life: 0, max: 0.28, r: 2, color: '#ffffff' });
         // a boss's shield turns shots aside; armour-piercing rounds get half their damage through
         let dmg = b.dmg;
         if (p.shieldT > 0) { if (!b.ap) { sparks.push({ x: b.x, y: b.y, vx: rand(-80, 80), vy: rand(-80, 80), life: 0, max: 0.3, r: 2.5, color: C.ice }); break; } dmg *= 0.5; }
-        p.hp -= dmg;
-        if (p.boss) bossPhase(p);
-        if (p.hp <= 0) killPirate(p);
+        harmPirate(p, dmg, { kind: b.kind, ap: b.ap });
         break;
       }
       if (b.life <= 0) continue;
@@ -4284,7 +4379,7 @@ h1 {
         if (!reduceMotion && Math.random() < 0.5) sparks.push({ x: b.x, y: b.y, vx: -b.vx * 0.2 + rand(-20, 20), vy: -b.vy * 0.2 + rand(-20, 20), life: 0, max: 0.45, r: 2.2, color: '#ff9a60' });
       }
       b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
-      if (!F.dead && b.life > 0 && Math.hypot(b.x - F.x, b.y - F.y) < s.size * 0.8 + 4 + (b.torp ? 6 : 0)) { b.life = 0; hit(b.dmg || 1); if (b.torp) boom(b.x, b.y, 18, '#ff9a60'); }
+      if (!F.dead && b.life > 0 && Math.hypot(b.x - F.x, b.y - F.y) < s.size * 0.8 + 4 + (b.torp ? 6 : b.heavy ? 5 : 0)) { b.life = 0; hit(b.dmg || 1); if (b.torp || b.heavy) boom(b.x, b.y, 18, '#ff9a60'); }
       if (b.life > 0) for (const c of convoys) {
         if (Math.hypot(b.x - c.x, b.y - c.y) > CONVOY_R) continue;
         b.life = 0; if (b.torp) boom(b.x, b.y, 18, '#ff9a60');
@@ -6886,10 +6981,23 @@ h1 {
                { thrust: 0.7, pt, bank: bankOf(p, K.turn, dt), model, accent: p.ace ? '#8a7aa8' : K.boss ? '#c84a3a' : '#b0786a', flame: p.ace ? '#b6a8ff' : K.flame, canopy: '#5a1a14', aim: K.tur ? p.aim : null, lights: K.size > 30 });
       if (cloaked) ctx.globalAlpha = 1;
       if (K.boss) { drawBossFx(p, K, pt); continue; }
-      if (!p.ace && K.size > 30 && p.hp < p.maxHp) {
-        const w = K.size * 1.4, frac = Math.max(0, p.hp / p.maxHp);
-        ctx.fillStyle = 'rgba(5,7,12,0.75)'; ctx.fillRect(p.x - w / 2, p.y - K.size * 1.3, w, 5 / Z);
-        ctx.fillStyle = C.coral; ctx.fillRect(p.x - w / 2, p.y - K.size * 1.3, w * frac, 5 / Z);
+      // a heavy shot charging: a glow at the nose and a sight line on you that brightens until it fires
+      if (p.charge > 0 && F) {
+        const k = 1 - p.charge / HEAVY_CHARGE, a = Math.atan2(F.y - p.y, F.x - p.x), nx = p.x + Math.cos(a) * K.r, ny = p.y + Math.sin(a) * K.r;
+        ctx.globalCompositeOperation = 'lighter';
+        glow(ctx, nx, ny, 10 + 26 * k, '#ff5a3a', 0.35 + 0.5 * k);
+        ctx.strokeStyle = rgba('#ff5a4a', 0.12 + 0.4 * k); ctx.lineWidth = (1 + 1.5 * k) / Z; ctx.setLineDash([10 / Z, 8 / Z]);
+        ctx.beginPath(); ctx.moveTo(nx, ny); ctx.lineTo(F.x, F.y); ctx.stroke(); ctx.setLineDash([]);
+        ctx.globalCompositeOperation = 'source-over';
+      }
+      // an energy screen flickers where it is hit
+      if (p.sp > 0 && p.flash > 0) { ctx.strokeStyle = rgba(C.ice, 0.55); ctx.lineWidth = 2 / Z; ctx.beginPath(); ctx.arc(p.x, p.y, K.r * 1.35, 0, TAU); ctx.stroke(); }
+      // hull (brass when armoured) and screen bars, once it has been hit
+      if (!p.ace && (p.hp < p.maxHp || p.sp < p.spMax)) {
+        const w = Math.max(26, K.size * 1.4), frac = Math.max(0, p.hp / p.maxHp), y = p.y - Math.max(22, K.size * 1.3);
+        ctx.fillStyle = 'rgba(5,7,12,0.75)'; ctx.fillRect(p.x - w / 2, y, w, 4 / Z);
+        ctx.fillStyle = K.armor ? '#d0a868' : C.coral; ctx.fillRect(p.x - w / 2, y, w * frac, 4 / Z);
+        if (p.spMax) { ctx.fillStyle = 'rgba(5,7,12,0.75)'; ctx.fillRect(p.x - w / 2, y - 5 / Z, w, 3 / Z); ctx.fillStyle = C.ice; ctx.fillRect(p.x - w / 2, y - 5 / Z, w * Math.max(0, p.sp / p.spMax), 3 / Z); }
       }
       if (p.ace) {
         const w = 54, frac = Math.max(0, p.hp / p.maxHp);
@@ -6913,7 +7021,7 @@ h1 {
       for (const w of wing) if (w.out) drawShip(ctx, w.x, w.y, w.a, PIRATE_MODELS.fighter.shape, 10, look.base, { ...look, thrust: 0.8, pt, lights: true, model: PIRATE_MODELS.fighter });
       if (F.mending > 0) drawDrones(sd, pt, Z);
       if (F.barrier > 0) {
-        const fade = F.barrier < 0.7 && !reduceMotion ? (Math.floor(pt * 16) % 2 ? 0.35 : 1) : 1, R = sd.size * 2.4;
+        const fade = (F.barrier < 0.7 && !reduceMotion ? (Math.floor(pt * 16) % 2 ? 0.35 : 1) : 1) * (0.35 + 0.65 * clamp(F.shHp / (F.shMax || 1), 0, 1)), R = sd.size * 2.4;
         ctx.globalCompositeOperation = 'lighter'; glow(ctx, F.x, F.y, R * 1.3, C.ice, 0.1 * fade);
         const bg = ctx.createRadialGradient(F.x, F.y, R * 0.5, F.x, F.y, R);
         bg.addColorStop(0, rgba(C.ice, 0)); bg.addColorStop(0.85, rgba(C.ice, 0.06 * fade)); bg.addColorStop(1, rgba(C.ice, 0.28 * fade));
@@ -6936,11 +7044,11 @@ h1 {
     ctx.strokeStyle = '#fffaf0'; ctx.lineWidth = 1.5; ctx.beginPath();
     for (const b of shots) { ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - b.vx * 0.016, b.y - b.vy * 0.016); }
     ctx.stroke();
-    for (const b of bolts) { if (b.torp) { glow(ctx, b.x, b.y, 30, '#ff5a3a', 0.55); glow(ctx, b.x, b.y, 12, '#ffd0a0', 0.9); } else glow(ctx, b.x, b.y, 13, '#ff9a60', 0.6); }
+    for (const b of bolts) { if (b.torp) { glow(ctx, b.x, b.y, 30, '#ff5a3a', 0.55); glow(ctx, b.x, b.y, 12, '#ffd0a0', 0.9); } else if (b.heavy) { glow(ctx, b.x, b.y, 34, '#ff4a2a', 0.7); glow(ctx, b.x, b.y, 14, '#fff0d0', 0.9); } else glow(ctx, b.x, b.y, 13, '#ff9a60', 0.6); }
     // your missiles: a lit exhaust once the motor fires, then the body in its type's colour
     for (const m of missiles) if (m.lit <= 0) glow(ctx, m.x - Math.cos(m.a) * 7, m.y - Math.sin(m.a) * 7, AMMO[m.id].blast ? 26 : 15, '#ffb070', 0.7);
     ctx.globalCompositeOperation = 'source-over';
-    ctx.fillStyle = '#fff6e8'; for (const b of bolts) circle(ctx, b.x, b.y, b.torp ? 3.5 : 2);
+    ctx.fillStyle = '#fff6e8'; for (const b of bolts) circle(ctx, b.x, b.y, b.torp ? 3.5 : b.heavy ? 4.5 : 2);
     for (const m of missiles) {
       const A = AMMO[m.id], L = A.blast ? 13 : m.id === 'swarm' ? 6 : 9, ca = Math.cos(m.a), sa = Math.sin(m.a);
       ctx.strokeStyle = A.color; ctx.lineWidth = A.blast ? 4.5 : 2.8;
@@ -7306,11 +7414,11 @@ h1 {
         mb.setAttribute('aria-label', mAll ? `Launch a missile · ${mn} ${mn === 1 ? AMMO[mid].one : AMMO[mid].name.toLowerCase()} left. Hold to switch type.` : 'No missiles aboard');
       }
       const sb = $('shieldBtn'), state = F.barrier > 0 ? 'on' : F.shieldCd > 0 ? 'cool' : 'ready';
-      const p = state === 'cool' ? 1 - F.shieldCd / shieldRecharge(s) : 1, shKey = state + Math.round(p * 40);
+      const p = state === 'cool' ? clamp(1 - F.shieldCd / (F.shCdMax || shieldRecharge(s)), 0, 1) : state === 'on' ? clamp(F.shHp / (F.shMax || 1), 0, 1) : 1, shKey = state + Math.round(p * 40) + (state === 'on' ? Math.ceil(F.shHp) : '');
       if (hudCache.sh !== shKey) {
         hudCache.sh = shKey;
         sb.dataset.state = state; sb.style.setProperty('--p', p.toFixed(3));
-        $('shieldTxt').textContent = state === 'on' ? 'Up' : state === 'cool' ? Math.ceil(F.shieldCd) + 's' : 'Shield';
+        $('shieldTxt').textContent = state === 'on' ? 'Up ' + Math.ceil(F.shHp) : state === 'cool' ? Math.ceil(F.shieldCd) + 's' : 'Shield';
       }
       const [jx, jy] = navTarget ? navPos(nowS()) : [0, 0];
       const jState = F.dead ? 'off' : F.jump ? F.jump.phase : navTarget && Math.hypot(jx - F.x, jy - F.y) >= JUMP_MIN ? 'ready' : 'off';
