@@ -56,7 +56,7 @@ Then open http://127.0.0.1:5175. Locally the game saves to the browser's localSt
   - Finishing pays a one-time starter grant of 750 credits (`TUT_GRANT`). The card's Skip the guide link ends it early, and Replay the guide on the Services tab starts it again (without a second grant).
 - **Flight:**
   - Drag anywhere to steer. The speed bar sets speed, and its top notch is Cruise.
-  - Shield blocks all hits for a few seconds. Guns auto-aim at pirates.
+  - Shield soaks up hits for a few seconds, up to a pool (`shieldCap()`, shown on the button). Hit harder than that and it breaks, and recharges `SHIELD_BREAK_CD` seconds slower. Guns auto-aim at pirates, and hit `CLEAN_K` harder with the nose within `CLEAN_AIM` of the target.
   - Autopilot flies to the set course.
   - Jump charges the hyperdrive and carries you most of the way to the course in seconds. Pirates within 2.5 Gm block it.
   - Keyboard: A/D turn, W/S speed, X stop, Q shield, Space fire, J jump, G autopilot, E dock, land or use a gate, M map.
@@ -81,8 +81,14 @@ Then open http://127.0.0.1:5175. Locally the game saves to the browser's localSt
   - Low (Tarn, Scour, Halcyon, Ashfall, Thalassa): pirates turn up anywhere away from stations and gates.
   - Unsafe (Hollow, Carrion, Gloam, Nadir, Verge): pirates turn up often, in groups, with gunships, frigates and carriers, and packs roam as well.
   - `zoneDz()` gives pirate strength at a point; `dangerAt()` is the same where random pirates appear, and 0 elsewhere.
-- **Pirates:** `PIRATE_KIND` holds raiders, gunships (twin guns, about three times the hull), frigates (turrets that fire in any direction), carriers (turrets, and up to four fighters out at once) and fighters. Heavy ships drop more cargo and pay larger bounties.
+  - Fights are mostly one on one. Each level's `sizes` gives the odds of meeting 1 to 5 pirates at once (`groupSize()`): five happens only in unsafe space, about one time in 25. A new random group turns up only once the last one is gone or has fled.
+- **Pirates:** `PIRATE_KIND` holds raiders, gunships (twin guns, about three times the hull), frigates (turrets that fire in any direction), carriers (turrets, and up to two fighters out at once) and fighters. Heavy ships drop more cargo and pay larger bounties.
   - Interceptors are fast darts that fly through you instead of circling (`dart`). Bombers fire slow homing torpedoes (`torp`, 3 damage) that your guns can shoot down. Marauders are heavy brawlers with a fan of three guns (`spread`). Stalkers stay cloaked (`cloak`, `p.vis`) until you are within 480 units, they fire or they are hit; cloaked ships are left off the radar, edge arrows, auto-aim, turrets and fighters.
+  - **Fighting them:** each pirate's bolts do its kind's `dmg`, times the danger where it was met (`pirateDmg()`: up to 2.5 times at the most dangerous, and 35% more per depth). Bounties are `BOUNTY_K` higher to make up for smaller groups.
+    - `heavy` hulls (gunships, frigates, marauders, stalkers and bounty aces) stop now and then to charge a heavy shot: a glow at the nose and a red sight line for `HEAVY_CHARGE` seconds, then one slow slug at `HEAVY_MULT` times their damage. Shield it, slip aside, or break the charge with a missile or `HEAVY_BREAK` of its hull in fire.
+    - `armor` (gunships, frigates, carriers, marauders): energy bolts lose that share of their damage, kinetic rounds half of it, and armour-piercing rounds and missiles none. Their hull bar is brass.
+    - `shield` (interceptors, bombers, stalkers): an energy screen worth that share of the hull, shown as a blue bar. Energy bolts strip it at 1.5 times, rounds at 0.55 times, missiles at full. It comes back after `PSH_DELAY` seconds without a hit.
+    - `harmPirate()` applies all of this to every hit, and `threatLabel()` rates a group against your ship as Easy, Even, Hard or Deadly in the contact toast.
   - Each security level's `mix` sets how often wingmen are interceptors, bombers or stalkers, and how often a raider lead is a marauder (`groupKinds()`). High security has none.
   - Bosses (`boss: true`) are met only through warlord hunts and adventures: the Dreadmaw (pirate dreadnought, 140 units), Basilisk (lance cruiser, 110), Hydra (supercarrier, 210) and Red Throne (flagship, 270). Their hull comes from `bossHp()`, and shots hit anywhere on the long hull (`hitsPirate()`, an ellipse); the hull is solid and shoves you aside.
   - At two thirds and one third of its hull (`BOSS_PHASES`) a boss raises a shield for `BOSS_SHIELD_S` seconds, fires faster and calls the escorts listed in its `escorts`. A `beam` boss charges a lance (a red line for `BEAM_CHARGE` seconds that swings slowly after you), then fires it for `BEAM_FIRE` seconds. Bosses keep their distance and turn broadside. A boss dies in a string of blasts (`blasts`) and drops rare ores.
