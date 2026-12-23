@@ -60,7 +60,7 @@ Then open http://127.0.0.1:5175. Locally the game saves to the browser's localSt
   - Autopilot flies to the set course.
   - Jump charges the hyperdrive and carries you most of the way to the course in seconds. Pirates within 2.5 Gm block it.
   - Keyboard: A/D turn, W/S speed, X stop, Q shield, Space fire, J jump, G autopilot, E dock, land or use a gate, M map.
-  - Pinch two fingers together in flight to zoom out (on a desktop, scroll down), as far as `ZOOM_OUT` (2.5 times the default view). Pinch on past that, to `PINCH_OPEN` of it, or keep scrolling, and the map opens. In the map of your own system, pinching or scrolling in past its closest zoom with your ship on screen goes back to flying, at the widest zoom (`mapBackToShip()`).
+  - Pinch two fingers together in flight to zoom out (on a desktop, scroll down), as far as `ZOOM_OUT` (four times the default view across). Reaching it never opens the map: a new pinch that starts at the widest zoom (`pinch.atMax`) and goes on to `PINCH_OPEN` of it does, as does a new scroll after a pause of `WHEEL_GAP` ms. The map closes the same way: in your own system, once it is zoomed all the way in, a new pinch or scroll in with your ship on screen goes back to flying at the widest zoom (`mapBackToShip()`).
   - The camera frames the ship by its size (`sizeZoom()`): bigger ships fly further out. Spreading two fingers (or scrolling up) zooms in, up to `zoomInMax()`, and the zoom (`zoomUser`) stays until you pinch again.
 - **Systems:** the systems are joined by jump gates, and each gate charges a toll.
   - **Tamsin:** the yellow home system.

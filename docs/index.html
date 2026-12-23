@@ -816,7 +816,7 @@ h1 {
         <li><span class="ci"><svg class="i"><use href="#i-target"/></svg></span><div><b>Read the pirate</b><p>A red sight line means a heavy shot is coming: shield up, slip aside, or break it with a missile. Brass hull bars mean armour (use armour-piercing rounds or missiles); a blue bar is an energy screen (energy guns strip it, and it comes back if you let up).</p></div></li>
         <li><span class="ci"><svg class="i"><use href="#i-missile"/></svg></span><div><b>Missiles and rounds</b><p>Tap the missile button to launch one at the pirate nearest your nose; hold it to switch missile type. Energy guns run on the battery. Kinetic guns fire rounds, and the Fire button counts what is left. Buy both in the Armory on the Services tab.</p></div></li>
         <li><span class="ci"><svg class="i"><use href="#i-jump"/></svg></span><div><b>Jump across the system</b><p>Set a course on the map, then tap Jump. The hyperdrive charges for two seconds and drops you out near your destination. Pirates close by block it.</p></div></li>
-        <li><span class="ci"><svg class="i"><use href="#i-map"/></svg></span><div><b>Pinch to zoom out to the map</b><p>Pinch two fingers together to see further around you, and keep pinching to pull back into the system map; spread them on your ship in the map to fly again, centred on you. Drag it to look around, pinch to zoom, and pinch out past the whole system for the star chart.</p></div></li>
+        <li><span class="ci"><svg class="i"><use href="#i-map"/></svg></span><div><b>Pinch to zoom out to the map</b><p>Pinch two fingers together to see further around you. Once you are all the way out, pinch again to pull back into the system map; zoom the map all the way in on your ship, then spread your fingers again to fly, centred on you. Drag it to look around, pinch to zoom, and pinch out past the whole system for the star chart.</p></div></li>
         <li><span class="ci"><svg class="i"><use href="#i-auto"/></svg></span><div><b>Let the autopilot fly</b><p>Pick a station or mission on the map, then tap Autopilot. Steer to take back control.</p></div></li>
         <li><span class="ci"><svg class="i"><use href="#i-fuel"/></svg></span><div><b>Watch your fuel and battery</b><p>The gold gauge is fuel: engines burn it, faster in cruise. The blue one is battery for guns and the shield. Tap the gauges for options, and refuel on the Services tab.</p></div></li>
       </ul>
@@ -9509,7 +9509,8 @@ h1 {
   const mapWorld = (sx, sy) => { const k = mapScale(); return [mapCX + (sx - mapW / 2) / k, mapCY + (sy - mapH / 2) / k]; };
   // in flight, zooming your own system's map in past its closest zoom with your ship in view goes back to flying,
   // at the flight view's widest zoom, so zooming in and out runs smoothly between the two
-  let mapWheelIn = 0;
+  let mapWheelIn = 0, mapWheelLast = 0, mapWheelAtMax = false;
+  const atMapMax = () => mapZ >= mapMaxZ() * 0.999;
   function mapBackToShip() {
     if (mode !== 'flying' || !mapWasFlying || !F || mapView !== 'sys' || mapSys !== SYS.id) return false;
     const k = mapScale(), [ox, oy] = mapOrigin(), x = ox + F.x * k, y = oy + F.y * k;
@@ -9526,7 +9527,7 @@ h1 {
     try { mapC.setPointerCapture(e.pointerId); } catch {}
     const p = mapXY(e); mapPtr.set(e.pointerId, p); mapAnim = null;
     if (mapPtr.size === 1) mapGest = { tap: true, sx: p[0], sy: p[1], last: p };
-    else if (mapPtr.size === 2 && mapView === 'sys') { const q = mapPair(), [wx, wy] = mapWorld(q.mx, q.my); mapGest = { d0: q.d, z0: mapZ, wx, wy }; }
+    else if (mapPtr.size === 2 && mapView === 'sys') { const q = mapPair(), [wx, wy] = mapWorld(q.mx, q.my); mapGest = { d0: q.d, z0: mapZ, wx, wy, atMax: atMapMax() }; }
     else if (mapPtr.size === 2) { const q = mapPair(), [cx, cy] = chartAt(q.mx, q.my); mapGest = { d0: q.d, cz0: chartZ, cx, cy, chart: true }; }
     else if (mapGest) mapGest.tap = false;
   });
@@ -9552,7 +9553,7 @@ h1 {
     } else if (mapPtr.size >= 2 && mapGest.d0) {
       const q = mapPair(), z = mapGest.z0 * q.d / mapGest.d0;
       if (z < 0.7 && mapZ <= 1.001) { mapToChart(); return; }   // pinched out past the whole system
-      if (z > mapMaxZ() * 1.35 && mapBackToShip()) return;       // pinched in past the closest zoom, onto your ship
+      if (mapGest.atMax && z > mapMaxZ() * 1.35 && mapBackToShip()) return;   // a new pinch in from the closest zoom, onto your ship
       mapZoomAt(z, mapGest.wx, mapGest.wy, q.mx, q.my);
     }
   });
@@ -9571,7 +9572,10 @@ h1 {
     mapAnim = null;
     const [sx, sy] = mapXY(e), [wx, wy] = mapWorld(sx, sy), z = mapZ * Math.exp(-e.deltaY * 0.0015);
     if (z < 0.85 && mapZ <= 1.001) { mapToChart(); return; }
-    if (e.deltaY < 0 && mapZ >= mapMaxZ() * 0.999) { if ((mapWheelIn -= e.deltaY) > 160 && mapBackToShip()) return; } else mapWheelIn = 0;
+    const now = performance.now();
+    if (now - mapWheelLast > WHEEL_GAP) mapWheelAtMax = atMapMax();
+    mapWheelLast = now;
+    if (e.deltaY < 0 && atMapMax() && mapWheelAtMax) { if ((mapWheelIn -= e.deltaY) > 160 && mapBackToShip()) return; } else mapWheelIn = 0;
     mapZoomAt(z, wx, wy, sx, sy);
   }, { passive: false });
   $('mapHomeBtn').addEventListener('click', () => {
@@ -9606,9 +9610,12 @@ h1 {
   // fingers down on the flight view; with two, pinch.v is how far past the widest zoom they pinch (below 1 heads for the map)
   const flightPtr = new Map();
   let pinch = null, wheelOut = 0;
-  // ZOOM_OUT: the widest the flight view goes (2.5 times as much space as the default); pinching on past it to
-  // PINCH_OPEN of it opens the system map
-  const ZOOM_OUT = 0.4, PINCH_OPEN = 0.75;
+  // ZOOM_OUT: the widest the flight view goes (four times as much space across as the default). The map opens only
+  // with a new pinch (or a new scroll, after a pause) that starts at the widest zoom and goes on to PINCH_OPEN of it,
+  // so reaching the widest zoom never opens the map by itself.
+  const ZOOM_OUT = 0.25, PINCH_OPEN = 0.75, WHEEL_GAP = 350;
+  const atZoomOut = () => zoomUser <= ZOOM_OUT * 1.001;
+  let wheelLast = 0, wheelAtMax = false;
   // Bigger ships fly with the camera further out (sizeZoom), so a 56-unit battleship fills about as much of the
   // screen as a small one does at twice its length. zoomUser is the player's own zoom on top, from ZOOM_OUT out to
   // zoomInMax() in, 1 by default; pinching on past ZOOM_OUT shrinks the view toward the map.
@@ -9622,7 +9629,7 @@ h1 {
     try { cvs.setPointerCapture(e.pointerId); } catch {}
     if (flightPtr.size === 2) {
       const [a, b] = [...flightPtr.values()];
-      pinch = { d0: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z0: zoomUser, v: 1 };
+      pinch = { d0: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z0: zoomUser, v: 1, atMax: atZoomOut() };
       stick.id = null; stick.x = stick.y = 0;
       return;
     }
@@ -9634,8 +9641,8 @@ h1 {
     if (pinch && flightPtr.size >= 2) {
       const [a, b] = [...flightPtr.values()];
       const v = pinch.z0 * clamp(Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d0, 0.2, 4);
-      zoomUser = clamp(v, ZOOM_OUT, zoomInMax()); pinch.v = clamp(v / zoomUser, 0.5, 1);
-      if (v < ZOOM_OUT * PINCH_OPEN && mode === 'flying' && !paused) { pinch = null; flightPtr.clear(); openMap(); }
+      zoomUser = clamp(v, ZOOM_OUT, zoomInMax()); pinch.v = pinch.atMax ? clamp(v / zoomUser, 0.5, 1) : 1;
+      if (pinch.atMax && v < ZOOM_OUT * PINCH_OPEN && mode === 'flying' && !paused) { pinch = null; flightPtr.clear(); openMap(); }
       return;
     }
     if (e.pointerId !== stick.id) return;
@@ -9653,7 +9660,10 @@ h1 {
   cvs.addEventListener('wheel', e => {
     if (mode !== 'flying' || paused) return;
     e.preventDefault();
-    if (e.deltaY < 0 || zoomUser > ZOOM_OUT) { zoomUser = clamp(zoomUser * Math.exp(-e.deltaY * 0.0015), ZOOM_OUT, zoomInMax()); wheelOut = 0; return; }
+    const now = performance.now();
+    if (now - wheelLast > WHEEL_GAP) wheelAtMax = atZoomOut();
+    wheelLast = now;
+    if (e.deltaY < 0 || !atZoomOut() || !wheelAtMax) { zoomUser = clamp(zoomUser * Math.exp(-e.deltaY * 0.0015), ZOOM_OUT, zoomInMax()); wheelOut = 0; return; }
     wheelOut = Math.max(0, wheelOut + e.deltaY);
     if (wheelOut > 160) { wheelOut = 0; openMap(); }
   }, { passive: false });
