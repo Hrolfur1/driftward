@@ -816,7 +816,7 @@ h1 {
         <li><span class="ci"><svg class="i"><use href="#i-target"/></svg></span><div><b>Read the pirate</b><p>A red sight line means a heavy shot is coming: shield up, slip aside, or break it with a missile. Brass hull bars mean armour (use armour-piercing rounds or missiles); a blue bar is an energy screen (energy guns strip it, and it comes back if you let up).</p></div></li>
         <li><span class="ci"><svg class="i"><use href="#i-missile"/></svg></span><div><b>Missiles and rounds</b><p>Tap the missile button to launch one at the pirate nearest your nose; hold it to switch missile type. Energy guns run on the battery. Kinetic guns fire rounds, and the Fire button counts what is left. Buy both in the Armory on the Services tab.</p></div></li>
         <li><span class="ci"><svg class="i"><use href="#i-jump"/></svg></span><div><b>Jump across the system</b><p>Set a course on the map, then tap Jump. The hyperdrive charges for two seconds and drops you out near your destination. Pirates close by block it.</p></div></li>
-        <li><span class="ci"><svg class="i"><use href="#i-map"/></svg></span><div><b>Pinch to zoom out to the map</b><p>Pinch two fingers together to pull back into the system map, centred on you. Drag it to look around, pinch to zoom, and pinch out past the whole system for the star chart.</p></div></li>
+        <li><span class="ci"><svg class="i"><use href="#i-map"/></svg></span><div><b>Pinch to zoom out to the map</b><p>Pinch two fingers together to see further around you, and keep pinching to pull back into the system map, centred on you. Drag it to look around, pinch to zoom, and pinch out past the whole system for the star chart.</p></div></li>
         <li><span class="ci"><svg class="i"><use href="#i-auto"/></svg></span><div><b>Let the autopilot fly</b><p>Pick a station or mission on the map, then tap Autopilot. Steer to take back control.</p></div></li>
         <li><span class="ci"><svg class="i"><use href="#i-fuel"/></svg></span><div><b>Watch your fuel and battery</b><p>The gold gauge is fuel: engines burn it, faster in cruise. The blue one is battery for guns and the shield. Tap the gauges for options, and refuel on the Services tab.</p></div></li>
       </ul>
@@ -9591,13 +9591,15 @@ h1 {
   const keys = {};
   const stick = { id: null, bx: 0, by: 0, x: 0, y: 0 };
   let fireHeld = false;
-  // fingers down on the flight view; with two, pinch.v is the zoom they ask for (below 1 heads for the map)
+  // fingers down on the flight view; with two, pinch.v is how far past the widest zoom they pinch (below 1 heads for the map)
   const flightPtr = new Map();
   let pinch = null, wheelOut = 0;
-  const PINCH_OPEN = 0.62;
+  // ZOOM_OUT: the widest the flight view goes (2.5 times as much space as the default); pinching on past it to
+  // PINCH_OPEN of it opens the system map
+  const ZOOM_OUT = 0.4, PINCH_OPEN = 0.75;
   // Bigger ships fly with the camera further out (sizeZoom), so a 56-unit battleship fills about as much of the
-  // screen as a small one does at twice its length. zoomUser is the player's own zoom on top, from 1 (the default)
-  // in to zoomInMax(); pinching in below 1 shrinks the view toward the map instead.
+  // screen as a small one does at twice its length. zoomUser is the player's own zoom on top, from ZOOM_OUT out to
+  // zoomInMax() in, 1 by default; pinching on past ZOOM_OUT shrinks the view toward the map.
   let zoomUser = 1;
   const sizeZoom = () => clamp(Math.pow(18 / ship().size, 0.55), 0.27, 1.1);
   const zoomInMax = () => clamp(1.3 / sizeZoom(), 1.5, 2.6);
@@ -9620,8 +9622,8 @@ h1 {
     if (pinch && flightPtr.size >= 2) {
       const [a, b] = [...flightPtr.values()];
       const v = pinch.z0 * clamp(Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d0, 0.2, 4);
-      zoomUser = clamp(v, 1, zoomInMax()); pinch.v = Math.max(0.3, Math.min(1, v));
-      if (v < PINCH_OPEN && mode === 'flying' && !paused) { pinch = null; flightPtr.clear(); openMap(); }
+      zoomUser = clamp(v, ZOOM_OUT, zoomInMax()); pinch.v = clamp(v / zoomUser, 0.5, 1);
+      if (v < ZOOM_OUT * PINCH_OPEN && mode === 'flying' && !paused) { pinch = null; flightPtr.clear(); openMap(); }
       return;
     }
     if (e.pointerId !== stick.id) return;
@@ -9639,7 +9641,7 @@ h1 {
   cvs.addEventListener('wheel', e => {
     if (mode !== 'flying' || paused) return;
     e.preventDefault();
-    if (e.deltaY < 0 || zoomUser > 1) { zoomUser = clamp(zoomUser * Math.exp(-e.deltaY * 0.0015), 1, zoomInMax()); wheelOut = 0; return; }
+    if (e.deltaY < 0 || zoomUser > ZOOM_OUT) { zoomUser = clamp(zoomUser * Math.exp(-e.deltaY * 0.0015), ZOOM_OUT, zoomInMax()); wheelOut = 0; return; }
     wheelOut = Math.max(0, wheelOut + e.deltaY);
     if (wheelOut > 160) { wheelOut = 0; openMap(); }
   }, { passive: false });
