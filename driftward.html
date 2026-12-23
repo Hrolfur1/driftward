@@ -205,6 +205,8 @@ svg.i { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; s
 .toast.good::before { background: var(--brass); }
 .toast.bad::before { background: var(--coral); }
 .toast.news::before { background: var(--violet); }
+.toast.radio { font-style: italic; }
+.toast.radio::before { background: #8ab4ff; }
 @keyframes toastIn { from { opacity: 0; transform: translateY(-6px); } }
 
 /* ---------- station ---------- */
@@ -3442,7 +3444,7 @@ h1 {
   // damage to a pirate from your guns, turrets, fighters or missiles (src.kind: energy, kinetic or missile)
   function harmPirate(p, dmg, src) {
     const K = PIRATE_KIND[p.kind || 'raider'], kind = src.kind || 'energy';
-    p.flash = Math.max(p.flash, 0.06); p.calmT = 0;
+    p.flash = Math.max(p.flash, 0.06); p.calmT = 0; p.npcHit = src.npc || null;
     if (p.sp > 0) {
       const k = kind === 'energy' ? 1.5 : kind === 'kinetic' ? 0.55 : 1, take = dmg * k;
       if (kind === 'kinetic' && throttle('hint-psh', 600000)) toast('Energy screen: rounds barely scratch it. Energy guns and missiles strip it, and it comes back if you let up.', '', 3600);
@@ -3604,7 +3606,7 @@ h1 {
     const t = nowS(), sec = SEC[SYS.sec];
     packs = Array.from({ length: sec.packs }, () => newPack(t, true)); packT = 0; convoys = []; blasts = [];
     for (const w of wing) w.out = false;
-    law = [];
+    law = []; resetPilots();
     if (SYS.sec === 'high' && STATIONS.length > 1) for (let i = 0; i < 3; i++) {
       const a = pick(STATIONS), [x, y] = stationPos(a, t);
       law.push({ x: x + rand(-3000, 3000), y: y + rand(-3000, 3000), vx: 0, vy: 0, a: rand(0, TAU), to: pick(STATIONS.filter(s => s !== a)) });
@@ -3633,6 +3635,254 @@ h1 {
       c.vx += (Math.cos(c.a) * 300 - c.vx) * Math.min(1, dt); c.vy += (Math.sin(c.a) * 300 - c.vy) * Math.min(1, dt);
       c.x += c.vx * dt; c.y += c.vy * dt;
     }
+  }
+
+  // AI pilots: other captains going about their business, so a system feels lived in. Traders haul between stations
+  // and say on the radio what pays, miners work the belt, couriers come and go through the gates, bounty hunters
+  // chase pirate packs and join your fights (a pirate they finish off pays you half its bounty), and in low security
+  // and worse, pirates prey on traders: fly close and the pirate turns on you, and the trader you save tips you.
+  // Pilots are not saved. Each system gets a fresh crowd when you arrive, and pilots far from you are now and then
+  // moved onto your way so there is usually someone in sight.
+  const PILOT_FIRST = ['Hana', 'Odile', 'Bram', 'Teo', 'Sunniva', 'Ade', 'Corin', 'Mirela', 'Jory', 'Kasimir', 'Lune', 'Petra', 'Ravi', 'Ines', 'Tobiah', 'Yara',
+    'Gideon', 'Maud', 'Esme', 'Fenwick', 'Ola', 'Dace', 'Nadia', 'Hollis', 'Wren', 'Saoirse', 'Emeka', 'Liesl', 'Arlo', 'Pim'];
+  const PILOT_LAST = ['Rusk', 'Calloway', 'Ndiaye', 'Varga', 'Holm', 'Okonjo', 'Teller', 'Marsh', 'Quist', 'Delacroix', 'Brandvold', 'Sato', 'Fairweather', 'Ibarra',
+    'Kettle', 'Lindqvist', 'Moreau', 'Achebe', 'Strand', 'Pellegrino', 'Thorne', 'Vance', 'Ostrowski', 'Yilmaz', 'Grey'];
+  const PILOT_ROLE = {
+    trader: { name: 'Trader', col: '#e0cfa0', hp: 8 }, miner: { name: 'Miner', col: '#e3b467', hp: 8 }, courier: { name: 'Courier', col: '#9fd8ff', hp: 6 },
+    hunter: { name: 'Hunter', col: '#8ab4ff', hp: 12 }, pirate: { name: 'Pirate', col: '#ff7b6e', hp: 6 }
+  };
+  // how many of each a system holds, by security
+  const PILOT_MIX = { high: { trader: 5, miner: 2, courier: 2, hunter: 1 }, med: { trader: 4, miner: 2, courier: 1, hunter: 2 },
+                      low: { trader: 3, miner: 2, courier: 1, hunter: 2, pirate: 2 }, none: { trader: 2, miner: 1, hunter: 2, pirate: 3 } };
+  // the hulls each kind of pilot flies, the common ones listed more than once
+  const hullsFor = l => { const ok = l.filter(id => SH[id]); return ok.length ? ok : ['mule']; };
+  const PILOT_HULLS = {
+    trader: hullsFor(['mule', 'mule', 'mule', 'bulwark', 'bulwark', 'tortoise', 'tortoise', 'wellspring', 'moth', 'leviathan', 'argosy']),
+    miner: hullsFor(['prospector', 'prospector', 'burrow', 'burrow', 'ox', 'ox', 'dredger', 'quarry', 'colossus']),
+    courier: hullsFor(['courier', 'courier', 'heron', 'moth', 'pathfinder', 'lantern', 'horizon', 'drogue']),
+    hunter: hullsFor(['kestrel', 'kestrel', 'sentry', 'corsair', 'lancer', 'warden', 'hornet', 'mantis', 'paladin'])
+  };
+  const NEAR_PILOT = 3000, PILOT_CRUISE = 4.5, PILOT_SHOT = 760;
+  let pilots = [], npcShots = [], pilotT = 0, chatterT = 30;
+  const pilotModel = n => n.role === 'pirate' ? PIRATE_MODELS[n.kind] || PIRATE_MODELS.raider : SH[n.hull];
+  const pilotSize = n => n.role === 'pirate' ? PIRATE_KIND[n.kind].size : SH[n.hull].size * 1.2;
+  const pilotLabel = n => `${PILOT_ROLE[n.role].name} ${n.name}`;
+  const pilotUp = n => n.st === 'fly' || n.st === 'work' || n.st === 'skirm';
+  function makePilot(role, t, how) {
+    const R = PILOT_ROLE[role], n = { role, name: `${pick(PILOT_FIRST)} ${pick(PILOT_LAST)}`, x: 0, y: 0, v: 0, a: rand(0, TAU), st: 'fly', wait: 0,
+      hp: R.hp, maxHp: R.hp, fireT: rand(0, 1), flash: 0, trail: [], from: null, goal: null, talked: false };
+    if (role === 'pirate') { const mx = SEC[SYS.sec].mix || {}; n.kind = Math.random() < (mx.marauder || 0) ? 'marauder' : 'raider'; }
+    else n.hull = pick(PILOT_HULLS[role]);
+    const gates = SYS_GATES.filter(g => !g.rift);
+    if (how === 'gate' && !gates.length) how = STATIONS.length ? 'dock' : 'mid';
+    if (how === 'dock' && (!STATIONS.length || role === 'pirate')) how = 'mid';
+    if (how === 'dock') {
+      const s = pick(STATIONS); [n.x, n.y] = stationPos(s, t); n.st = 'docked'; n.dockAt = s; n.from = s; n.wait = rand(3, 25);
+    } else if (how === 'gate') {
+      const g = pick(gates), a = rand(0, TAU); n.x = g.pos[0] + Math.cos(a) * GATE_R * 0.4; n.y = g.pos[1] + Math.sin(a) * GATE_R * 0.4; n.a = a;
+      if (F && Math.hypot(n.x - F.x, n.y - F.y) < 4000) rings.push({ x: n.x, y: n.y, r: 20, grow: 900, life: 0, max: 0.5, color: C.ice });
+      n.goal = pilotGoal(n, t);
+    } else {
+      n.goal = pilotGoal(n, t);
+      const [gx, gy] = pilotGoalPos(n, t), a = rand(0, TAU), d = rand(3000, 22000);
+      n.x = clamp(gx + Math.cos(a) * d, -EDGE * 0.9, EDGE * 0.9); n.y = clamp(gy + Math.sin(a) * d, -EDGE * 0.9, EDGE * 0.9);
+      if (role === 'miner' && Math.random() < 0.5) { n.x = gx; n.y = gy; n.st = 'work'; n.wait = rand(5, 30); }
+    }
+    // a trader carries the good that pays best between where it comes from and where it goes
+    if (role === 'trader') pickCargo(n, t);
+    return n;
+  }
+  function pickCargo(n, t) {
+    n.good = pick(TRADE_GOODS).id; n.margin = 0;
+    const to = n.goal && n.goal.st, from = n.from || (STATIONS.length ? nearestStation(t, n.x, n.y).st : null);
+    if (!to || !from || to === from) return;
+    for (const g of TRADE_GOODS) { const m = sellPrice(to, g.id) - buyPrice(from, g.id); if (m > n.margin) { n.margin = m; n.good = g.id; } }
+  }
+  function pilotGoal(n, t) {
+    const sts = STATIONS, others = sts.filter(s => s !== n.from), gates = SYS_GATES.filter(g => !g.rift);
+    const roam = () => { const [x, y] = packSpot(t, false); return { pt: [x, y] }; };
+    const belt = () => { const a = rand(0, TAU), d = rand(BELT_IN, BELT_OUT); return { pt: [Math.cos(a) * d, Math.sin(a) * d] }; };
+    if (n.role === 'trader') return others.length && (Math.random() < 0.8 || !gates.length) ? { st: pick(others) } : gates.length ? { gate: pick(gates) } : sts.length ? { st: pick(sts) } : roam();
+    if (n.role === 'miner') return n.full && sts.length ? { st: nearestStation(t, n.x, n.y).st } : belt();
+    if (n.role === 'courier') return n.from && gates.length ? { gate: pick(gates) } : others.length ? { st: pick(others) } : gates.length ? { gate: pick(gates) } : roam();
+    if (n.role === 'hunter') { const pk = packs.filter(p => !p.hunted); return pk.length && Math.random() < 0.7 ? { pack: pick(pk) } : roam(); }
+    return roam();
+  }
+  function pilotGoalPos(n, t) {
+    const g = n.goal;
+    if (!g) return [n.x, n.y];
+    if (g.st) return stationPos(g.st, t);
+    if (g.gate) return g.gate.pos;
+    if (g.pack) return [g.pack.x, g.pack.y];
+    if (g.prey) return [g.prey.x, g.prey.y];
+    if (g.foe) return [g.foe.x, g.foe.y];
+    return g.pt;
+  }
+  function resetPilots() {
+    const t = nowS(), mix = PILOT_MIX[SYS.sec] || PILOT_MIX.high;
+    pilots = []; npcShots = []; pilotT = 0; chatterT = rand(20, 35);
+    for (const role in mix) {
+      // a system with no charted station gets only the ones who pass through: hunters, couriers and pirates
+      const n = STATIONS.length ? mix[role] : role === 'hunter' || role === 'pirate' ? mix[role] : role === 'courier' ? 1 : 0;
+      for (let i = 0; i < n; i++) pilots.push(makePilot(role, t, Math.random() < 0.4 ? 'dock' : 'mid'));
+    }
+  }
+  function radio(n, text, kind = 'radio', ms = 4200) { toast(`${pilotLabel(n)}: “${text}”`, kind, ms); }
+  function hurtPilot(n, dmg) {
+    n.hp -= dmg; n.flash = 0.08;
+    if (n.hp > 0) return;
+    n.st = 'gone'; n.wait = rand(40, 90);
+    const near = F && Math.hypot(n.x - F.x, n.y - F.y);
+    if (near < 4000) { boom(n.x, n.y, Math.max(20, pilotSize(n)), n.role === 'pirate' ? C.coral : C.brass); sfx.boom(14); }
+    if (n.role === 'trader') for (let i = 0, k = 2 + Math.floor(Math.random() * 3); i < k; i++)
+      cans.push({ x: n.x + rand(-20, 20), y: n.y + rand(-20, 20), vx: rand(-50, 50), vy: rand(-50, 50), good: n.good, qty: Math.ceil(rand(0.01, 3)), life: 60 });
+    if (near < 20000 && n.role !== 'pirate') toast(`${pilotLabel(n)} is gone. ${n.role === 'trader' ? 'Their cargo is adrift.' : ''}`, 'bad', 3000);
+  }
+  // a hunter's or a pirate's shot: hunters hit real pirates and pirate pilots, pirates hit the other pilots
+  function pilotFire(n, tx, ty) {
+    const a = Math.atan2(ty - n.y, tx - n.x) + rand(-0.05, 0.05), L = pilotSize(n);
+    npcShots.push({ x: n.x + Math.cos(n.a) * L, y: n.y + Math.sin(n.a) * L, vx: Math.cos(a) * PILOT_SHOT + Math.cos(n.a) * n.v * 0.5, vy: Math.sin(a) * PILOT_SHOT + Math.sin(n.a) * n.v * 0.5,
+                    life: 0.9, dmg: n.role === 'hunter' ? 0.55 : 0.6, pir: n.role === 'pirate', src: n.name });
+    if (F && Math.hypot(n.x - F.x, n.y - F.y) < 1400 && throttle('npcshot', 160)) sfx.shot();
+  }
+  function updatePilots(t, dt) {
+    const gates = SYS_GATES.filter(g => !g.rift), starKeep = Math.max(STAR_R, STAR_W) * 1.6 + 800;
+    for (let i = 0; i < pilots.length; i++) {
+      const n = pilots[i], M = pilotModel(n), D = n.role === 'pirate' ? { speed: 240 * PIRATE_KIND[n.kind].spd, turn: PIRATE_KIND[n.kind].turn } : SH[n.hull];
+      n.flash = Math.max(0, n.flash - dt);
+      if (n.st === 'gone') { if ((n.wait -= dt) <= 0) pilots[i] = makePilot(n.role, t, Math.random() < 0.5 ? 'gate' : 'dock'); continue; }
+      if (n.st === 'docked') {
+        [n.x, n.y] = stationPos(n.dockAt, t);
+        if ((n.wait -= dt) <= 0) { n.st = 'fly'; n.v = 60; n.full = false; n.goal = pilotGoal(n, t); if (n.role === 'trader') pickCargo(n, t); const [gx, gy] = pilotGoalPos(n, t); n.a = Math.atan2(gy - n.y, gx - n.x); }
+        continue;
+      }
+      const dp = F ? Math.hypot(n.x - F.x, n.y - F.y) : 1e9, nearYou = dp < NEAR_PILOT;
+      // hunters break off to fight any pirate close by; pirates look for a trader to rob
+      if (n.role === 'hunter' && !n.goal.foe) { const p = pirates.find(p => p.hp > 0 && !(p.vis < 0.5) && Math.hypot(p.x - n.x, p.y - n.y) < 1600) || pilots.find(o => o.role === 'pirate' && pilotUp(o) && Math.hypot(o.x - n.x, o.y - n.y) < 1600); if (p) { n.goal = { foe: p }; n.st = 'fly'; } }
+      if (n.role === 'pirate' && !n.goal.prey && (n.lookT = (n.lookT || 0) - dt) <= 0) {
+        n.lookT = 2;
+        const prey = pilots.find(o => (o.role === 'trader' || o.role === 'miner') && pilotUp(o) && !o.hunted && Math.hypot(o.x - n.x, o.y - n.y) < 14000 && nearestStation(t, o.x, o.y).d > 2500);
+        if (prey) { n.goal = { prey }; prey.hunted = n; }
+      }
+      if (n.goal.foe && (n.goal.foe.hp <= 0 || n.goal.foe.gone || n.goal.foe.st === 'gone' || Math.hypot(n.goal.foe.x - n.x, n.goal.foe.y - n.y) > 2600)) n.goal = pilotGoal(n, t);
+      // a pirate gives up on prey that is gone or has made it under a station's guns
+      if (n.goal.prey && (!pilotUp(n.goal.prey) || nearestStation(t, n.goal.prey.x, n.goal.prey.y).d < 1800)) { n.goal.prey.hunted = null; n.goal = pilotGoal(n, t); }
+      if (n.goal.pack && (n.goal.pack.gone || !packs.includes(n.goal.pack))) { n.st = 'fly'; n.goal = pilotGoal(n, t); }
+      // a pirate you come close to drops its prey and turns on you
+      if (n.role === 'pirate' && F && !F.dead && !F.jump && dp < 1300 * viewK() && t >= calmUntil && nearestStation(t, n.x, n.y).d > 2000) {
+        const p = makePirate(n.kind, n.x, n.y, Math.max(0.3, zoneDz(n.x, n.y, t))); p.a = n.a; p.vx = Math.cos(n.a) * n.v; p.vy = Math.sin(n.a) * n.v;
+        const prey = n.goal.prey;
+        if (prey) { prey.hunted = null; prey.saved = p; prey.flee = 0; }
+        toast(`${prey ? 'The pirate breaks off the ' + PILOT_ROLE[prey.role].name.toLowerCase() + ' and turns on you' : 'A pirate turns on you'} · ${threatLabel([p])}`, 'bad', 2400); sfx.warn();
+        n.st = 'gone'; n.wait = rand(60, 120); continue;
+      }
+      // a trader you saved thanks you once its attacker is dead
+      if (n.saved && !pirates.includes(n.saved)) {
+        if (n.saved.hp <= 0 && dp < 40000) { const tip = Math.round(rand(150, 400) * SYS.pay); save.credits += tip; addXP('trade', 6); radio(n, `That was close. Thank you, captain. Sending you ${fmt(tip)} credits for the trouble.`, 'good', 4600); }
+        n.saved = null;
+      }
+      if (n.st === 'work') {
+        // a miner cutting rock: it holds still, its beam on the rock, until the hold is full
+        n.v *= Math.max(0, 1 - dt * 2);
+        if ((n.wait -= dt) <= 0) { n.full = true; n.st = 'fly'; n.goal = pilotGoal(n, t); }
+        if (n.hunted) n.wait = Math.min(n.wait, 0);
+        continue;
+      }
+      const [gx, gy] = pilotGoalPos(n, t), dx = gx - n.x, dy = gy - n.y, d = Math.hypot(dx, dy) || 1;
+      let ux = dx / d, uy = dy / d, want = nearYou ? D.speed * 0.85 : D.speed * PILOT_CRUISE;
+      const r0 = Math.hypot(n.x, n.y);
+      if (r0 < starKeep && r0 > 1) { ux += n.x / r0 * 1.6; uy += n.y / r0 * 1.6; }
+      const g = n.goal;
+      if (g.foe || g.prey || n.st === 'skirm') {
+        // fighting: circle the target at gun range and fire when the nose is on it
+        if (d < 520) { const s = (i % 2 ? 1 : -1) * 0.9; const c = Math.cos(s), sn = Math.sin(s); [ux, uy] = [ux * c - uy * sn, ux * sn + uy * c]; }
+        if (d < 1500) want = D.speed * (n.role === 'pirate' ? 1.05 : 0.95);
+        if ((n.fireT -= dt) <= 0 && d < 640 && Math.abs(angDiff(Math.atan2(dy, dx), n.a)) < 1.2) { pilotFire(n, gx, gy); n.fireT = rand(0.45, 0.75); }
+        if (g.prey && d < 700 && !g.prey.flee) {
+          g.prey.flee = 1;
+          if (dp < 16000 && throttle('mayday', 20000)) toast(`Mayday from ${pilotLabel(g.prey)}: pirates on me, ${gm(dp)} from you!`, 'bad', 4200);
+        }
+      } else if (n.flee) want = D.speed * 1.1;
+      if (n.st === 'skirm') {
+        // a hunter against a whole pack, out of your sight: shots both ways, then one of them breaks
+        if (Math.random() < dt * 2.5) npcShots.push({ x: gx + rand(-80, 80), y: gy + rand(-80, 80), vx: -ux * 430, vy: -uy * 430, life: 1.2, dmg: 0, pir: true, src: '' });
+        if ((n.wait -= dt) <= 0) {
+          const pk = g.pack;
+          if (Math.random() < 0.55) {
+            pk.gone = true; packs = packs.filter(p => p !== pk);
+            if (dp < 4000) boom(pk.x, pk.y, 30, C.coral);
+            if (dp < 40000) radio(n, `Pirate pack broken up, ${gm(dp)} from you. Lanes are a little safer.`, 'good');
+            n.st = 'fly'; n.goal = pilotGoal(n, t);
+          } else hurtPilot(n, 99);
+        }
+      } else if (d < (g.st ? DOCK_R : g.gate ? GATE_R * 0.5 : g.pack ? 650 : g.foe || g.prey ? -1 : 300)) {
+        // arrived
+        if (g.st) { n.st = 'docked'; n.dockAt = g.st; n.from = g.st; n.wait = rand(10, 35); n.flee = 0; n.hunted = null; continue; }
+        if (g.gate) { if (dp < 4000) rings.push({ x: n.x, y: n.y, r: 20, grow: 900, life: 0, max: 0.5, color: C.ice }); n.st = 'gone'; n.wait = rand(15, 50); continue; }
+        if (g.pack) { n.st = 'skirm'; n.wait = rand(8, 14); g.pack.hunted = true; }
+        else if (n.role === 'miner' && !n.full) { n.st = 'work'; n.wait = rand(20, 40); continue; }
+        else n.goal = pilotGoal(n, t);
+      }
+      // a trader under attack runs for the nearest station
+      if (n.flee && n.hunted && !g.st && STATIONS.length) n.goal = { st: nearestStation(t, n.x, n.y).st };
+      if (n.flee && !n.hunted) n.flee = 0;
+      const ta = Math.atan2(uy, ux), turn = nearYou ? D.turn * 0.9 : 4;
+      n.a += clamp(angDiff(ta, n.a), -turn * dt, turn * dt);
+      if (!(g.foe || g.prey) && g.pt === undefined) want = Math.min(want, d * 0.9 + 80);
+      n.v += clamp(want - n.v, -600 * dt, (nearYou ? 260 : 1600) * dt);
+      n.x += Math.cos(n.a) * n.v * dt; n.y += Math.sin(n.a) * n.v * dt;
+    }
+    // shots between pilots, and hunters' shots at real pirates
+    for (const b of npcShots) {
+      b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
+      if (b.life <= 0 || !b.dmg) continue;
+      if (!b.pir) for (const p of pirates) if (p.hp > 0 && hitsPirate(p, b.x, b.y, 3)) { b.life = 0; harmPirate(p, b.dmg, { kind: 'energy', npc: b.src }); break; }
+      if (b.life > 0) for (const n of pilots) {
+        if (!pilotUp(n) || (n.role === 'pirate') !== !b.pir || Math.hypot(n.x - b.x, n.y - b.y) > pilotSize(n) * 0.8) continue;
+        b.life = 0; hurtPilot(n, b.dmg); break;
+      }
+    }
+    npcShots = npcShots.filter(b => b.life > 0);
+    if (npcShots.length > 160) npcShots.splice(0, npcShots.length - 160);
+    if (!F || F.dead) return;
+    // keep someone in sight: now and then a pilot far away is moved onto your way, out of view
+    if ((pilotT += dt) > 18) {
+      pilotT = 0;
+      const near = pilots.filter(n => n.st !== 'gone' && Math.hypot(n.x - F.x, n.y - F.y) < 9000).length;
+      const far = pilots.filter(n => n.st === 'fly' && !n.goal.foe && !n.goal.prey && !n.hunted && n.role !== 'pirate' && Math.hypot(n.x - F.x, n.y - F.y) > 25000);
+      if (near < 2 && far.length) {
+        const n = pick(far), sp = Math.hypot(F.vx, F.vy), ah = sp > 80 ? Math.atan2(F.vy, F.vx) + rand(-0.9, 0.9) : rand(0, TAU), d = rand(4200, 6500) * viewK();
+        n.x = F.x + Math.cos(ah) * d; n.y = F.y + Math.sin(ah) * d; n.v = 300;
+        const [gx, gy] = pilotGoalPos(n, t); n.a = Math.atan2(gy - n.y, gx - n.x); n.trail.length = 0;
+      }
+    }
+    // radio chatter, when nothing is shooting at you
+    if ((chatterT -= dt) <= 0) {
+      chatterT = rand(40, 75);
+      if (pirates.length || F.jump) return;
+      let list = pilots.filter(n => pilotUp(n) && n.role !== 'pirate' && Math.hypot(n.x - F.x, n.y - F.y) < 30000);
+      if (list.some(n => !n.spoke)) list = list.filter(n => !n.spoke);
+      else for (const n of list) n.spoke = false;
+      const n = list.sort((a, b) => Math.hypot(a.x - F.x, a.y - F.y) - Math.hypot(b.x - F.x, b.y - F.y))[Math.floor(Math.random() * Math.min(3, list.length))];
+      if (n) { n.spoke = true; radio(n, pilotLine(n, t)); }
+    }
+    // a pilot you fly right past says hello
+    for (const n of pilots) if (!n.talked && pilotUp(n) && n.role !== 'pirate' && !pirates.length && Math.hypot(n.x - F.x, n.y - F.y) < 700 && throttle('npchello', 25000)) {
+      n.talked = true; radio(n, pick(['Fly safe, captain.', 'Afternoon, captain. Mind the belt.', `Nice ${SH[save.ship].name} you've got there.`, 'Good hunting out there.', 'Lane’s clear behind me.']), 'radio', 3000);
+    }
+  }
+  function pilotLine(n, t) {
+    const g = n.goal || {};
+    if (n.role === 'trader' && g.st && n.good) return n.margin > 0
+      ? `Hauling ${G[n.good].name.toLowerCase()} to ${g.st.name}. They pay ${fmt(sellPrice(g.st, n.good))} a unit there.`
+      : `Bound for ${g.st.name} with a hold of ${G[n.good].name.toLowerCase()}. Thin margins this week.`;
+    if (n.role === 'trader' && g.gate) return `Heading out through the ${g.gate.name}. Better prices on the other side.`;
+    if (n.role === 'miner') return n.st === 'work' ? pick(['Cutting rock in the belt. Steady yield today.', 'Found a good seam out here. Keep it to yourself.', 'Hold’s filling up nicely.'])
+      : n.full ? `Hold’s full. Taking it in to ${g.st ? g.st.name : 'the station'}.` : 'Heading out to the belt for another load.';
+    if (n.role === 'courier') return g.gate ? `Express run for the ${g.gate.name}. Clear the lane!` : `Rush parcels for ${g.st ? g.st.name : 'the station'}. Coming through.`;
+    if (n.role === 'hunter') return g.pack ? `Tracking a pirate pack, ${gm(Math.hypot(g.pack.x - F.x, g.pack.y - F.y))} from you. Come along for a share.`
+      : SEC[SYS.sec].spawn || packs.length ? 'On the hunt. Call out if they jump you.' : 'Quiet lanes. Staying on patrol.';
+    return 'Fly safe.';
   }
 
   function findTarget(range, cone, withRocks) {
@@ -4204,7 +4454,7 @@ h1 {
       const chance = (0.05 + 0.2 * dz) * sec.rate * (calm ? 0.15 : 1) * (s.perk === 'stealth' ? 0.6 : 1) * (s.mod === 'veil' ? 0.5 : 1);
       if (dz > 0 && !pirates.some(p => !p.flee && p.kind !== 'fighter') && Math.random() < chance) spawnPirate(dz, calm);
     }
-    updateTraffic(t, dt);
+    updateTraffic(t, dt); updatePilots(t, dt);
     for (const p of pirates) {
       const K = PIRATE_KIND[p.kind || 'raider'];
       p.flash = Math.max(0, p.flash - dt);
@@ -4217,6 +4467,8 @@ h1 {
         const dc = Math.hypot(c.x - p.x, c.y - p.y);
         if ((p.mission === c.m.id && dc < 2600 && dYou > 380) || dc < Math.min(700, Math.hypot(tx - p.x, ty - p.y))) { tx = c.x; ty = c.y; tgt = c; }
       }
+      // a bounty hunter in the fight draws fire when it is closer than you
+      if (!p.mission) for (const n of pilots) if (n.role === 'hunter' && pilotUp(n) && Math.hypot(n.x - p.x, n.y - p.y) < Math.min(520, Math.hypot(tx - p.x, ty - p.y))) { tx = n.x; ty = n.y; tgt = n; }
       const dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy);
       let ta = Math.atan2(dy, dx);
       const ns = nearestStation(t, p.x, p.y);
@@ -4365,6 +4617,12 @@ h1 {
         hitConvoy(c, b.dmg || 1);
         break;
       }
+      if (b.life > 0) for (const n of pilots) {
+        if (n.role !== 'hunter' || !pilotUp(n) || Math.hypot(b.x - n.x, b.y - n.y) > pilotSize(n) * 0.8) continue;
+        b.life = 0; if (b.torp || b.heavy) boom(b.x, b.y, 18, '#ff9a60');
+        hurtPilot(n, b.dmg || 1);
+        break;
+      }
       if (b.life > 0) for (const w of wing) {
         if (!w.out || Math.hypot(b.x - w.x, b.y - w.y) > 10) continue;
         b.life = 0; w.hp -= b.dmg || 1;
@@ -4423,6 +4681,9 @@ h1 {
       }
       sfx.bigBoom(); buzz([80, 40, 120, 40, 200]);
     }
+    // a bounty hunter who lands the last shot takes half the bounty
+    const share = p.npcHit ? p.npcHit.split(' ')[0] : '';
+    if (share) p.bounty = Math.max(5, Math.round(p.bounty / 2));
     save.credits += p.bounty; save.stats.bounties += p.bounty; save.stats.kills++;
     addXP('combat', p.ace ? 15 : K.xp);
     // the wreck gives up some of its ammunition: rounds if you fly kinetic guns, now and then a seeker missile
@@ -4433,7 +4694,7 @@ h1 {
       if (sk.rackMax > missilesIn(save.ammo) && Math.random() < (K.boss ? 1 : K.hp >= 3 ? 0.25 : 0.08)) { save.ammo.seeker = (save.ammo.seeker || 0) + 1; sv.push('a seeker missile'); }
       if (sv.length) hudCache.fire = hudCache.ms = null;
     }
-    toast(`${p.ace ? 'Pirate' : p.boss ? `${p.boss}’s ${K.name}` : K.name} destroyed. +${fmt(p.bounty)} credit bounty` + (sv.length ? ` · salvaged ${sv.join(' and ')}` : ''), 'good');
+    toast(`${p.ace ? 'Pirate' : p.boss ? `${p.boss}’s ${K.name}` : K.name} destroyed${share ? ` by ${share}` : ''}. +${fmt(p.bounty)} credit ${share ? 'bounty share' : 'bounty'}` + (sv.length ? ` · salvaged ${sv.join(' and ')}` : ''), 'good');
     if (p.kind !== 'fighter') missionKill(p);
     const [lo, hi] = K.loot, n = p.kind && p.kind !== 'raider' ? lo + Math.floor(Math.random() * (hi - lo + 1)) : Math.random() < 0.5 ? 1 : 0;
     for (let i = 0; i < n; i++) {
@@ -6692,6 +6953,40 @@ h1 {
   // ---- trails, smoke and hit effects live only in the renderer
   let lastF = null, lastHull = 0, hurtFlash = 0, shake = 0;
   const trail = [], ripples = [], smoke = [];
+  // AI pilots, with a name tag when you are close; a miner at work shows its cutting beam
+  function drawPilots(pt, dt, inView) {
+    const Z = cam.z;
+    for (const n of pilots) {
+      if (!pilotUp(n) || !inView(n.x, n.y, 300)) continue;
+      const M = pilotModel(n), size = pilotSize(n), R = PILOT_ROLE[n.role], pirate = n.role === 'pirate', K = pirate ? PIRATE_KIND[n.kind] : null;
+      if (dt > 0) pushTrail(n.trail, n.x - Math.cos(n.a) * size * 0.8, n.y - Math.sin(n.a) * size * 0.8, pt, n.v > 60 ? 0.5 : 0.1);
+      drawTrail(ctx, n.trail, pt, size * 0.5, pirate ? K.flame : '#9ec8ff');
+      const base = pirate ? K.col : shipColor(M);
+      drawShip(ctx, n.x, n.y, n.a, M.shape || PIRATE_SHAPE, size, n.flash > 0 ? mixHex(base, '#ffffff', 0.45) : base,
+        { thrust: n.v > 60 ? 0.6 : 0.1, pt, bank: bankOf(n, (pirate ? K.turn : M.turn) || 3, dt), model: M, lights: true,
+          accent: pirate ? '#b0786a' : undefined, flame: pirate ? K.flame : '#9ec8ff', canopy: pirate ? '#5a1a14' : '#1a2a40' });
+      if (n.st === 'work') {
+        const bx = n.x + Math.cos(n.a) * (size + 70), by = n.y + Math.sin(n.a) * (size + 70), f = reduceMotion ? 0.7 : 0.55 + 0.3 * Math.sin(pt * 13 + n.x);
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = rgba('#ffb070', 0.5 * f); ctx.lineWidth = 3 / Math.max(0.5, Z);
+        ctx.beginPath(); ctx.moveTo(n.x + Math.cos(n.a) * size, n.y + Math.sin(n.a) * size); ctx.lineTo(bx, by); ctx.stroke();
+        glow(ctx, bx, by, 16, '#ffb070', f);
+        ctx.globalCompositeOperation = 'source-over';
+        if (!reduceMotion && dt > 0 && Math.random() < dt * 8) sparks.push({ x: bx, y: by, vx: rand(-70, 70), vy: rand(-70, 70), life: 0, max: 0.35, r: 2, color: '#c8a878' });
+      }
+      if (F && Math.hypot(n.x - F.x, n.y - F.y) < 1500) {
+        const ty = n.y + size * 1.1 + 6;
+        ctx.font = `600 ${10 / Z}px Oxanium, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+        ctx.fillStyle = rgba(R.col, 0.8); ctx.fillText(`${R.name.toUpperCase()} · ${n.name.toUpperCase()}`, n.x, ty);
+        if (n.flee && n.hunted) { ctx.fillStyle = C.coral; ctx.fillText('MAYDAY', n.x, ty + 13 / Z); }
+        if (n.hp < n.maxHp && n.role !== 'pirate') {
+          const w = 44, fr = clamp(n.hp / n.maxHp, 0, 1), by = n.y - size * 1.1 - 10;
+          ctx.fillStyle = 'rgba(5,7,12,0.75)'; ctx.fillRect(n.x - w / 2, by, w, 4);
+          ctx.fillStyle = fr > 0.35 ? R.col : C.coral; ctx.fillRect(n.x - w / 2, by, w * fr, 4);
+        }
+      }
+    }
+  }
   function pushTrail(arr, x, y, now, strength) { arr.push({ x, y, t: now, s: strength }); while (arr.length && now - arr[0].t > 0.5) arr.shift(); }
   function drawTrail(g, arr, now, width, color) {
     if (arr.length < 2) return;
@@ -6924,6 +7219,7 @@ h1 {
       if (!inView(c.x, c.y, 200)) continue;
       drawShip(ctx, c.x, c.y, c.a, SH.lancer.shape, 18, '#c8ccd4', { thrust: 0.6, pt, lights: true, model: SH.lancer, accent: '#3060c0', flame: '#9ec8ff', canopy: '#1a2a40' });
     }
+    drawPilots(pt, dt, inView);
     // freighters under escort, with their hull bars
     for (const c of convoys) {
       c._trail = c._trail || [];
@@ -7008,6 +7304,12 @@ h1 {
       ctx.strokeStyle = rgba(b.c || C.ice, b.heavy ? 0.22 : 0.14); ctx.lineWidth = b.heavy ? 6 : 4;
       ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - b.vx * 0.022, b.y - b.vy * 0.022); ctx.stroke();
       glow(ctx, b.x, b.y, b.heavy ? 14 : 9, b.c || C.ice, 0.45);
+    }
+    for (const b of npcShots) {
+      if (!inView(b.x, b.y, 40)) continue;
+      const c = b.pir ? '#ff9a60' : '#9ec8ff';
+      ctx.strokeStyle = rgba(c, 0.5); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - b.vx * 0.02, b.y - b.vy * 0.02); ctx.stroke();
+      glow(ctx, b.x, b.y, 8, c, 0.45);
     }
     ctx.strokeStyle = '#fffaf0'; ctx.lineWidth = 1.5; ctx.beginPath();
     for (const b of shots) { ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - b.vx * 0.016, b.y - b.vy * 0.016); }
@@ -7268,6 +7570,7 @@ h1 {
     }
     for (const p of pirates) { if (p.vis < 0.5) continue; const e = edgePoint(p.x, p.y); if (e) chevron(e[0], e[1], e[2], p.boss ? 13 : p.ace ? 9 : 7, p.ace ? C.violet : C.coral, 0.9); }
     for (const c of convoys) { const e = edgePoint(c.x, c.y); if (e) chevron(e[0], e[1], e[2], 9, C.mend, 0.9); }
+    for (const n of pilots) if (n.flee && n.hunted && pilotUp(n)) { const e = edgePoint(n.x, n.y); if (e) chevron(e[0], e[1], e[2], 8, PILOT_ROLE[n.role].col, 0.9); }
   }
 
   function drawRadar(t, pt) {
@@ -7304,6 +7607,7 @@ h1 {
     for (const r of save.fleet) if (r.sp && r.sp.sys === SYS.id) dot(r.sp.x, r.sp.y, 3, C.ice, navTarget === 'f:' + r.uid);
     for (const pk of packs) { dot(pk.x, pk.y, 4.2, rgba(C.coral, 0.45), true); dot(pk.x, pk.y, 2, C.coral, true); }
     for (const c of law) dot(c.x, c.y, 2.2, '#8ab4ff', false);
+    for (const n of pilots) if (pilotUp(n)) dot(n.x, n.y, n.role === 'pirate' ? 2.4 : 2, n.flee && (pt * 3) % 1 < 0.5 ? '#ffffff' : PILOT_ROLE[n.role].col, !!n.flee);
     for (const p of pirates) if (!(p.vis < 0.5)) dot(p.x, p.y, p.boss ? 5 : p.ace ? 3.4 : p.kind === 'fighter' ? 1.6 : PIRATE_KIND[p.kind || 'raider'].size > 30 ? 3.6 : 2.6, p.ace ? C.violet : C.coral, true);
     for (const c of convoys) dot(c.x, c.y, 3, C.mend, true);
     ctx.rotate(F.a); ctx.fillStyle = C.ice;
@@ -8969,6 +9273,7 @@ h1 {
       g.fillStyle = dg; g.beginPath(); g.arc(cx, cy, rEdge * k, 0, TAU); g.fill();
     }
     g.strokeStyle = rgba(SC.color, 0.4); g.setLineDash([3, 5]); g.beginPath(); g.arc(cx, cy, rEdge * k, 0, TAU); g.stroke(); g.setLineDash([]);
+    if (here) for (const n of pilots) if (pilotUp(n)) { const [x, y] = P(n.x, n.y); g.fillStyle = rgba(PILOT_ROLE[n.role].col, 0.75); g.fillRect(x - 1, y - 1, 2.2, 2.2); }
     if (here) for (const pk of packs) {
       const [x, y] = P(pk.x, pk.y);
       g.strokeStyle = rgba(C.coral, 0.6); g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 6, 0, TAU); g.stroke();
