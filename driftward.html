@@ -806,7 +806,7 @@ h1 {
         <li><span class="ci"><svg class="i"><use href="#i-target"/></svg></span><div><b>Read the pirate</b><p>A red sight line means a heavy shot is coming: shield up, slip aside, or break it with a missile. Brass hull bars mean armour (use armour-piercing rounds or missiles); a blue bar is an energy screen (energy guns strip it, and it comes back if you let up).</p></div></li>
         <li><span class="ci"><svg class="i"><use href="#i-missile"/></svg></span><div><b>Missiles and rounds</b><p>Tap the missile button to launch one at the pirate nearest your nose; hold it to switch missile type. Energy guns run on the battery. Kinetic guns fire rounds, and the Fire button counts what is left. Buy both in the Armory on the Services tab.</p></div></li>
         <li><span class="ci"><svg class="i"><use href="#i-jump"/></svg></span><div><b>Jump across the system</b><p>Set a course on the map, then tap Jump. The hyperdrive charges for two seconds and drops you out near your destination. Pirates close by block it.</p></div></li>
-        <li><span class="ci"><svg class="i"><use href="#i-map"/></svg></span><div><b>Pinch to zoom out to the map</b><p>Pinch two fingers together to see further around you, and keep pinching to pull back into the system map, centred on you. Drag it to look around, pinch to zoom, and pinch out past the whole system for the star chart.</p></div></li>
+        <li><span class="ci"><svg class="i"><use href="#i-map"/></svg></span><div><b>Pinch to zoom out to the map</b><p>Pinch two fingers together to see further around you, and keep pinching to pull back into the system map; spread them on your ship in the map to fly again, centred on you. Drag it to look around, pinch to zoom, and pinch out past the whole system for the star chart.</p></div></li>
         <li><span class="ci"><svg class="i"><use href="#i-auto"/></svg></span><div><b>Let the autopilot fly</b><p>Pick a station or mission on the map, then tap Autopilot. Steer to take back control.</p></div></li>
         <li><span class="ci"><svg class="i"><use href="#i-fuel"/></svg></span><div><b>Watch your fuel and battery</b><p>The gold gauge is fuel: engines burn it, faster in cruise. The blue one is battery for guns and the shield. Tap the gauges for options, and refuel on the Services tab.</p></div></li>
       </ul>
@@ -9497,6 +9497,16 @@ h1 {
     const k = mapScale(); mapCX = wx - (sx - mapW / 2) / k; mapCY = wy - (sy - mapH / 2) / k; mapClampView();
   }
   const mapWorld = (sx, sy) => { const k = mapScale(); return [mapCX + (sx - mapW / 2) / k, mapCY + (sy - mapH / 2) / k]; };
+  // in flight, zooming your own system's map in past its closest zoom with your ship in view goes back to flying,
+  // at the flight view's widest zoom, so zooming in and out runs smoothly between the two
+  let mapWheelIn = 0;
+  function mapBackToShip() {
+    if (mode !== 'flying' || !mapWasFlying || !F || mapView !== 'sys' || mapSys !== SYS.id) return false;
+    const k = mapScale(), [ox, oy] = mapOrigin(), x = ox + F.x * k, y = oy + F.y * k;
+    if (x < 0 || x > mapW || y < 0 || y > mapH) return false;
+    zoomUser = ZOOM_OUT; mapWheelIn = 0; closeMap();
+    return true;
+  }
   function mapToChart() {
     mapPtr.clear(); mapGest = null; mapAnim = null;
     mapView = 'chart'; mapSel = 'sys:' + mapSys; chartHome(mapSys); setMapHead(); renderMapInfo();
@@ -9532,6 +9542,7 @@ h1 {
     } else if (mapPtr.size >= 2 && mapGest.d0) {
       const q = mapPair(), z = mapGest.z0 * q.d / mapGest.d0;
       if (z < 0.7 && mapZ <= 1.001) { mapToChart(); return; }   // pinched out past the whole system
+      if (z > mapMaxZ() * 1.35 && mapBackToShip()) return;       // pinched in past the closest zoom, onto your ship
       mapZoomAt(z, mapGest.wx, mapGest.wy, q.mx, q.my);
     }
   });
@@ -9550,6 +9561,7 @@ h1 {
     mapAnim = null;
     const [sx, sy] = mapXY(e), [wx, wy] = mapWorld(sx, sy), z = mapZ * Math.exp(-e.deltaY * 0.0015);
     if (z < 0.85 && mapZ <= 1.001) { mapToChart(); return; }
+    if (e.deltaY < 0 && mapZ >= mapMaxZ() * 0.999) { if ((mapWheelIn -= e.deltaY) > 160 && mapBackToShip()) return; } else mapWheelIn = 0;
     mapZoomAt(z, wx, wy, sx, sy);
   }, { passive: false });
   $('mapHomeBtn').addEventListener('click', () => {
