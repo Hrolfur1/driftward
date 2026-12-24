@@ -69,6 +69,8 @@ textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: 
   position: absolute; inset: 0; width: 100%; height: 100%; display: block;
   touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
+/* the 3D layers under the flight canvas: the sky, then the GL models */
+#cbg, #c3 { position: absolute; inset: 0; width: 100%; height: 100%; display: none; pointer-events: none; }
 button { font: inherit; color: inherit; cursor: pointer; }
 button:disabled { cursor: default; }
 button:focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; }
@@ -609,6 +611,8 @@ h1 {
     <symbol id="g-lux" viewBox="0 0 24 24"><path d="M6.5 3.5h11L21.5 9 12 20.5 2.5 9z"/><path d="M2.5 9h19M9 3.5L12 9l3-5.5M12 20.5L9 9M12 20.5L15 9"/></symbol>
   </svg>
 
+  <canvas id="cbg" aria-hidden="true"></canvas>
+  <canvas id="c3" aria-hidden="true"></canvas>
   <canvas id="c" role="img" aria-label="Driftward flight view"></canvas>
 
   <!-- flight HUD -->
@@ -795,6 +799,7 @@ h1 {
       <div class="set-group card-s">
         <p class="set-head">Display and feel</p>
         <div class="set-row"><span><b>Reduce motion</b><small>Fewer sparks, no blinking lights or spinning planets</small></span><button class="switch" role="switch" id="setMotion" type="button" aria-label="Reduce motion"><i></i></button></div>
+        <div class="set-row"><span><b>3D graphics</b><small id="set3DHelp">Lit 3D ships, stations, gates and rocks. Turn off if flying feels slow</small></span><button class="switch" role="switch" id="set3D" type="button" aria-label="3D graphics"><i></i></button></div>
         <div class="set-row" id="setBuzzRow"><span><b>Vibration</b><small>Buzz on hits, warnings and big moments</small></span><button class="switch" role="switch" id="setBuzz" type="button" aria-label="Vibration"><i></i></button></div>
       </div>
       <button class="primary" id="setDone" type="button">Done</button>
@@ -4756,7 +4761,9 @@ h1 {
   }
 
   // ======================================================= drawing
-  const cvs = $('c'), ctx = cvs.getContext('2d');
+  // the flight canvas; with 3D on, the sky and planets go to the canvas underneath the GL layer
+  const cvs = $('c'), ctxMain = cvs.getContext('2d'), cvsBg = $('cbg'), ctxBg = cvsBg.getContext('2d'), cvs3 = $('c3');
+  let ctx = ctxMain;
   let W = 0, H = 0, DPR = 1, rect = { left: 0, top: 0 }, stars = [], vignette = null;
   // the screen edges hidden by the iPhone notch and home bar, in CSS pixels, so canvas markers stay clear of them
   let SAFE = { t: 0, r: 0, b: 0, l: 0 };
@@ -5456,7 +5463,7 @@ h1 {
   function resize() {
     const r = cvs.getBoundingClientRect();
     rect = r; W = r.width; H = r.height; DPR = Math.min(window.devicePixelRatio || 1, 2); readSafe();
-    cvs.width = Math.round(W * DPR); cvs.height = Math.round(H * DPR);
+    cvs.width = Math.round(W * DPR); cvs.height = Math.round(H * DPR); size3D();
     const n = Math.min(320, Math.round(W * H / 2600));
     // near stars over the galaxy in the sky texture: mostly faint, a few bright with a soft halo, coloured by temperature
     const tints = ['#9db4ff', '#aabfff', '#cad7ff', '#f8f7ff', '#f8f7ff', '#fff4ea', '#ffe2c0', '#ffd2a1', '#ffb98a'];
@@ -5578,6 +5585,7 @@ h1 {
     for (const k of ['accent', 'flame', 'canopy']) if (o[k] !== undefined && !(typeof o[k] === 'string' && HEX6.test(o[k]))) delete o[k];
     if (!(typeof base === 'string' && HEX6.test(base))) base = (o.model && o.model.color && shipColor(o.model)) || '#8a8d93';
     if (!HEX6.test(base)) base = '#8a8d93';
+    if (G3.active && g === ctx && g.globalAlpha > 0.98 && g.globalCompositeOperation === 'source-over' && ship3D(g, x, y, fin(a, 0), shape, size, base, o)) return;
     const depth = shipSaves, alpha = g.globalAlpha, comp = g.globalCompositeOperation;
     try { drawShipParts(g, x, y, fin(a, 0), shape, size, base, o); }
     catch (e) { if (shipErrs++ < 3) console.warn('Driftward: a ship failed to draw', e); }
@@ -5595,28 +5603,11 @@ h1 {
     let rear = 0; for (const [px] of hull) rear = Math.min(rear, px);
     const engines = P.engines ? mirrored(P.engines) : (s >= 14 ? [[rear * 0.92, -0.28, 0.15], [rear * 0.92, 0.28, 0.15]] : [[rear * 0.92, 0, 0.2]]);
     const fc = o.flame || C.brass, hot = mixHex(fc, '#ffffff', 0.6);
-    if (thrust > 0) {
-      const fl = (reduceMotion ? 0.9 : 0.85 + 0.15 * Math.sin(pt * 47) * Math.sin(pt * 31)) * (0.45 + thrust * 0.75);
-      g.globalCompositeOperation = 'lighter';
-      for (const [ex0, ey0, er] of engines) {
-        const ex = ex0 * s, ey = ey0 * s * roll, len = s * (0.5 + 1.9 * fl) * (0.5 + er * 2.5), w = er * s * 0.7;
-        const fg = g.createLinearGradient(ex, ey, ex - len, ey);
-        fg.addColorStop(0, rgba(hot, 0.5 * Math.min(1, 0.4 + thrust))); fg.addColorStop(0.3, rgba(fc, 0.2)); fg.addColorStop(1, rgba(fc, 0));
-        g.fillStyle = fg; g.beginPath(); g.moveTo(ex, ey - w); g.quadraticCurveTo(ex - len * 0.35, ey - w * 0.5, ex - len, ey); g.quadraticCurveTo(ex - len * 0.35, ey + w * 0.5, ex, ey + w); g.closePath(); g.fill();
-        // the white-hot core of the plume, short and narrow
-        if (s * er >= 2.2) {
-          const cl = len * 0.42, cw = w * 0.34, cg2 = g.createLinearGradient(ex, ey, ex - cl, ey);
-          cg2.addColorStop(0, rgba('#f2f6ff', 0.8 * Math.min(1, 0.3 + thrust))); cg2.addColorStop(1, rgba(hot, 0));
-          g.fillStyle = cg2; g.beginPath(); g.moveTo(ex, ey - cw); g.quadraticCurveTo(ex - cl * 0.4, ey - cw * 0.5, ex - cl, ey); g.quadraticCurveTo(ex - cl * 0.4, ey + cw * 0.5, ex, ey + cw); g.closePath(); g.fill();
-        }
-        if (thrust > 0.5 && s >= 10) for (let i = 1; i <= 3; i++) glow(g, ex - len * 0.15 * i, ey, w * (0.95 - 0.18 * i), hot, (0.3 - i * 0.07) * thrust);
-        glow(g, ex, ey, er * s * 2, hot, 0.28 * thrust + 0.06);
-      }
-      g.globalCompositeOperation = 'source-over';
-    }
+    drawFlames(g, engines, s, thrust, pt, fc, hot, roll);
     g.scale(1, roll);
     g.lineJoin = 'round';
     const lit = (col, k = 1) => {
+      if (o.flatLit) return col;   // baked for a 3D hull, which gets its light from the GL layer
       const lg = g.createLinearGradient(lxs * s * 1.2, lys * s * 1.2, -lxs * s * 1.2, -lys * s * 1.2);
       lg.addColorStop(0, mix(col, LT, 0.3 * k)); lg.addColorStop(0.45, col); lg.addColorStop(1, mix(col, '#010203', 0.86)); return lg;
     };
@@ -5912,16 +5903,38 @@ h1 {
       g.globalCompositeOperation = 'lighter'; glow(g, front * 0.72 * s, -Math.sign(bank) * wy * 0.95 * s, s * 0.2, '#e4ecff', 0.22 * Math.abs(bank)); g.globalCompositeOperation = 'source-over';
     }
     // nav lights at the widest points (wing tips on winged ships)
-    if (o.lights) {
-      let top = hull[0], bot = hull[0];
-      for (const f of flats) for (const p of f) { if (p[1] < top[1]) top = p; if (p[1] > bot[1]) bot = p; }
-      const on = reduceMotion || (pt * 1.3) % 1 < 0.18, lr = Math.max(0.35, 6 / s);
-      g.globalCompositeOperation = 'lighter';
-      glow(g, top[0] * s, top[1] * s, s * lr * (on ? 0.6 : 0.2), '#ff4a3a', on ? 0.9 : 0.35);
-      glow(g, bot[0] * s, bot[1] * s, s * lr * (on ? 0.6 : 0.2), '#4aff8a', on ? 0.9 : 0.35);
-      g.globalCompositeOperation = 'source-over';
-    }
+    if (o.lights) drawNavLights(g, flats, hull, s, pt);
     (g.restore(), shipSaves--);
+  }
+  function drawNavLights(g, flats, hull, s, pt) {
+    let top = hull[0], bot = hull[0];
+    for (const f of flats) for (const p of f) { if (p[1] < top[1]) top = p; if (p[1] > bot[1]) bot = p; }
+    const on = reduceMotion || (pt * 1.3) % 1 < 0.18, lr = Math.max(0.35, 6 / s);
+    g.globalCompositeOperation = 'lighter';
+    glow(g, top[0] * s, top[1] * s, s * lr * (on ? 0.6 : 0.2), '#ff4a3a', on ? 0.9 : 0.35);
+    glow(g, bot[0] * s, bot[1] * s, s * lr * (on ? 0.6 : 0.2), '#4aff8a', on ? 0.9 : 0.35);
+    g.globalCompositeOperation = 'source-over';
+  }
+  // engine plumes, in the ship's own frame before it is squashed by its roll
+  function drawFlames(g, engines, s, thrust, pt, fc, hot, roll) {
+    if (!(thrust > 0)) return;
+    const fl = (reduceMotion ? 0.9 : 0.85 + 0.15 * Math.sin(pt * 47) * Math.sin(pt * 31)) * (0.45 + thrust * 0.75);
+      g.globalCompositeOperation = 'lighter';
+      for (const [ex0, ey0, er] of engines) {
+        const ex = ex0 * s, ey = ey0 * s * roll, len = s * (0.5 + 1.9 * fl) * (0.5 + er * 2.5), w = er * s * 0.7;
+        const fg = g.createLinearGradient(ex, ey, ex - len, ey);
+        fg.addColorStop(0, rgba(hot, 0.5 * Math.min(1, 0.4 + thrust))); fg.addColorStop(0.3, rgba(fc, 0.2)); fg.addColorStop(1, rgba(fc, 0));
+        g.fillStyle = fg; g.beginPath(); g.moveTo(ex, ey - w); g.quadraticCurveTo(ex - len * 0.35, ey - w * 0.5, ex - len, ey); g.quadraticCurveTo(ex - len * 0.35, ey + w * 0.5, ex, ey + w); g.closePath(); g.fill();
+        // the white-hot core of the plume, short and narrow
+        if (s * er >= 2.2) {
+          const cl = len * 0.42, cw = w * 0.34, cg2 = g.createLinearGradient(ex, ey, ex - cl, ey);
+          cg2.addColorStop(0, rgba('#f2f6ff', 0.8 * Math.min(1, 0.3 + thrust))); cg2.addColorStop(1, rgba(hot, 0));
+          g.fillStyle = cg2; g.beginPath(); g.moveTo(ex, ey - cw); g.quadraticCurveTo(ex - cl * 0.4, ey - cw * 0.5, ex - cl, ey); g.quadraticCurveTo(ex - cl * 0.4, ey + cw * 0.5, ex, ey + cw); g.closePath(); g.fill();
+        }
+        if (thrust > 0.5 && s >= 10) for (let i = 1; i <= 3; i++) glow(g, ex - len * 0.15 * i, ey, w * (0.95 - 0.18 * i), hot, (0.3 - i * 0.07) * thrust);
+        glow(g, ex, ey, er * s * 2, hot, 0.28 * thrust + 0.06);
+      }
+      g.globalCompositeOperation = 'source-over';
   }
   // a ship whose heading, speed or roll stopped being a number would stay invisible for good: put it back where it last was fine
   function keepFinite(o) {
@@ -5961,7 +5974,7 @@ h1 {
     }
     g.globalCompositeOperation = 'source-over'; g.restore();
   }
-  function drawGate(g, gate, pt) {
+  function drawGate(g, gate, pt, flat3D) {
     if (gate.rift) return drawRift(g, gate, pt);
     const [x, y] = gate.pos, R = 150, col = SY[gate.to].glow[1], spin = reduceMotion ? 0 : pt;
     g.save(); g.translate(x, y); g.scale(GATE_SCALE, GATE_SCALE);
@@ -5977,6 +5990,8 @@ h1 {
     g.fillStyle = ev; circle(g, 0, 0, R - 10);
     glow(g, 0, 0, R * 0.85, '#ffffff', 0.08);
     g.globalCompositeOperation = 'source-over';
+    // the ring and its plates are a 3D model when the GL layer is on
+    if (!flat3D) {
     const la = Math.atan2(-y, -x), lg = g.createLinearGradient(Math.cos(la) * R, Math.sin(la) * R, -Math.cos(la) * R, -Math.sin(la) * R);
     lg.addColorStop(0, '#b4b6ba'); lg.addColorStop(0.45, '#45484e'); lg.addColorStop(1, '#0e0f12');
     g.lineWidth = 24; g.strokeStyle = lg; g.beginPath(); g.arc(0, 0, R, 0, TAU); g.stroke();
@@ -5986,6 +6001,7 @@ h1 {
       const a = i / 12 * TAU, f = Math.cos(a - la);
       g.fillStyle = mix('#5d6168', f > 0 ? '#d0d2d6' : '#0c0d10', Math.abs(f) * 0.6);
       g.save(); g.rotate(a); g.fillRect(R - 17, -7, 34, 14); g.restore();
+    }
     }
     g.globalCompositeOperation = 'lighter';
     for (let i = 0; i < 12; i++) {
@@ -6075,6 +6091,279 @@ h1 {
     glow(g, RR + 7, 0, on ? 9 : 3, acc, on ? 0.85 : 0.25);
     g.globalCompositeOperation = 'source-over';
     g.restore();
+  }
+
+  // ---- 3D: where WebGL and three.js load, ships, stations, gates and rocks are lit models on a GL layer between the
+  //      sky and the flight canvas; trails, shots, glows, labels and the HUD stay flat on top. The camera hangs straight
+  //      over the flight plane at the height where the plane comes out at the 2D zoom, so everything sits where the 2D
+  //      game has it, while the models show their depth, roll into turns and turn their lit side to the star.
+  //      Big things are drawn first and ships after them, so a ship is never hidden inside a station, as in 2D.
+  const FOV3 = 24, BAKE_M = 2.6, BAKE_PX = 512, ROCK_CAP = 400;
+  const G3 = { want: (() => { try { return localStorage.getItem('driftward-3d') !== 'off'; } catch { return true; } })(),
+    ready: false, failed: false, loading: false, active: false, T: null, base: null, pr: 0, slow: 0,
+    ships: [], stations: [], gates: [], rocks: [] };
+  const use3D = () => G3.want && G3.ready;
+  let shown3D = null;
+  function show3D(on) {
+    if (on === shown3D) return; shown3D = on;
+    cvsBg.style.display = on ? 'block' : 'none'; cvs3.style.display = on ? 'block' : 'none';
+  }
+  function load3D() {
+    if (G3.ready || G3.loading || G3.failed || !G3.want) return;
+    G3.loading = true;
+    import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js')
+      .then(T => { G3.T = T; init3D(); G3.ready = true; })
+      .catch(e => { G3.failed = true; console.warn('Driftward: 3D graphics unavailable, staying 2D', e); if (!$('settings').hidden) syncSettings(); })
+      .finally(() => { G3.loading = false; });
+  }
+  function init3D() {
+    const T = G3.T, R = new T.WebGLRenderer({ canvas: cvs3, alpha: true, antialias: true, powerPreference: 'high-performance' });
+    R.setClearColor(0x000000, 0); R.outputColorSpace = T.SRGBColorSpace; R.autoClear = false;
+    cvs3.addEventListener('webglcontextlost', e => { e.preventDefault(); G3.ready = false; G3.failed = true; show3D(false); });
+    const camera = new T.PerspectiveCamera(FOV3, 1, 10, 1e5);
+    const lights = scene => {
+      const sun = new T.DirectionalLight(0xffffff, 4.4), fill = new T.DirectionalLight(0x6c7a98, 1.1), amb = new T.AmbientLight(0x8a92ac, 1.1);
+      scene.add(sun, sun.target, fill, fill.target, amb); return { sun, fill };
+    };
+    const big = new T.Scene(), top = new T.Scene();
+    G3.bigL = lights(big); G3.topL = lights(top);
+    Object.assign(G3, { R, camera, big, top, geos: new Map(), kinds: new Map(), pool: new Map(), stationM: new Map(), gateM: new Map() });
+    G3.rockI = [];
+    const rmat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0, flatShading: true });
+    for (let v = 0; v < ROCK_N; v++) {
+      const im = new T.InstancedMesh(rockGeo3D(T, v), rmat, ROCK_CAP);
+      im.instanceMatrix.setUsage(T.DynamicDrawUsage); im.count = 0; im.frustumCulled = false;
+      im.setColorAt(0, new T.Color(1, 1, 1)); big.add(im); G3.rockI.push(im);
+    }
+    G3.dummy = new T.Object3D(); G3.col = new T.Color(); G3.col2 = new T.Color();
+    size3D();
+  }
+  function size3D() {
+    cvsBg.width = cvs.width; cvsBg.height = cvs.height;
+    if (G3.R) { G3.R.setPixelRatio(G3.pr || DPR); G3.R.setSize(W, H, false); }
+  }
+  // the flight plane's transform when the ships, stations and rocks of this frame start to be handed over
+  function begin3D(g) { G3.base = g.getTransform(); G3.active = true; G3.ships.length = G3.stations.length = G3.gates.length = G3.rocks.length = 0; }
+
+  // ships: the 2D painting of each model and colour scheme is baked once into a texture, wrapped over an extruded hull,
+  //        wings and side hulls, with the full painting on a cut-out card through the middle for masts, pods and guns
+  // a ship's model object can be rebuilt every frame, so models are told apart by their outline and parts
+  const modelIds = new WeakMap(), modelSigs = new Map();
+  const idOf = obj => {
+    let id = modelIds.get(obj); if (id) return id;
+    const sig = Array.isArray(obj) ? JSON.stringify(obj) : JSON.stringify([obj.shape, obj.parts]);
+    id = modelSigs.get(sig); if (!id) modelSigs.set(sig, id = modelSigs.size + 1);
+    modelIds.set(obj, id); return id;
+  };
+  function ship3D(g, x, y, a, shape, size, base, o) {
+    const m = g.getTransform(), B = G3.base, k = Math.hypot(m.a, m.b) / B.a;
+    if (!(k > 0) || m.a * m.d - m.b * m.c < 0) return false;
+    const gx = m.a * x + m.c * y + m.e, gy = m.b * x + m.d * y + m.f, M = o.model || null;
+    const key = idOf(M || shape) + '|' + base + '|' + (o.accent || '') + '|' + (o.canopy || '') + '|' + (o.head ? String(o.head) : '');
+    G3.ships.push({ key, shape, base, o, x: (gx - B.e) / B.a, y: (gy - B.f) / B.d, a: a + Math.atan2(m.b, m.a), s: size * k, bank: o.bank || 0 });
+    drawShipFx(g, x, y, a, shape, size, o);
+    return true;
+  }
+  // what a 3D ship still needs from the flat canvas: its engine plumes and blinking nav lights
+  function drawShipFx(g, x, y, a, shape, size, o) {
+    const s = size, M = o.model || {}, P = M.parts || {}, hull = M.shape || shape, roll = 1 - 0.3 * Math.abs(o.bank || 0);
+    g.save(); g.translate(x, y); g.rotate(a);
+    let rear = 0; for (const [px] of hull) rear = Math.min(rear, px);
+    const engines = P.engines ? mirrored(P.engines) : (s >= 14 ? [[rear * 0.92, -0.28, 0.15], [rear * 0.92, 0.28, 0.15]] : [[rear * 0.92, 0, 0.2]]);
+    const fc = o.flame || C.brass;
+    drawFlames(g, engines, s, o.thrust || 0, o.pt || 0, fc, mixHex(fc, '#ffffff', 0.6), roll);
+    if (o.lights) {
+      g.scale(1, roll);
+      drawNavLights(g, shipFlats(M, hull), hull, s, o.pt || 0);
+    }
+    g.restore();
+  }
+  function shipFlats(M, hull) {
+    const P = M.parts || {}, flats = [hull];
+    if (P.wings) for (const my of [1, -1]) flats.push(P.wings.map(([px, py]) => [px, py * my]));
+    for (const h of P.hulls || []) { if (h.some(p => p[1] < 0)) flats.push(h); else for (const my of [1, -1]) flats.push(h.map(([px, py]) => [px, py * my])); }
+    return flats;
+  }
+  function planarUV(geo) {
+    const p = geo.attributes.position, uv = geo.attributes.uv;
+    for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + BAKE_M) / (2 * BAKE_M), (p.getY(i) + BAKE_M) / (2 * BAKE_M));
+    uv.needsUpdate = true;
+  }
+  function extrude3D(T, pts, depth, bev) {
+    if (!pts || pts.length < 3) return null;
+    const sh = new T.Shape(pts.map(([px, py]) => new T.Vector2(px, -py)));
+    const geo = new T.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelOffset: -bev, bevelSegments: 2, curveSegments: 2 });
+    geo.translate(0, 0, -depth / 2); planarUV(geo); return geo;
+  }
+  function shipGeo3D(M, shape) {
+    const id = idOf(M || shape); let G = G3.geos.get(id); if (G) return G;
+    const T = G3.T, P = (M && M.parts) || {}, hull = (M && M.shape) || shape, parts = [];
+    parts.push(extrude3D(T, hull, 0.26, 0.05));
+    if (P.wings) for (const my of [1, -1]) parts.push(extrude3D(T, P.wings.map(([px, py]) => [px, py * my]), 0.05, 0.012));
+    for (const h of P.hulls || []) {
+      if (h.some(p => p[1] < 0)) parts.push(extrude3D(T, h, 0.2, 0.04));
+      else for (const my of [1, -1]) parts.push(extrude3D(T, h.map(([px, py]) => [px, py * my]), 0.2, 0.04));
+    }
+    const [bx, by, bl, bw] = P.bridge || [0.38, 0, 0.6, 0.26];
+    G = { parts: parts.filter(Boolean), card: new T.PlaneGeometry(BAKE_M * 2, BAKE_M * 2), dome: new T.SphereGeometry(1, 18, 10, 0, TAU, 0, Math.PI / 2), bridge: [bx, by, bl, bw] };
+    G3.geos.set(id, G); return G;
+  }
+  function shipKind3D(q) {
+    let K = G3.kinds.get(q.key); if (K) return K;
+    const T = G3.T, c = mkCanvas(BAKE_PX), g = c.getContext('2d'), s = BAKE_PX / (2 * BAKE_M);
+    drawShip(g, BAKE_PX / 2, BAKE_PX / 2, 0, q.shape, s, q.base, { ...q.o, thrust: 0, bank: 0, lights: false, aim: null, light: -Math.PI / 2, flatLit: true, pt: 0 });
+    const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 4;
+    const body = new T.MeshStandardMaterial({ map: tx, roughness: 0.5, metalness: 0.25 });
+    const card = new T.MeshStandardMaterial({ map: tx, roughness: 0.6, metalness: 0.2, alphaTest: 0.45, side: T.DoubleSide });
+    const glass = new T.MeshStandardMaterial({ color: q.o.canopy || '#1a2a40', roughness: 0.12, metalness: 0.6, emissive: q.o.canopy || '#1a2a40', emissiveIntensity: 0.35 });
+    K = { tx, body, card, glass, used: 0 }; G3.kinds.set(q.key, K); return K;
+  }
+  function makeShip3D(q) {
+    const T = G3.T, G = shipGeo3D(q.o.model || null, q.shape), K = shipKind3D(q);
+    const outer = new T.Group(), inner = new T.Group(); outer.add(inner);
+    for (const geo of G.parts) inner.add(new T.Mesh(geo, K.body));
+    inner.add(new T.Mesh(G.card, K.card));
+    const [bx, by, bl, bw] = G.bridge, dome = new T.Mesh(G.dome, K.glass);
+    dome.rotation.x = Math.PI / 2; dome.scale.set(bl / 2, 0.07, bw / 2); dome.position.set(bx, -by, 0.12); inner.add(dome);
+    G3.top.add(outer);
+    return { outer, inner };
+  }
+
+  // stations: the habitat wheel tilted towards the camera as in 2D, spinning, with hub, mast, spokes and solar arrays
+  function stationTex3D(T, st) {
+    const c = mkCanvas(512, 64), g = c.getContext('2d'), e = mkCanvas(512, 64), ge = e.getContext('2d');
+    g.fillStyle = '#8f939a'; g.fillRect(0, 0, 512, 64); ge.fillStyle = '#000'; ge.fillRect(0, 0, 512, 64);
+    for (let i = 0; i < 48; i++) {
+      const x = i * 512 / 48;
+      g.fillStyle = i % 2 ? '#7d8188' : '#9a9ea5'; g.fillRect(x, 0, 512 / 48, 64);
+      g.fillStyle = 'rgba(5,7,12,0.55)'; g.fillRect(x, 0, 1, 64);
+      for (const row of [22, 38]) {
+        const lit = hash3(i, st.id.length, row) > 0.38;
+        g.fillStyle = lit ? '#ffd296' : '#14161a'; g.fillRect(x + 3, row, 4, 5);
+        if (lit) { ge.fillStyle = '#ffc888'; ge.fillRect(x + 3, row, 4, 5); }
+      }
+    }
+    const a = new T.CanvasTexture(c), b = new T.CanvasTexture(e);
+    for (const t of [a, b]) { t.colorSpace = T.SRGBColorSpace; t.wrapS = T.RepeatWrapping; t.anisotropy = 4; }
+    return [a, b];
+  }
+  function makeStation3D(st) {
+    const T = G3.T, acc = STATION_ACCENT[st.id] || C.ice, RR = 45;
+    const metal = new T.MeshStandardMaterial({ color: '#9a9ea5', roughness: 0.45, metalness: 0.35 });
+    const dark = new T.MeshStandardMaterial({ color: '#5c6068', roughness: 0.6, metalness: 0.3 });
+    const glowM = new T.MeshStandardMaterial({ color: acc, emissive: acc, emissiveIntensity: 1.6 });
+    const beaconM = new T.MeshStandardMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 2 });
+    const [map, emap] = stationTex3D(T, st);
+    const ringM = new T.MeshStandardMaterial({ map, emissive: '#ffffff', emissiveMap: emap, emissiveIntensity: 1.3, roughness: 0.5, metalness: 0.3 });
+    const root = new T.Group(), turn = new T.Group(), tilt = new T.Group(), spin = new T.Group();
+    root.add(turn); turn.add(tilt); tilt.add(spin);
+    turn.rotation.z = 0.12; tilt.rotation.x = -Math.PI / 3;
+    // the wheel band: a short wide tube, faceted
+    const prof = [[RR - 7.5, -6], [RR + 7.5, -6], [RR + 7.5, 6], [RR - 7.5, 6], [RR - 7.5, -6]].map(([r, z]) => new T.Vector2(r, z));
+    let ring = new T.LatheGeometry(prof, 72); ring.rotateX(Math.PI / 2); ring = ring.toNonIndexed(); ring.computeVertexNormals();
+    spin.add(new T.Mesh(ring, ringM));
+    const spokeG = new T.CylinderGeometry(2, 2, 24, 8);
+    for (let i = 0; i < 4; i++) {
+      const a = i / 4 * TAU + Math.PI / 4, sp = new T.Mesh(spokeG, metal);
+      sp.position.set(Math.cos(a) * 26.5, Math.sin(a) * 26.5, 0); sp.rotation.z = a - Math.PI / 2; spin.add(sp);
+    }
+    const hub = new T.Mesh(new T.SphereGeometry(18, 28, 18), metal); tilt.add(hub);
+    const port = new T.Mesh(new T.SphereGeometry(6, 14, 10), glowM); port.position.set(0, -4, 16.6); port.scale.set(1, 0.7, 0.45); tilt.add(port);
+    const mast = new T.Mesh(new T.CylinderGeometry(5, 5, 42, 12), dark); mast.rotation.x = Math.PI / 2; mast.position.z = 21; tilt.add(mast);
+    const beacon = new T.Mesh(new T.SphereGeometry(3.5, 12, 8), beaconM); beacon.position.z = 44; tilt.add(beacon);
+    for (const sd of [-1, 1]) { const l = new T.Mesh(new T.SphereGeometry(3, 10, 8), glowM); l.position.set(sd * (RR + 9), 0, 0); tilt.add(l); }
+    // solar arrays on a truss in the wheel's plane
+    const arr = new T.Group(); arr.rotation.z = -(st.phase || 0.4); tilt.add(arr);
+    const pc = mkCanvas(256, 64), pg = pc.getContext('2d');
+    pg.fillStyle = '#16243a'; pg.fillRect(0, 0, 256, 64); pg.strokeStyle = 'rgba(190,205,225,0.35)'; pg.lineWidth = 2;
+    for (let i = 1; i < 8; i++) { pg.beginPath(); pg.moveTo(i * 32, 0); pg.lineTo(i * 32, 64); pg.stroke(); }
+    pg.beginPath(); pg.moveTo(0, 32); pg.lineTo(256, 32); pg.stroke(); pg.strokeRect(1, 1, 254, 62);
+    const ptx = new T.CanvasTexture(pc); ptx.colorSpace = T.SRGBColorSpace; ptx.anisotropy = 4;
+    const panelM = new T.MeshStandardMaterial({ map: ptx, roughness: 0.25, metalness: 0.7 });
+    for (const sd of [-1, 1]) {
+      const tr = new T.Mesh(new T.BoxGeometry(14, 5, 4), dark); tr.position.x = sd * 56; arr.add(tr);
+      const pn = new T.Mesh(new T.BoxGeometry(84, 28, 1.2), panelM); pn.position.x = sd * 104; arr.add(pn);
+    }
+    root.scale.set(STATION_SCALE, STATION_SCALE, STATION_SCALE * 0.5);
+    G3.big.add(root);
+    return { root, spin, beacon: beaconM, phase: st.phase || 0 };
+  }
+  function makeGate3D() {
+    const T = G3.T, root = new T.Group();
+    const ringM = new T.MeshStandardMaterial({ color: '#8a8e95', roughness: 0.4, metalness: 0.45 });
+    const plateM = new T.MeshStandardMaterial({ color: '#b4b7bd', roughness: 0.35, metalness: 0.5 });
+    root.add(new T.Mesh(new T.TorusGeometry(150, 12, 14, 120), ringM));
+    const pg = new T.BoxGeometry(34, 14, 30);
+    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, p = new T.Mesh(pg, plateM); p.position.set(Math.cos(a) * 150, -Math.sin(a) * 150, 0); p.rotation.z = -a; root.add(p); }
+    root.scale.set(GATE_SCALE, GATE_SCALE, GATE_SCALE * 0.6);
+    G3.big.add(root); return { root };
+  }
+  function rockGeo3D(T, v) {
+    const geo = new T.IcosahedronGeometry(1, 2), p = geo.attributes.position, q = new T.Vector3();
+    for (let i = 0; i < p.count; i++) {
+      q.fromBufferAttribute(p, i).normalize();
+      const n = 1 + 0.2 * Math.sin(q.x * 3.1 + v * 1.7) * Math.cos(q.y * 2.7 - v) + 0.11 * Math.sin(q.z * 5.3 + v * 2.3 + q.x * 2) + 0.05 * Math.sin((q.x + q.y) * 9 + v);
+      p.setXYZ(i, q.x * n, q.y * n * (0.8 + v * 0.04), q.z * n);
+    }
+    geo.computeVertexNormals(); return geo;
+  }
+
+  function render3D(pt, dt) {
+    const T = G3.T, B = G3.base, R = G3.R;
+    G3.active = false;
+    // keep the frame rate: drop to plain pixels when the GL layer is too slow
+    if (dt > 0) { G3.slow = frameEma > 0.03 ? G3.slow + dt : 0; if (G3.slow > 4 && (G3.pr || DPR) > 1) { G3.pr = 1; G3.slow = 0; size3D(); } }
+    const Zs = B.a / DPR, cx = (W / 2 - B.e / DPR) / Zs, cy = (H / 2 - B.f / DPR) / Zs;
+    const cam3 = G3.camera, D = H / (2 * Zs * Math.tan(FOV3 / 2 * Math.PI / 180));
+    cam3.aspect = W / H; cam3.near = D * 0.25; cam3.far = D * 4; cam3.position.set(cx, -cy, D); cam3.updateProjectionMatrix();
+    // light from the star, which sits at the system's centre, lifted so the tops of hulls catch it
+    const hx = -cx, hy = cy, hl = Math.hypot(hx, hy) || 1, col = starLight();
+    for (const L of [G3.bigL, G3.topL]) {
+      L.sun.color.set(col); L.sun.target.position.set(cx, -cy, 0); L.sun.position.set(cx + hx / hl * 1000, -cy + hy / hl * 1000, 700);
+      L.fill.target.position.set(cx, -cy, 0); L.fill.position.set(cx - hx / hl * 300, -cy - hy / hl * 300, 1000);
+    }
+    // ships, pooled per model and colours
+    const used = new Map();
+    for (const q of G3.ships) {
+      let list = G3.pool.get(q.key); if (!list) G3.pool.set(q.key, list = []);
+      const n = used.get(q.key) || 0; used.set(q.key, n + 1);
+      const obj = list[n] || (list[n] = makeShip3D(q));
+      obj.outer.visible = true; obj.outer.position.set(q.x, -q.y, 0); obj.outer.rotation.z = -q.a; obj.outer.scale.setScalar(q.s);
+      obj.inner.rotation.x = q.bank * 0.65; G3.kinds.get(q.key).used = pt;
+    }
+    for (const [key, list] of G3.pool) {
+      const n = used.get(key) || 0;
+      for (let i = n; i < list.length; i++) list[i].outer.visible = false;
+      const K = G3.kinds.get(key);
+      if (!n && K && pt - K.used > 30) {   // a look not seen for a while: let its texture go
+        for (const o of list) G3.top.remove(o.outer);
+        K.tx.dispose(); K.body.dispose(); K.card.dispose(); K.glass.dispose(); G3.kinds.delete(key); G3.pool.delete(key);
+      }
+    }
+    for (const m of G3.stationM.values()) m.root.visible = false;
+    for (const [s, x, y] of G3.stations) {
+      let m = G3.stationM.get(s.id); if (!m) G3.stationM.set(s.id, m = makeStation3D(s));
+      m.root.visible = true; m.root.position.set(x, -y, 0); m.spin.rotation.z = -(reduceMotion ? 0 : pt * 0.3);
+      const on = reduceMotion || (pt * 1.2 + m.phase) % 1 < 0.1; m.beacon.emissiveIntensity = on ? 3 : 0.4;
+    }
+    for (const m of G3.gateM.values()) m.root.visible = false;
+    for (const gt of G3.gates) {
+      let m = G3.gateM.get(gt.id || gt.to); if (!m) G3.gateM.set(gt.id || gt.to, m = makeGate3D());
+      m.root.visible = true; m.root.position.set(gt.pos[0], -gt.pos[1], 0);
+    }
+    // rocks: one instanced batch per rock shape
+    const cnt = G3.rockI.map(() => 0), d = G3.dummy, c = G3.col;
+    for (const r of G3.rocks) {
+      const v = Math.floor(r.verts[0] * 97) % ROCK_N, im = G3.rockI[v], i = cnt[v];
+      if (i >= ROCK_CAP) continue; cnt[v]++;
+      const sy = 0.68 + (r.verts[1] - 0.72) / 0.36 * 0.3;
+      d.position.set(r.x, -r.y, 0); d.rotation.set(r.verts[2] * 6 + r.rot * 0.35, r.verts[3] * 6, r.verts[4] * 6 - r.rot);
+      d.scale.set(r.r * 0.98, r.r * 0.98 * sy, r.r * 0.9); d.updateMatrix(); im.setMatrixAt(i, d.matrix);
+      c.set(mixHex('#6e665b', '#8f877a', (r.verts[5] - 0.72) / 0.36)); if (r.cls) c.lerp(G3.col2.set(ORE_TINT[r.cls]), 0.22 + 0.06 * r.cls);
+      im.setColorAt(i, c);
+    }
+    G3.rockI.forEach((im, v) => { im.count = cnt[v]; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; });
+    R.clear(); R.render(G3.big, cam3); R.clearDepth(); R.render(G3.top, cam3);
   }
 
   // ---- planets: per-pixel lit sphere, outer glow, rings lit by the star with the planet's shadow across them
@@ -7036,6 +7325,8 @@ h1 {
       if (slowFor > 3 && bodyCap > 192) { bodyCap -= 64; tileQ = Math.max(0.3, tileQ - 0.08); slowFor = 0; }
     }
     if (pt % 4 < 0.05) freeIdleBodies(pt);
+    ctx = ctxMain; G3.active = false;
+    const g3 = !!F && use3D(); show3D(g3);
     if (!F && ST[save.at].sys !== curSys) enterSystem(ST[save.at].sys);
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     if (!F) { ctx.setTransform(DPR, 0, 0, DPR, 0, 0); drawPortView(ST[save.at], t, pt); return; }
@@ -7080,6 +7371,7 @@ h1 {
     const shx = shake && !reduceMotion ? rand(-1, 1) * shake * 7 : 0, shy = shake && !reduceMotion ? rand(-1, 1) * shake * 7 : 0;
 
     // backdrop
+    if (g3) { ctx = ctxBg; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
     ctx.fillStyle = C.space; ctx.fillRect(0, 0, W, H);
     if (tex.nebula) {
       const S = SKY_S, ox = ((-cam.x * Z * 0.02) % S + S) % S, oy = ((-cam.y * Z * 0.02) % S + S) % S;
@@ -7106,9 +7398,11 @@ h1 {
     for (const b of BODIES) { ctx.beginPath(); ctx.arc(0, 0, b.orbit * DEPTH, 0, TAU); ctx.stroke(); }
     for (const b of BODIES) { const [x, y] = bodyPos(b, t), px = x * DEPTH, py = y * DEPTH; if (inDeep(px, py, b.r * 2.6)) drawPlanet(ctx, b, px, py, t, pt); }
     renderTiles(F ? 4 : 8, pt);
+    if (g3) { ctx = ctxMain; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H); }
 
     // flight plane
     ctx.setTransform(DPR * Z, 0, 0, DPR * Z, DPR * (W / 2 - cam.x * Z + shx), DPR * (H / 2 - cam.y * Z + shy));
+    if (g3) begin3D(ctx);
     const vx0 = cam.x - W / 2 / Z, vy0 = cam.y - H / 2 / Z, vx1 = cam.x + W / 2 / Z, vy1 = cam.y + H / 2 / Z;
     const inView = (x, y, r) => x + r > vx0 && x - r < vx1 && y + r > vy0 && y - r < vy1;
     ctx.lineWidth = BELT_OUT - BELT_IN; ctx.strokeStyle = rgba('#b9a07e', 0.035);
@@ -7118,7 +7412,8 @@ h1 {
     const nowMs = Date.now(), list = F ? nearRocks : rocks;
     for (const r of list) {
       if (r.deadUntil > nowMs || !inView(r.x, r.y, r.r)) continue;
-      if (tex.rocks) {
+      if (g3) G3.rocks.push(r);
+      else if (tex.rocks) {
         const fr = ((Math.floor(r.rot / TAU * ROCK_FR) % ROCK_FR) + ROCK_FR) % ROCK_FR, hs = r.r * 1.2;
         ctx.save(); ctx.translate(r.x, r.y); ctx.rotate(Math.atan2(-r.y, -r.x)); ctx.scale(1, 0.68 + (r.verts[1] - 0.72) / 0.36 * 0.3);
         ctx.drawImage(tex.rocks[Math.floor(r.verts[0] * 97) % ROCK_N], fr * ROCK_S, 0, ROCK_S, ROCK_S, -hs, -hs, hs * 2, hs * 2);
@@ -7151,7 +7446,7 @@ h1 {
         ctx.beginPath(); ctx.arc(x, y, DOCK_R * (0.75 + 0.25 * pulse), 0, TAU); ctx.stroke();
         ctx.strokeStyle = rgba(C.brass, 0.4); ctx.setLineDash([12 / Z, 10 / Z]); ctx.beginPath(); ctx.arc(x, y, DOCK_R, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
       }
-      if (!s.site) drawStation(ctx, s, x, y, pt);
+      if (!s.site) { if (g3) G3.stations.push([s, x, y]); else drawStation(ctx, s, x, y, pt); }
       if (!F && s.id === save.at && !s.site) {
         const sd = ship(), lk = lookOpts(sd, save.look);
         drawShip(ctx, x + 60 * STATION_SCALE + sd.size * 1.4, y + 45 * STATION_SCALE + sd.size * 0.8, -0.55, sd.shape, sd.size, lk.base, { ...lk, pt, lights: true, model: sd });
@@ -7164,7 +7459,7 @@ h1 {
         ctx.strokeStyle = rgba(C.brass, 0.7 * (1 - pulse)); ctx.lineWidth = 3 / Z;
         ctx.beginPath(); ctx.arc(gt.pos[0], gt.pos[1], GATE_R * (0.75 + 0.25 * pulse), 0, TAU); ctx.stroke();
       }
-      drawGate(ctx, gt, pt);
+      drawGate(ctx, gt, pt, g3 && !gt.rift); if (g3 && !gt.rift) G3.gates.push(gt);
     }
 
     for (const m of save.missions) {
@@ -7441,6 +7736,7 @@ h1 {
       }
     }
 
+    if (g3) { try { render3D(pt, dt); } catch (e) { G3.failed = true; G3.ready = false; show3D(false); console.warn('Driftward: 3D layer failed, back to 2D', e); } }
     // screen space
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     drawMotes(motesNear, true);
@@ -9815,7 +10111,8 @@ h1 {
   }
   function syncSettings() {
     const sw = (id, on, off) => { const b = $(id); b.setAttribute('aria-checked', on ? 'true' : 'false'); b.disabled = !!off; };
-    sw('setSound', !muted); sw('setMusic', musicOn, muted); sw('setMotion', reduceMotion); sw('setBuzz', buzzOn);
+    sw('setSound', !muted); sw('setMusic', musicOn, muted); sw('setMotion', reduceMotion); sw('setBuzz', buzzOn); sw('set3D', G3.want && !G3.failed, G3.failed);
+    $('set3DHelp').textContent = G3.failed ? 'Not available on this device' : 'Lit 3D ships, stations, gates and rocks. Turn off if flying feels slow';
     const sl = (box, input, out, v, off) => { $(input).value = Math.round(v * 100); $(input).disabled = off; $(out).textContent = Math.round(v * 100) + '%'; $(box).classList.toggle('off', off); };
     sl('setMusicBox', 'setMusicVol', 'setMusicOut', musicVol, muted || !musicOn);
     sl('setSfxBox', 'setSfxVol', 'setSfxOut', sfxVol, muted);
@@ -9830,6 +10127,7 @@ h1 {
   $('setMusicVol').addEventListener('input', e => setMusicVol(e.target.value / 100));
   $('setSfxVol').addEventListener('input', e => setSfxVol(e.target.value / 100));
   $('setSfxVol').addEventListener('change', () => { unlockAudio(); sfx.coin(); });
+  $('set3D').addEventListener('click', () => { G3.want = !G3.want; local.set('driftward-3d', G3.want ? 'on' : 'off'); if (G3.want) load3D(); syncSettings(); });
   $('setMotion').addEventListener('click', () => { reduceMotion = !reduceMotion; local.set('driftward-motion', reduceMotion ? 'reduce' : 'full'); syncSettings(); });
   $('setBuzz').addEventListener('click', () => { buzzOn = !buzzOn; local.set('driftward-buzz', buzzOn ? '1' : '0'); buzz(30); syncSettings(); });
   window.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('settings').hidden) { e.stopImmediatePropagation(); closeSettings(); } }, true);
@@ -9885,6 +10183,7 @@ h1 {
 
   enterSystem(ST[save.at].sys);
   resize();
+  load3D();
   setMuted(muted);
   setMusic(musicOn, true);
   renderStation();
