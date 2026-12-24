@@ -139,8 +139,11 @@ svg.i { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; s
 .th-track { position: relative; width: 6px; margin: 14px 0 12px; border-radius: 1px; background: rgba(141, 149, 166, .22); }
 .th-fill { position: absolute; left: 0; right: 0; bottom: 0; height: 0; border-radius: 1px; background: var(--ice); opacity: .8; }
 .throttle.cruise .th-fill { background: var(--brass); }
-.th-notch { position: absolute; left: -9px; width: 28px; height: 2px; bottom: calc(var(--n) * 20%); background: rgba(205, 222, 235, .3); }
+.th-notch { position: absolute; left: -9px; width: 28px; height: 2px; bottom: calc((var(--n) + 1) * 100% / 6); background: rgba(205, 222, 235, .3); }
 .th-notch.top { background: var(--brass); }
+.th-notch.stop { background: rgba(232, 238, 255, .75); }
+.throttle.rev .th-label { color: var(--coral); }
+.throttle.rev .th-fill { background: var(--coral); }
 .th-thumb {
   position: absolute; left: 50%; bottom: 0; width: 42px; height: 18px; margin-left: -21px; border-radius: 4px; transform: translateY(50%);
   background: linear-gradient(180deg, #e8ebef, #a9b1bd); box-shadow: 0 2px 5px rgba(0, 0, 0, .55), inset 0 -2px 0 rgba(5, 7, 12, .25), inset 0 1px 0 #fff;
@@ -633,11 +636,11 @@ h1 {
     <div class="radar-slot" id="radarSlot" aria-hidden="true"></div>
   </div>
   <div class="flight-ctrls" id="flightCtrls" hidden>
-    <div class="throttle glass" id="throttle" role="slider" tabindex="0" aria-label="Speed" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0" aria-valuetext="Stop">
+    <div class="throttle glass" id="throttle" role="slider" tabindex="0" aria-label="Speed" aria-orientation="vertical" aria-valuemin="-1" aria-valuemax="5" aria-valuenow="0" aria-valuetext="Stop">
       <span class="th-label" id="thLabel">Stop</span>
       <div class="th-track" id="thTrack">
         <i class="th-fill" id="thFill"></i>
-        <span class="th-notch" style="--n:1"></span><span class="th-notch" style="--n:2"></span><span class="th-notch" style="--n:3"></span><span class="th-notch" style="--n:4"></span><span class="th-notch top" style="--n:5"></span>
+        <span class="th-notch stop" style="--n:0"></span><span class="th-notch" style="--n:1"></span><span class="th-notch" style="--n:2"></span><span class="th-notch" style="--n:3"></span><span class="th-notch" style="--n:4"></span><span class="th-notch top" style="--n:5"></span>
         <b class="th-thumb" id="thThumb"></b>
       </div>
       <span class="th-cap">Speed</span>
@@ -2014,7 +2017,7 @@ h1 {
       stats: { trades: 0, profit: 0, bounties: 0, kills: 0, mined: 0, dist: 0, ships: 1, tows: 0, missions: 0, visited: ['meridian'] },
       guild: { trade: 0, combat: 0, mining: 0, survey: 0 }, found: [], charted: [], scanned: [], data: 0, seen: 3, fleet: [], stories: [],
       tut: { s: 0, from: '', dest: '', hold: 0, paid: false }, mats: [], outposts: [],
-      migrated: false, ws: 2, updatedAt: 0 }));
+      migrated: false, ws: 2, allShips: false, updatedAt: 0 }));
   }
   function normalize(s) {
     const f = freshSave();
@@ -2056,7 +2059,7 @@ h1 {
     f.at = portOk(s.at) ? s.at : 'meridian';
     // stored ships: each keeps its own hull, refits, paint and fittings, and waits at a station
     if (Array.isArray(s.fleet)) for (const r of s.fleet) {
-      if (!r || typeof r !== 'object' || !SH[r.ship] || f.fleet.length >= FLEET_HARD) continue;
+      if (!r || typeof r !== 'object' || !SH[r.ship] || f.fleet.length >= (s.allShips === true ? 999 : FLEET_HARD)) continue;
       const e = { uid: typeof r.uid === 'string' && r.uid ? r.uid.replace(/[^a-z0-9]/gi, '').slice(0, 16) : newUid(), ship: r.ship, upg: {}, look: { ...f.look, name: '' }, gear: { gun: 'pulse', mod: 'none', head: 'stock' }, at: portOk(r.at) ? r.at : 'meridian', hull: 0 };
       for (const u of UPG) e.upg[u.id] = clamp(Math.floor(num(r.upg && r.upg[u.id], 0)), 0, upgMax(u, SH[r.ship]));
       if (r.look && typeof r.look === 'object') {
@@ -2142,6 +2145,14 @@ h1 {
     }
     f.updatedAt = num(s.updatedAt, 0);
     f.hull = clamp(num(s.hull, 999), 0, statsFor(f).hull);
+    // a save with every hull: any hull it does not hold yet waits, new and fuelled, where you last docked
+    f.allShips = s.allShips === true;
+    if (f.allShips) for (const d of SHIPS) {
+      if (d.id === f.ship || f.fleet.some(r => r.ship === d.id)) continue;
+      const r = { uid: newUid(), ship: d.id, hull: d.hull, upg: {}, look: { ...f.look, name: '' }, gear: { gun: 'pulse', mod: 'none', head: 'stock' }, at: f.at };
+      for (const u of UPG) r.upg[u.id] = 0;
+      f.fleet.push(stockAmmo(fillTanks(r)));
+    }
     return f;
   }
   // the fleet: ships kept in storage besides the one you fly, each with its own uid
@@ -2252,6 +2263,12 @@ h1 {
     if (!cloud.ref) return;
     clearTimeout(cloud.timer);
     cloud.timer = setTimeout(flushCloud, 1500);
+  }
+  // opening the game at #allships puts every hull in your fleet (save.allShips), to look at and fly them all;
+  // #fewships takes that away again (the fleet keeps its first ships, up to the usual limit)
+  if (location.hash === '#allships' || location.hash === '#fewships') {
+    save.allShips = location.hash === '#allships'; save = normalize(JSON.parse(JSON.stringify(save))); persist();
+    try { history.replaceState(null, '', location.pathname + location.search); } catch {}
   }
   async function flushCloud() {
     clearTimeout(cloud.timer); cloud.timer = null;
@@ -3322,6 +3339,8 @@ h1 {
   const floatText = (x, y, text, color) => floats.push({ x, y, text, color, life: 0 });
   const CALM_S = 120;   // after a mission is done, pirates show up far less often for this long
   const THROTTLE = [0, 0.25, 0.5, 0.75, 1, 1], THROTTLE_NAME = ['Stop', '¼', '½', '¾', 'Full', 'Cruise'];
+  // reverse (throttle step -1): the bow thrusters push the ship backwards at a crawl, with less push than the main drive
+  const REVERSE_K = 0.3, REVERSE_PUSH = 0.55;
   let throttleStep = 0, cruiseBlocked = false;
   const shieldTime = s => 2.4 + 0.5 * s.shield, shieldRecharge = s => Math.max(4, 13 - s.shield);
   const shieldCap = s => Math.round((2 + 1.6 * s.shield + s.hull * 0.12) * 10) / 10;
@@ -3951,7 +3970,7 @@ h1 {
 
   function setThrottle(n, quiet) {
     const was = throttleStep;
-    throttleStep = clamp(Math.round(n), 0, 5);
+    throttleStep = clamp(Math.round(n), -1, 5);
     if (!quiet && was !== throttleStep) { unlockAudio(); tone(300 + throttleStep * 90, 0.05, 'triangle', 0.04); }
     hudCache.th = null;
   }
@@ -4381,15 +4400,18 @@ h1 {
       cruiseBlocked = throttleStep === 5 && (threat || near.d < 550);
       const canCruise = throttleStep === 5 && !cruiseBlocked && !fireHeld && cap === Infinity;
       F.cruise = canCruise ? Math.min(s.cruiseMax, F.cruise + dt * (s.mod === 'afterburner' ? 1.6 : 0.8)) : Math.max(1, F.cruise - dt * 3);
-      const target = Math.min(cap, THROTTLE[throttleStep] * s.speed * F.cruise);
+      const rev = throttleStep < 0, target = rev ? -REVERSE_K * s.speed : Math.min(cap, THROTTLE[throttleStep] * s.speed * F.cruise);
       const dvx = Math.cos(F.a) * target - F.vx, dvy = Math.sin(F.a) * target - F.vy, dv = Math.hypot(dvx, dvy);
-      const acc = s.thrust * (F.cruise > 1 ? 2.6 : 1) * dt, k = dv > acc ? acc / dv : 1;
+      const acc = s.thrust * (F.cruise > 1 ? 2.6 : 1) * (rev ? REVERSE_PUSH : 1) * dt, k = dv > acc ? acc / dv : 1;
       // an empty tank kills the engines: the ship can still turn on its gyros, but it only drifts
       if (save.fuel > 0) {
         F.vx += dvx * k; F.vy += dvy * k;
-        F.thrusting = target > 5 ? clamp(0.25 + 0.75 * target / (s.speed * 1.2), 0, 1) : (dv > 5 ? 0.15 : 0);
-        if (F.thrusting) { save.fuel = Math.max(0, save.fuel - s.fuelMax / ENDURANCE * F.thrusting * (1 + (F.cruise - 1) * CRUISE_BURN) * dt); if (save.fuel <= 0) outOfFuel(); }
-      } else { F.cruise = 1; const sp = Math.hypot(F.vx, F.vy); if (sp > 1) { const kk = Math.max(0, 1 - 0.04 * dt); F.vx *= kk; F.vy *= kk; } }
+        // going backwards the main drive is cold and the bow thrusters fire, hardest while they are still braking
+        F.thrusting = rev ? 0 : target > 5 ? clamp(0.25 + 0.75 * target / (s.speed * 1.2), 0, 1) : (dv > 5 ? 0.15 : 0);
+        F.retro = rev ? (dv > 8 ? 1 : 0.4) : 0;
+        const burn = F.thrusting || F.retro * 0.6;
+        if (burn) { save.fuel = Math.max(0, save.fuel - s.fuelMax / ENDURANCE * burn * (1 + (F.cruise - 1) * CRUISE_BURN) * dt); if (save.fuel <= 0) outOfFuel(); }
+      } else { F.cruise = 1; F.retro = 0; const sp = Math.hypot(F.vx, F.vy); if (sp > 1) { const kk = Math.max(0, 1 - 0.04 * dt); F.vx *= kk; F.vy *= kk; } }
       dockable = near.d < DOCK_R ? near.st : nearGate(F.x, F.y, GATE_R) || nearSite(F.x, F.y, t);
       if (!dockable && Math.hypot(F.vx, F.vy) < 110) { const r = parkedNear(F.x, F.y); if (r) dockable = { ship: r, id: 'f:' + r.uid, name: fleetName(r) }; }
     } else dockable = null;
@@ -5874,6 +5896,7 @@ h1 {
     g.fillStyle = cg; g.beginPath(); g.ellipse(bx * s, cy * s, bl / 2 * s, bw / 2 * s, 0, 0, TAU); g.fill();
     g.strokeStyle = 'rgba(0,0,0,0.7)'; g.lineWidth = s * 0.025; g.stroke();
     g.fillStyle = 'rgba(255,252,244,0.55)'; g.beginPath(); g.ellipse((bx + lxs * bl * 0.22) * s, (cy + lys * bw * 0.24) * s, bl * 0.1 * s, bw * 0.06 * s, Math.atan2(lys, lxs), 0, TAU); g.fill();
+    if (o.retro) drawRetro(g, hull, wy, s, o.retro, pt);
     // attitude jets: small white puffs at the bow while the ship swings into a turn
     if (!reduceMotion && s >= 10 && Math.abs(bank) > 0.3 && Math.sin(pt * 37 + s) > -0.2) {
       let front = 0; for (const [px] of hull) front = Math.max(front, px);
@@ -6275,6 +6298,20 @@ h1 {
     drawShipFx(g, x, y, a, shape, size, o);
     return true;
   }
+  // reverse thrust: two bright jets from the bow, angled out and forwards, flickering. In ship space, x forward
+  function drawRetro(g, hull, wy, s, k, pt) {
+    if (s < 6) return;
+    let front = 0; for (const [px] of hull) front = Math.max(front, px);
+    const fx = front * 0.78 * s, L = s * (0.45 + 0.35 * k) * (reduceMotion ? 1 : 0.85 + 0.15 * Math.sin(pt * 53 + s));
+    g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+    for (const my of [1, -1]) {
+      const y0 = my * Math.max(0.08, wy * 0.45) * s, a = my * 0.5, x1 = fx + Math.cos(a) * L, y1 = y0 + Math.sin(a) * L;
+      const gr = g.createLinearGradient(fx, y0, x1, y1); gr.addColorStop(0, 'rgba(235,242,255,0.9)'); gr.addColorStop(0.35, 'rgba(160,200,255,0.45)'); gr.addColorStop(1, 'rgba(120,160,255,0)');
+      g.strokeStyle = gr; g.lineWidth = Math.max(1, s * 0.09); g.beginPath(); g.moveTo(fx, y0); g.lineTo(x1, y1); g.stroke();
+      glow(g, fx, y0, s * 0.16, '#dfe9ff', 0.5 * k);
+    }
+    g.restore();
+  }
   // what a 3D ship still needs from the flat canvas: its engine plumes and blinking nav lights
   function drawShipFx(g, x, y, a, shape, size, o) {
     const s = size, M = o.model || {}, P = M.parts || {}, hull = M.shape || shape, roll = 1 - 0.3 * Math.abs(o.bank || 0);
@@ -6283,6 +6320,7 @@ h1 {
     const engines = P.engines ? mirrored(P.engines) : (s >= 14 ? [[rear * 0.92, -0.28, 0.15], [rear * 0.92, 0.28, 0.15]] : [[rear * 0.92, 0, 0.2]]);
     const fc = o.flame || C.brass;
     drawFlames(g, engines, s, o.thrust || 0, o.pt || 0, fc, mixHex(fc, '#ffffff', 0.6), roll);
+    if (o.retro) { let wy = 0; for (const [, py] of hull) wy = Math.max(wy, Math.abs(py)); drawRetro(g, hull, wy, s, o.retro, o.pt || 0); }
     if (o.lights) {
       g.scale(1, roll);
       drawNavLights(g, shipFlats(M, hull), hull, s, o.pt || 0);
@@ -7832,7 +7870,7 @@ h1 {
     }
     if (F && !F.dead) {
       const sd = ship(), blink = F.inv > 0 && F.inv < 0.3 && Math.floor(pt * 30) % 2;
-      if (!blink) drawShip(ctx, F.x, F.y, F.a, sd.shape, sd.size * 1.2, look.base, { ...look, thrust: F.thrusting, pt, lights: true, bank: bankOf(F, sd.turn, dt), model: sd, aim: sd.tur ? F.aim : null, tur: sd.tur, head: sd.head, fold: F.dep == null ? 1 : F.dep });
+      if (!blink) drawShip(ctx, F.x, F.y, F.a, sd.shape, sd.size * 1.2, look.base, { ...look, thrust: F.thrusting, pt, lights: true, bank: bankOf(F, sd.turn, dt), model: sd, aim: sd.tur ? F.aim : null, tur: sd.tur, head: sd.head, fold: F.dep == null ? 1 : F.dep, retro: !F.jump && throttleStep < 0 ? F.retro || 0 : 0 });
       for (const w of wing) if (w.out) drawShip(ctx, w.x, w.y, w.a, PIRATE_MODELS.fighter.shape, 10, look.base, { ...look, thrust: 0.8, pt, lights: true, model: PIRATE_MODELS.fighter });
       if (F.mending > 0) drawDrones(sd, pt, Z);
       if (F.barrier > 0) {
@@ -8208,16 +8246,17 @@ h1 {
     }
     if (F) {
       const cr = throttleStep === 5 && F.cruise > 1.05;
-      const thLabel = throttleStep === 5 ? (cr ? '×' + F.cruise.toFixed(1) : 'Cruise') : THROTTLE_NAME[throttleStep];
+      const thLabel = throttleStep === 5 ? (cr ? '×' + F.cruise.toFixed(1) : 'Cruise') : throttleStep < 0 ? 'Rev' : THROTTLE_NAME[throttleStep];
       const thKey = throttleStep + thLabel + cruiseBlocked;
       if (hudCache.th !== thKey) {
         hudCache.th = thKey;
         if (cruiseBlocked && throttle('cruisehint', 9000)) toast('Flying at full speed. Cruise kicks in once you are clear of stations and pirates.', '', 3000);
-        const th = $('throttle'), pos = throttleStep * 20;
-        $('thThumb').style.bottom = pos + '%'; $('thFill').style.height = pos + '%'; $('thLabel').textContent = thLabel;
-        th.classList.toggle('cruise', throttleStep === 5); th.classList.toggle('blocked', cruiseBlocked);
+        const th = $('throttle'), pos = (throttleStep + 1) / 6 * 100, stop = 100 / 6;
+        $('thThumb').style.bottom = pos + '%'; $('thLabel').textContent = thLabel;
+        const fl = $('thFill'); fl.style.bottom = (throttleStep < 0 ? 0 : stop) + '%'; fl.style.height = (throttleStep < 0 ? stop : pos - stop) + '%';
+        th.classList.toggle('cruise', throttleStep === 5); th.classList.toggle('blocked', cruiseBlocked); th.classList.toggle('rev', throttleStep < 0);
         th.setAttribute('aria-valuenow', throttleStep);
-        th.setAttribute('aria-valuetext', throttleStep === 5 ? (cruiseBlocked ? 'Cruise, waiting for open space' : 'Cruise') : ['Stop', 'Quarter speed', 'Half speed', 'Three quarter speed', 'Full speed'][throttleStep]);
+        th.setAttribute('aria-valuetext', throttleStep === 5 ? (cruiseBlocked ? 'Cruise, waiting for open space' : 'Cruise') : throttleStep < 0 ? 'Reverse' : ['Stop', 'Quarter speed', 'Half speed', 'Three quarter speed', 'Full speed'][throttleStep]);
       }
       // the Fire button counts the rounds left when you fly kinetic guns; the missile button shows the loaded type
       const kin = s.gun.kind === 'kinetic', rn = kin ? roundsIn(save.ammo) : -1, fKey = kin ? rn + save.load.round : 'e';
@@ -10248,7 +10287,7 @@ h1 {
   // speed bar: drag or tap a notch; arrow keys work while it has focus
   const thEl = $('throttle');
   let thPointer = null;
-  const thFromY = y => { const r = $('thTrack').getBoundingClientRect(); setThrottle((1 - (y - r.top) / r.height) * 5); };
+  const thFromY = y => { const r = $('thTrack').getBoundingClientRect(); setThrottle((1 - (y - r.top) / r.height) * 6 - 1); };
   thEl.addEventListener('pointerdown', e => { e.preventDefault(); unlockAudio(); thPointer = e.pointerId; try { thEl.setPointerCapture(e.pointerId); } catch {} thFromY(e.clientY); });
   thEl.addEventListener('pointermove', e => { if (e.pointerId === thPointer) thFromY(e.clientY); });
   const thEnd = e => { if (e.pointerId === thPointer) thPointer = null; };
