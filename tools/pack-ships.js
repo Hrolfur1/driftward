@@ -1,9 +1,11 @@
-// Packs models/ships/*.glb into driftward.html, between the SHIP-PACK markers, as one compressed block.
-// Each model keeps its triangles, normals, baked ambient occlusion and which of the three materials
-// (paint, glass, glow) each triangle uses. Run after tools/blender-ships.py or after editing a model.
+// Packs models/ships/*.glb and models/world/*.glb into driftward.html, between the SHIP-PACK markers, as
+// one compressed block. Each model keeps its parts (one per mesh object, by name), and each part its
+// triangles, normals, baked ambient occlusion and which of the six materials (paint, glass, glow, metal,
+// window, solar) each triangle uses. Run after tools/blender-ships.py, tools/blender-world.py or after
+// editing a model by hand.
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
-const root = path.join(__dirname, '..'), dir = path.join(root, 'models', 'ships');
-const MATS = ['paint', 'glass', 'glow'];
+const root = path.join(__dirname, '..'), dirs = ['ships', 'world'].map(d => path.join(root, 'models', d));
+const MATS = ['paint', 'glass', 'glow', 'metal', 'window', 'solar'];
 
 function readGlb(file) {
   const b = fs.readFileSync(file);
@@ -27,8 +29,8 @@ function readGlb(file) {
     }
     return { data: out, n };
   };
-  // every mesh in the scene, with its node's transform, merged into one list of triangles per material
-  const tris = MATS.map(() => []);
+  // every mesh in the scene, with its node's transform, as a list of triangles per material for each part
+  const parts = {};
   const mul = (m, p) => [m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14]];
   const rotN = (m, p) => { const v = [m[0] * p[0] + m[4] * p[1] + m[8] * p[2], m[1] * p[0] + m[5] * p[1] + m[9] * p[2], m[2] * p[0] + m[6] * p[1] + m[10] * p[2]], l = Math.hypot(...v) || 1; return v.map(x => x / l); };
   const matOf = node => {
@@ -41,7 +43,9 @@ function readGlb(file) {
   const mm = (a, b) => { const o = new Array(16).fill(0); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (let k = 0; k < 4; k++) o[j * 4 + i] += a[k * 4 + i] * b[j * 4 + k]; return o; };
   const walk = (ni, parent) => {
     const node = json.nodes[ni], m = mm(parent, matOf(node));
+    const pname = node.name || json.meshes[node.mesh || 0].name || 'main';
     if (node.mesh !== undefined) for (const pr of json.meshes[node.mesh].primitives) {
+      const tris = parts[pname] || (parts[pname] = MATS.map(() => []));
       const name = pr.material !== undefined ? json.materials[pr.material].name : 'paint';
       const mi = Math.max(0, MATS.findIndex(k => name.toLowerCase().startsWith(k)));
       const pos = acc(pr.attributes.POSITION), nor = pr.attributes.NORMAL !== undefined ? acc(pr.attributes.NORMAL) : null;
@@ -57,10 +61,10 @@ function readGlb(file) {
   const I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
   for (const ni of json.scenes[json.scene || 0].nodes) walk(ni, I);
   // .glb files are y-up (Blender's default export): turn them back to the game's model space (x forward, z up)
-  for (const list of tris) for (const tri of list) for (const v of tri) {
+  for (const tris of Object.values(parts)) for (const list of tris) for (const tri of list) for (const v of tri) {
     const [x, y, z] = v.p; v.p = [x, -z, y]; if (v.n) { const [a, b2, c] = v.n; v.n = [a, -c, b2]; }
   }
-  return tris;
+  return parts;
 }
 
 // one model: vertices welded where position and normal agree (their occlusion averaged); positions as 16-bit fractions of
@@ -75,7 +79,7 @@ function encode(tris) {
       if (tri.some(v => !v.n)) { const [a, b, c] = tri.map(v => v.p), u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
         n0 = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; const l = Math.hypot(...n0) || 1; n0 = n0.map(x => x / l); }
       for (const v of tri) {
-        const q = v.p.map((x, c) => Math.round(x / ext[c] * 32767)), n = (v.n || n0).map(x => Math.round(x * 127)), ao = Math.min(1, Math.max(0, v.ao));
+        const q = v.p.map((x, c) => Math.round(x / ext[c] * 4095) * 8), n = (v.n || n0).map(x => Math.round(x * 31) * 4), ao = Math.min(1, Math.max(0, v.ao));
         const key = q.join() + '|' + n.join();
         let i = map.get(key); if (i === undefined) { i = verts.length; map.set(key, i); verts.push([q, n, 0, 0]); }
         verts[i][2] += ao; verts[i][3]++; idx.push(i);
@@ -94,11 +98,13 @@ function encode(tris) {
   return { head: [nv, ...groups, ...ext.map(x => +x.toFixed(5))], buf };
 }
 
-const files = fs.readdirSync(dir).filter(f => f.endsWith('.glb')).sort();
+const files = dirs.filter(d => fs.existsSync(d)).flatMap(d => fs.readdirSync(d).filter(f => f.endsWith('.glb')).sort().map(f => path.join(d, f)));
 const index = {}, bufs = []; let at = 0;
 for (const f of files) {
-  const { head, buf } = encode(readGlb(path.join(dir, f)));
-  index[f.slice(0, -4)] = [at, ...head]; bufs.push(buf); at += buf.length;
+  const parts = readGlb(f), name = path.basename(f, '.glb');
+  index[name] = Object.entries(parts).map(([pn, tris]) => {
+    const { head, buf } = encode(tris), e = [pn, at, ...head]; bufs.push(buf); at += buf.length; return e;
+  });
 }
 const packed = zlib.deflateRawSync(Buffer.concat(bufs), { level: 9 }).toString('base64');
 const block = `// SHIP-PACK-BEGIN (written by tools/pack-ships.js from models/ships; do not edit by hand)\n` +
@@ -111,4 +117,4 @@ if (!re.test(src)) throw new Error('driftward.html has no SHIP-PACK markers');
 src = src.replace(re, () => block);
 fs.writeFileSync(file, crlf ? src.replace(/\n/g, '\r\n') : src);
 console.log(`${files.length} models packed: ${(at / 1024).toFixed(0)} KB raw, ${(packed.length / 1024).toFixed(0)} KB in the page`);
-if (process.argv.includes('--stats')) for (const [k, v] of Object.entries(index)) console.log(k, 'verts', v[1], 'tris', (v[2] + v[3] + v[4]) / 3);
+if (process.argv.includes('--stats')) for (const [k, ps] of Object.entries(index)) for (const v of ps) console.log(k, v[0], 'verts', v[2], 'tris', v.slice(3, 9).reduce((a, b) => a + b, 0) / 3);
