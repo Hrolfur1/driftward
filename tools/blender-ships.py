@@ -29,6 +29,17 @@ def build(d):
     rnd = random.Random(d['name'])
     hw = max(abs(y) for _, y in hull); xs = [x for x, _ in hull]; x0, x1 = min(xs), max(xs); L = x1 - x0
     on_hull = lambda x, y: inside((x, y), hull) or any(inside((x, y), h) for h in d['hulls'])
+    # parts that a big ship stows before a jump and puts out again after it. Each is its own object, named
+    # f<mode>_<n>_<hinge x y z>_<axis x y z>_<amount> in model space: mode r swings it about the axis through
+    # the hinge by amount degrees, mode s shrinks it along the axis towards the hinge to amount of its length
+    folds = {}
+    def fold(mode, hinge, axis, amt):
+        if not big: return B
+        name = 'f%s_%d_' % (mode, len(folds)) + '_'.join('%g' % round(v, 4) for v in (*hinge, *axis, amt))
+        folds[name] = Builder(); return folds[name]
+    def edge_y(x, y):   # where a line out from the centre line at x leaves the hull, on the side of y
+        ys = [i / 60 * abs(y) for i in range(61) if on_hull(x, i / 60 * abs(y))]
+        return (max(ys) if ys else 0.0) * (1 if y >= 0 else -1)
 
     # ---- main hull: a bevelled lower hull with a seam groove round the deck, and a keel below
     t = min(0.03, hw * 0.12)
@@ -49,12 +60,14 @@ def build(d):
         w = max(abs(h[i][1] - h[i - 1][1]) for i in range(len(h)))
         B.prism(poly(h), -HZ * 0.8, HZ * 0.8, bevel=0.022, insets=[(min(0.03, w * 0.12), -0.005, PAINT), (min(0.02, w * 0.08), 0.03, PAINT)])
     for w in d['wings']:
-        B.prism(poly(w), -0.05, -0.005, bevel=0.012, segs=1, insets=[(0.02, 0.012, PAINT)] if tier else [])
-        # a hardpoint pylon under each wing, and a lit tip
+        # wings fold up at the hull's edge
         wx = sum(p[0] for p in w) / len(w); wy = sum(p[1] for p in w) / len(w)
-        if tier: B.box(G(wx, wy, -0.06), (0.22, 0.04, 0.03), m=METAL, bevel=0.006)
+        W = fold('r', G(wx, edge_y(wx, wy), -0.027), (1, 0, 0), -78 if wy > 0 else 78)
+        W.prism(poly(w), -0.05, -0.005, bevel=0.012, segs=1, insets=[(0.02, 0.012, PAINT)] if tier else [])
+        # a hardpoint pylon under each wing, and a lit tip
+        if tier: W.box(G(wx, wy, -0.06), (0.22, 0.04, 0.03), m=METAL, bevel=0.006)
         tip = max(w, key=lambda p: abs(p[1]))
-        B.box(G(tip[0] - 0.03, tip[1] * 0.97, -0.027), (0.05, 0.02, 0.02), m=WINDOW)
+        W.box(G(tip[0] - 0.03, tip[1] * 0.97, -0.027), (0.05, 0.02, 0.02), m=WINDOW)
     for w in d['fins']:
         B.prism(poly(w), -0.04, 0.0, bevel=0.01, segs=1, insets=[(0.015, 0.01, PAINT)])
 
@@ -81,10 +94,11 @@ def build(d):
                 48, m=METAL, center=G(rx, 0, rw * 0.45))
     for sx, sy, sl, sw in d['sails']:
         sg = 1 if sy >= 0 else -1
-        B.tube(G(sx, 0), G(sx, sy + sg * sw / 2), 0.014, seg=6)
-        B.box(G(sx, sy, 0.0), (sl, sw, 0.006), m=SOLAR)
-        B.box(G(sx, sy, 0.0), (sl * 1.01, 0.012, 0.012), m=METAL)
-        B.box(G(sx, sy, 0.0), (0.012, sw * 1.01, 0.012), m=METAL)
+        S = fold('s', G(sx, edge_y(sx, sy) * 0.9, 0), (0, 1, 0), 0.06)    # sails concertina in to their mast
+        S.tube(G(sx, 0), G(sx, sy + sg * sw / 2), 0.014, seg=6)
+        S.box(G(sx, sy, 0.0), (sl, sw, 0.006), m=SOLAR)
+        S.box(G(sx, sy, 0.0), (sl * 1.01, 0.012, 0.012), m=METAL)
+        S.box(G(sx, sy, 0.0), (0.012, sw * 1.01, 0.012), m=METAL)
 
     # ---- engines: housing with bands, a flared bell, a dark throat and a hot core; a pylon to the hull
     for ex, ey, er in d['engines']:
@@ -112,16 +126,19 @@ def build(d):
             iy = py - (pw / 2) * (1 if py > 0 else -1)
             B.box(G(px, iy * 0.9, 0.0), (pl * 0.5, max(0.03, abs(iy) * 0.25), pw * 0.3), m=METAL)
     for rx, ry, rl, rw in d['radiators']:
-        B.box(G(rx, ry, 0.0), (rl, rw, 0.012), m=METAL)
+        sg = 1 if ry >= 0 else -1    # radiators swing up flat against the hull
+        Rd = fold('r', G(rx, ry - sg * rw / 2, 0.0), (1, 0, 0), -88 if ry > 0 else 88)
+        Rd.box(G(rx, ry, 0.0), (rl, rw, 0.012), m=METAL)
         n = 6 if big else 4
         for k in range(1, n):
-            B.box(G(rx, ry - rw / 2 + rw * k / n, 0.014), (rl * 0.94, 0.006, 0.02), m=METAL)
-        B.box(G(rx, ry, 0.0), (rl * 1.04, rw * 1.04, 0.006), m=PAINT)
+            Rd.box(G(rx, ry - rw / 2 + rw * k / n, 0.014), (rl * 0.94, 0.006, 0.02), m=METAL)
+        Rd.box(G(rx, ry, 0.0), (rl * 1.04, rw * 1.04, 0.006), m=PAINT)
     for dx, dy, dl, dw in d['drills']:
-        B.tube(G(dx, dy), G(dx + dl, dy), dw / 2, 0.0, seg=10, smooth=False, m=METAL)
+        Dr = fold('s', G(dx - 0.08, dy), (1, 0, 0), 0.3)
+        Dr.tube(G(dx, dy), G(dx + dl, dy), dw / 2, 0.0, seg=10, smooth=False, m=METAL)
         for k in range(1, 4):
             fx = dx + dl * k / 4; r = dw / 2 * (1 - k / 4) * 1.07
-            B.tube(G(fx - 0.006, dy), G(fx + 0.006, dy), r, seg=10, caps=False, m=PAINT)
+            Dr.tube(G(fx - 0.006, dy), G(fx + 0.006, dy), r, seg=10, caps=False, m=PAINT)
         B.tube(G(dx - 0.08, dy), G(dx, dy), dw * 0.36, seg=10, m=METAL)
     if d['cutter']:
         kx, ky, kr = d['cutter']; n = 28
@@ -146,21 +163,25 @@ def build(d):
         B.box(G(hx, hy, z + 0.008), (hl, hw2, 0.02), m=METAL)
     for gx, gy, gl in d['guns']:
         z = deck(gx, gy) + 0.03
-        B.tube(G(gx, gy, z), G(gx + gl, gy, z), 0.024, seg=6)
-        if tier: B.tube(G(gx + gl * 0.6, gy, z), G(gx + gl * 0.62, gy, z), 0.034, seg=6, caps=False)
-        B.tube(G(gx + gl * 0.93, gy, z), G(gx + gl, gy, z), 0.034, seg=6)
+        Gn = fold('s', G(gx + gl * 0.3, gy, z), (1, 0, 0), 0.25)     # barrels run back into the breech
+        Gn.tube(G(gx + gl * 0.3, gy, z), G(gx + gl, gy, z), 0.024, seg=6)
+        B.tube(G(gx, gy, z), G(gx + gl * 0.3, gy, z), 0.024, seg=6)
+        if tier: Gn.tube(G(gx + gl * 0.6, gy, z), G(gx + gl * 0.62, gy, z), 0.034, seg=6, caps=False)
+        Gn.tube(G(gx + gl * 0.93, gy, z), G(gx + gl, gy, z), 0.034, seg=6)
         B.box(G(gx + gl * 0.17, gy, z), (gl * 0.35, 0.1, 0.07), m=PAINT, bevel=0.012)
         if tier: B.box(G(gx + gl * 0.17, gy, z + 0.04), (gl * 0.2, 0.05, 0.012), m=METAL)
     if d['dish']:
         dx, dy, dr = d['dish']; z = deck(dx, dy)
-        B.tube(G(dx, dy, z), G(dx, dy, z + 0.08), dr * 0.18, seg=8)
-        B.lathe([(dr * 0.08, z + 0.08), (dr * 0.5, z + 0.095), (dr, z + 0.14)], 20, m=PAINT, smooth=True, center=G(dx, dy, 0))
-        B.lathe([(dr, z + 0.14), (dr * 0.5, z + 0.105), (dr * 0.08, z + 0.09)], 20, m=METAL, smooth=True, center=G(dx, dy, 0))
-        B.tube(G(dx, dy, z + 0.08), G(dx, dy, z + 0.08 + dr * 0.9), 0.008, seg=5)
-        B.sphere(G(dx, dy, z + 0.08 + dr * 0.9), 0.016, m=GLOW, seg=6, rings=4)
+        Ds = fold('r', G(dx, dy, z + 0.02), (0, 1, 0), 80)            # the dish tips down onto the deck
+        Ds.tube(G(dx, dy, z), G(dx, dy, z + 0.08), dr * 0.18, seg=8)
+        Ds.lathe([(dr * 0.08, z + 0.08), (dr * 0.5, z + 0.095), (dr, z + 0.14)], 20, m=PAINT, smooth=True, center=G(dx, dy, 0))
+        Ds.lathe([(dr, z + 0.14), (dr * 0.5, z + 0.105), (dr * 0.08, z + 0.09)], 20, m=METAL, smooth=True, center=G(dx, dy, 0))
+        Ds.tube(G(dx, dy, z + 0.08), G(dx, dy, z + 0.08 + dr * 0.9), 0.008, seg=5)
+        Ds.sphere(G(dx, dy, z + 0.08 + dr * 0.9), 0.016, m=GLOW, seg=6, rings=4)
     for mx, my, ml, ma in d['masts']:
         z = deck(mx, my) + 0.01
-        B.tube(G(mx, my, z), G(mx + math.cos(ma) * ml, my + math.sin(ma) * ml, z + 0.01), 0.01, seg=5)
+        Ms = fold('s', G(mx, my, z), (math.cos(ma), -math.sin(ma), 0), 0.12)   # masts telescope in
+        Ms.tube(G(mx, my, z), G(mx + math.cos(ma) * ml, my + math.sin(ma) * ml, z + 0.01), 0.01, seg=5)
         B.box(G(mx, my, z), (0.04, 0.04, 0.02), m=METAL)
 
     # ---- bridge: a raised tower with a glass canopy
@@ -229,7 +250,7 @@ def build(d):
                     if rnd.random() < 0.3: continue
                     px, py = ax + ux * j * sp, ay + uy * j * sp
                     B.quad((px + nx * 0.002, py + ny * 0.002, z), (ux * sp * 0.28, uy * sp * 0.28, 0), (0, 0, h / 2), (nx, ny, 0))
-    return {d['name']: B}
+    return {d['name']: B, **folds}
 
 def main():
     data = json.load(open(os.path.join(ROOT, 'models', 'ships.json')))
